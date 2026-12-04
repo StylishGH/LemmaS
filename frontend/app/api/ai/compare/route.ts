@@ -87,6 +87,12 @@ export async function POST(req: NextRequest) {
   const remainingMs = () => ROUTE_BUDGET_MS - (Date.now() - routeStartedAt);
   try {
     const supabase = await createClient();
+    const authorization = req.headers.get("authorization");
+    const bearer = authorization?.startsWith("Bearer ") ? authorization.slice(7) : undefined;
+    const token = bearer || (await supabase.auth.getSession()).data.session?.access_token;
+    if (!token || !(await supabase.auth.getUser(token)).data.user) {
+      return NextResponse.json({ error: "Entre para solicitar a segunda opinião." }, { status: 401 });
+    }
     const rateLimit = await enforceAiRateLimit(req, "ai_compare", supabase);
     if (!rateLimit.allowed) {
       return NextResponse.json(
@@ -127,11 +133,11 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const authorization = req.headers.get("authorization") || "";
-    const backendHeaders: Record<string, string> = { "Content-Type": "application/json", "X-Request-Id": requestId };
-    if (authorization.startsWith("Bearer ")) {
-      backendHeaders["Authorization"] = authorization;
-    }
+    const backendHeaders = {
+      "Content-Type": "application/json",
+      "X-Request-Id": requestId,
+      Authorization: `Bearer ${token}`,
+    };
 
     // 1. Backend FastAPI (timeout curto de 3.5s para evitar sequestro do maxDuration da Vercel)
     try {

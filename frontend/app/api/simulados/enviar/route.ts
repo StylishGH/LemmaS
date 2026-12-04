@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { resolveAttemptOwner } from "@/lib/attempt-owner";
 import { createClient } from "@/lib/supabase-server";
 import { calcularProximoIntervaloSM2 } from "@/lib/sm2";
 
@@ -13,48 +14,11 @@ export async function POST(req: NextRequest) {
   try {
     const supabase = await createClient();
 
-    // 1. Resolve usuário e ID numérico (BIGINT) correspondente na tabela usuarios
-    let validAlunoId = 9999;
-    let authUserId: string | null = null;
-
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user) {
-        authUserId = user.id;
-        if (user.email) {
-          const { data: dbUser } = await supabase
-            .from("usuarios")
-            .select("id")
-            .eq("email", user.email)
-            .maybeSingle();
-
-          if (dbUser?.id) {
-            validAlunoId = dbUser.id;
-          } else {
-            // Provisiona usuário automaticamente na tabela usuarios se não existir
-            const nomeUsuario = user.user_metadata?.full_name || user.email.split("@")[0] || "Aluno LEMMAS";
-            const { data: novoDbUser, error: insertUserError } = await supabase
-              .from("usuarios")
-              .insert({
-                nome: nomeUsuario,
-                email: user.email,
-                senha_hash: "supabase_managed",
-                escolaridade: "Ensino Superior",
-              })
-              .select("id")
-              .maybeSingle();
-
-            if (novoDbUser?.id) {
-              validAlunoId = novoDbUser.id;
-            } else if (insertUserError) {
-              console.warn("Aviso ao provisionar usuario para simulado:", insertUserError.message);
-            }
-          }
-        }
-      }
-    } catch (authErr) {
-      console.warn("Aviso na resolução de auth em enviar simulado:", authErr);
+    const owner = await resolveAttemptOwner(supabase);
+    if (!owner.ok) {
+      return NextResponse.json({ error: owner.message }, { status: owner.status });
     }
+    const { alunoId: validAlunoId, userId: authUserId } = owner;
 
     const body: EnviarSimuladoRequest = await req.json();
     const { simuladoId, questionIds: providedQuestionIds, respostasDoUsuario, tempoGastoSegundos = 0 } = body;

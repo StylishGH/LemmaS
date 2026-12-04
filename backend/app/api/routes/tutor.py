@@ -329,7 +329,7 @@ class SecondOpinionRequest(BaseModel):
     contextoQuestao: Optional[str] = Field(None, description="Contexto adicional da questão")
 
 
-@router.post("/compare", response_model=SecondOpinionResponse)
+@router.post("/compare", response_model=SecondOpinionResponse, dependencies=[Depends(get_current_student)])
 def compare_pedagogical_models(payload: SecondOpinionRequest):
     """
     Painel 'Segunda Opinião': compara duas abordagens cognitivas complementares
