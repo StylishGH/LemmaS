@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
+import { resolveAttemptOwner } from "@/lib/attempt-owner";
 import { createClient } from "@/lib/supabase-server";
 import { calcularProximoIntervaloSM2 } from "@/lib/sm2";
 
@@ -24,44 +25,11 @@ export async function POST(
       imagem_base64,
       origem = "bancada",
     } = body;
-    // 1. Resolve o ID real do aluno a partir da sessão Supabase (cookies)
-    let validAlunoId = 9999;
-    let resolutionOwnerId: string | undefined;
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user?.email) {
-        const { data: dbUser } = await supabase
-          .from("usuarios")
-          .select("id")
-          .eq("email", user.email)
-          .maybeSingle();
-
-        if (dbUser?.id) {
-          validAlunoId = dbUser.id;
-          resolutionOwnerId = user.id;
-        } else {
-          // Provisiona automaticamente o usuário na tabela usuarios
-          const nomeUsuario = user.user_metadata?.full_name || user.email.split("@")[0] || "Aluno LEMMAS";
-          const { data: novoDbUser } = await supabase
-            .from("usuarios")
-            .insert({
-              nome: nomeUsuario,
-              email: user.email,
-              senha_hash: "supabase_managed",
-              escolaridade: "Ensino Superior",
-            })
-            .select("id")
-            .maybeSingle();
-
-          if (novoDbUser?.id) {
-            validAlunoId = novoDbUser.id;
-            resolutionOwnerId = user.id;
-          }
-        }
-      }
-    } catch {
-      // A tentativa de visitante usa o identificador reservado.
+    const owner = await resolveAttemptOwner(supabase);
+    if (!owner.ok) {
+      return NextResponse.json({ error: owner.message }, { status: owner.status });
     }
+    const { alunoId: validAlunoId, userId: resolutionOwnerId } = owner;
 
     if (!resposta) {
       return NextResponse.json({ error: "Resposta não informada" }, { status: 400 });

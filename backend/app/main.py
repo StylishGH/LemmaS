@@ -5,6 +5,7 @@ com CORS liberado para o frontend Next.js, documentação OpenAPI automática,
 rotas de autenticação, exercícios, tentativas imutáveis, feedback e motor cognitivo socrático.
 """
 
+import os
 import time
 from collections import defaultdict, deque
 from datetime import datetime, timezone
@@ -130,11 +131,13 @@ def health_check():
 # Produção ativa usa Next.js BFF + Supabase para CRUD; FastAPI atua como motor cognitivo (/api/tutor/*).
 # Os demais routers permanecem como protótipos em memória marcados como deprecated na spec OpenAPI.
 app.include_router(tutor_router, prefix=settings.API_V1_PREFIX)
-app.include_router(auth_router, prefix=settings.API_V1_PREFIX, deprecated=True)
-app.include_router(exercises_router, prefix=settings.API_V1_PREFIX, deprecated=True)
-app.include_router(attempts_router, prefix=settings.API_V1_PREFIX, deprecated=True)
-app.include_router(feedback_router, prefix=settings.API_V1_PREFIX, deprecated=True)
-app.include_router(flashcards_router, prefix=settings.API_V1_PREFIX, deprecated=True)
+if settings.ENVIRONMENT in {"development", "test"} and not os.getenv("RENDER"):
+    app.include_router(auth_router, prefix=settings.API_V1_PREFIX, deprecated=True)
+    app.include_router(exercises_router, prefix=settings.API_V1_PREFIX, deprecated=True)
+    app.include_router(attempts_router, prefix=settings.API_V1_PREFIX, deprecated=True)
+    app.include_router(feedback_router, prefix=settings.API_V1_PREFIX, deprecated=True)
+    app.include_router(flashcards_router, prefix=settings.API_V1_PREFIX, deprecated=True)
+
 
 
 if __name__ == "__main__":
