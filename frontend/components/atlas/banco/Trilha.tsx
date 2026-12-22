@@ -27,7 +27,7 @@ export function Trilha({ questoes, atual, aoAbrir, aoTirar, aoLimpar, aoTreinar,
   }, [n]);
 
   return (
-    <section className={s.trilha} aria-label="Sua seleção">
+    <section className={s.trilha} aria-label="Sua seleção" data-barra="alta">
       <div className={s.trilhaNome}>
         <h2>Sua seleção</h2>
         <p className="at-apoio" aria-live="polite">

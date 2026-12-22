@@ -107,7 +107,7 @@ export default function Pagina() {
       <section>
         <h2>A IA e a sua resolução</h2>
         <p>
-          Quando você pede uma dica ou manda uma resolução, enviamos a questão, o seu texto e a imagem para um serviço de IA. Não enviamos nome, e-mail nem CPF.
+          Quando você pede uma dica ou manda uma resolução, enviamos para um serviço de IA a questão, o seu texto, a imagem e, nas dicas, o seu objetivo de estudo. Não enviamos nome, e-mail nem CPF.
         </p>
         <p>
           <strong>Não escreva dados pessoais na folha.</strong> Alguns desses serviços, nos planos gratuitos, podem usar o que recebem para melhorar os próprios produtos, e pessoas da empresa

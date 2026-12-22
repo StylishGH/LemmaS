@@ -228,7 +228,7 @@ export default function FaturamentoPage() {
 
       <form onSubmit={handleSalvar}>
         <h2 className="mt-10">Quem recebe a nota</h2>
-        <div className={s.conta} data-junto>
+        <div className={s.conta}>
           <label className="at-campo">
             CPF
             <input type="text" id="cpf" className="at-entrada" value={cpf} onChange={handleCpfChange} placeholder="000.000.000-00" maxLength={14} inputMode="numeric" aria-invalid={cpfValido === false || undefined} required />
@@ -249,7 +249,7 @@ export default function FaturamentoPage() {
         </label>
 
         <h2 className="mt-10">Endereço</h2>
-        <div className={s.conta} data-junto>
+        <div className={s.conta}>
           <label className="at-campo">
             CEP
             <input type="text" id="cep" className="at-entrada" value={cep} onChange={handleCepChange} placeholder="00000-000" maxLength={9} inputMode="numeric" autoComplete="postal-code" required />

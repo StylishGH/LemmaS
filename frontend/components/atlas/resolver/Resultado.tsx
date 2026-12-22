@@ -131,6 +131,7 @@ export function Resultado({ treino, itens, visiveis, minutos, segundos, filtro, 
                 linhas={visiveis.map((x) => ({
                   i: x.idx,
                   marcada: x.resposta,
+                  opcoes: Object.keys(x.q.alternativas ?? {}).length,
                   gabarito: letraDo(x.q),
                   semLetra: !letraDo(x.q),
                   respondida: x.desfecho !== "em_branco",

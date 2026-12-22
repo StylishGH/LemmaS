@@ -8,6 +8,8 @@ const LETRAS = ["A", "B", "C", "D", "E"];
 export interface LinhaCartao {
   i: number;
   marcada?: string;
+  /** Quantas alternativas a questão tem. Sem o número, vale até a E. */
+  opcoes?: number;
   /** Discursiva ou sem letra: mostra só se já tem resolução. */
   semLetra?: boolean;
   respondida?: boolean;
@@ -31,6 +33,8 @@ const LIN = 34;
  * traço liga o gabarito: ponto em cima do traço é certa, vazado fora dele é errada.
  */
 export function Cartao({ linhas, atual, ir, corrigido = false }: Props) {
+  const colunas = Math.max(2, ...linhas.map((l) => (l.semLetra ? 0 : l.opcoes || 5)));
+  const letras = LETRAS.slice(0, colunas);
   const trechos: string[][] = [[]];
   if (corrigido) {
     linhas.forEach((l, n) => {
@@ -41,15 +45,15 @@ export function Cartao({ linhas, atual, ir, corrigido = false }: Props) {
   }
 
   return (
-    <div className={s.cartao} data-corrigido={corrigido || undefined}>
+    <div className={s.cartao} data-corrigido={corrigido || undefined} style={{ "--letras": colunas } as React.CSSProperties}>
       <div className={s.letras} aria-hidden="true">
         <span />
-        {LETRAS.map((l) => (
+        {letras.map((l) => (
           <span key={l}>{l}</span>
         ))}
       </div>
       {corrigido && (
-        <svg width={44 + COL * 5} height={(linhas.length + 1) * LIN} aria-hidden="true">
+        <svg width={44 + COL * colunas} height={(linhas.length + 1) * LIN} aria-hidden="true">
           {trechos.filter((t) => t.length > 1).map((t, k) => (
             <polyline key={k} points={t.join(" ")} pathLength={1} />
           ))}
@@ -69,8 +73,8 @@ export function Cartao({ linhas, atual, ir, corrigido = false }: Props) {
                     discursiva
                   </span>
                 ) : (
-                  LETRAS.map((x) => (
-                    <i key={x} data-marcada={l.marcada === x || undefined} data-errada={(corrigido && l.marcada === x && l.desfecho === "erro") || undefined} data-gabarito={(corrigido && l.gabarito === x) || undefined} />
+                  letras.map((x, n) => (
+                    <i key={x} data-fora={n >= (l.opcoes || 5) || undefined} data-marcada={l.marcada === x || undefined} data-errada={(corrigido && l.marcada === x && l.desfecho === "erro") || undefined} data-gabarito={(corrigido && l.gabarito === x) || undefined} />
                   ))
                 )}
               </button>

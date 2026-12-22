@@ -399,7 +399,7 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 8px 28px;
   align-items: center;
-  padding: 6px var(--respiro);
+  padding: 6px 170px 6px var(--respiro);
   border-top: 2px solid var(--tinta);
   background: var(--fundo);
 }
@@ -501,6 +501,11 @@
     margin-left: 0;
   }
 }
+@media (max-width: 860px) {
+  .trilha {
+    padding-right: var(--respiro);
+  }
+}
 @media (max-width: 760px) {
   /* A folha cobre a tela: a lista de trás não rola */
   :global(html):has(.folha[data-aberta]) {
@@ -598,7 +603,7 @@
   }
   .trilha {
     grid-template-columns: minmax(0, 1fr) auto;
-    padding-block: 10px calc(10px + env(safe-area-inset-bottom));
+    padding: 10px var(--respiro) calc(10px + env(safe-area-inset-bottom));
   }
   .fio {
     display: none;

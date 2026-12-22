@@ -654,6 +654,9 @@
   body:has([data-barra]) .at-feedback {
     bottom: 6px;
   }
+  body:has([data-barra="alta"]) .at-feedback {
+    bottom: 26px;
+  }
 
   @media (max-width: 860px) {
     body:has([data-barra]) .at-feedback {

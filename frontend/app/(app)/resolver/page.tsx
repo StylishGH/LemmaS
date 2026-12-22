@@ -1201,29 +1201,6 @@ function ResolverContent() {
     }
   };
 
-
-  // Função para reportar uma questão
-  const handleReport = async (questionId: number) => {
-    const reason = window.prompt(
-      "Motivo do relatório (formatação LaTeX, resposta errada, imagem incorreta, ilegível, outro):"
-    );
-    if (reason === null) return; // usuário cancelou
-    try {
-      const res = await fetch("/api/report", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          question_id: questionId,
-          reason,
-          description: "", // opcional
-        }),
-      });
-      if (!res.ok) throw new Error("Falha ao enviar");
-      alert("Relatório enviado com sucesso!");
-    } catch (e: any) {
-      alert("Erro ao enviar relatório: " + e.message);
-    }
-  };
   // Contagens para o Simulado & Treino: objetivas respondidas + discursivas com veredito válido + rendição dica 5
   const respondidasCount = useMemo(() => {
     const answeredIds = new Set<number>();
@@ -1315,7 +1292,9 @@ function ResolverContent() {
       }
       const subRes = submitResults[idx];
       if (subRes) {
-        return subRes.acertou ? "acerto" : "erro";
+        if (subRes.acertou) return "acerto";
+        // O servidor devolve também as que ficaram sem resposta ou sem gabarito: não são erro
+        return resp && subRes.gabarito ? "erro" : "em_branco";
       }
       const rawGab = (q.gabarito || "").trim();
       if (!resp || !rawGab) {
@@ -1571,6 +1550,7 @@ function ResolverContent() {
         return {
           i,
           marcada: q && answers[q.id],
+          opcoes: Object.keys(q?.alternativas ?? {}).length,
           semLetra: Boolean(q && (q.tipo?.toLowerCase() === "discursiva" || q.gabarito?.toLowerCase().includes("discursiv"))),
           respondida: Boolean(estadoDoNumero(i)),
           voltar: bookmarks.has(i),
@@ -1759,7 +1739,7 @@ function ResolverContent() {
   );
 
   return (
-    <div className={s.sessao}>
+    <div>
       <div className={s.topo}>
         <span className={s.relogio} role="timer" aria-label={isSimuladoAtivo ? "Tempo que falta" : "Tempo de treino"} data-fim={(isSimuladoAtivo && timeLeft < 300) || undefined}>
           {relogio}

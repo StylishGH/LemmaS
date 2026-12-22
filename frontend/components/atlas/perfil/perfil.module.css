@@ -232,3 +232,13 @@
     padding-right: var(--respiro);
   }
 }
+
+/* Dados fiscais */
+.conta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+  gap: 22px 32px;
+  align-items: start;
+  max-width: 900px;
+  padding-top: 16px;
+}

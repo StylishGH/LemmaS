@@ -67,7 +67,7 @@ export function Rotas() {
   const tracos = q.rotas.map(desenho);
 
   return (
-    <section className={s.rotas} id="rotas">
+    <section id="rotas">
       <h2>Mesmo destino, rota do seu jeito.</h2>
       <div className={s.rotasTopo}>
         <p className={s.questaoTexto}>

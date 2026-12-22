@@ -215,7 +215,7 @@ export function CriarSimuladoModal({
               onChange={() => setOrigemQuestoes("selecionadas")}
             />
             <span>
-              <b>As da sua trilha</b>
+              <b>As que você selecionou</b>
               <span className="block text-apoio">{selectedIds.length ? quantas(selectedIds.length) : "Marque questões na lista para usar esta opção."}</span>
             </span>
           </label>
