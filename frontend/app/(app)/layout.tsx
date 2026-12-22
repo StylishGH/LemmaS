@@ -6,7 +6,7 @@ import FeedbackButton from "@/components/FeedbackButton";
 import FeedbackPopup from "@/components/FeedbackPopup";
 
 export const metadata: Metadata = {
-  title: "Painel",
+  title: { default: "Painel | LemmaS", template: "%s | LemmaS" },
   description: "O mapa das suas questões: o que rever hoje e o que volta nos próximos dias.",
 };
 
@@ -18,6 +18,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <main>{children}</main>
       <footer className="at-rodape">
         <Link className="at-texto" href="/sobre">Como é feito</Link>
+        <Link className="at-texto" href="/regras">Regras</Link>
         <Link className="at-texto" href="/termos">Termos</Link>
         <Link className="at-texto" href="/privacidade">Privacidade</Link>
       </footer>

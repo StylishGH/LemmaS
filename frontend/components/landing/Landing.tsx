@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { BotaoNoite } from "@/components/atlas/BotaoNoite";
 import { Marca } from "@/components/atlas/Marca";
 import { useUserProfile } from "@/lib/use-user";
@@ -9,6 +9,8 @@ import { BancoPorProva } from "./BancoPorProva";
 import { Bussola } from "./Bussola";
 import { IndiceLemas } from "./IndiceLemas";
 import { MapaLemas } from "./MapaLemas";
+import { Projeto } from "./Projeto";
+import { QuemFaz } from "./QuemFaz";
 import { Rotas } from "./Rotas";
 import type { DadosVitrine, LemaVitrine } from "./dados";
 import s from "./landing.module.css";
@@ -37,14 +39,10 @@ const DUVIDAS = [
 export function Landing() {
   const { isAuthenticated } = useUserProfile();
   const [dados, setDados] = useState<DadosVitrine | null>(null);
-  const [pedido, setPedido] = useState<LemaVitrine | null>(null);
 
   useEffect(() => {
     // Endereço antigo da vitrine técnica
-    if (/^#(portfolio|tech)$/.test(location.hash)) {
-      location.replace("/sobre");
-      return;
-    }
+    if (/^#(portfolio|tech)$/.test(location.hash)) location.replace("#projeto");
     fetch("/api/vitrine")
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
       .then(setDados)
@@ -57,7 +55,6 @@ export function Landing() {
     for (const p of Object.values(dados?.provas || {})) for (const [m, n] of Object.entries(p)) soma[m] = (soma[m] || 0) + n;
     return soma;
   }, [dados]);
-  const atendido = useCallback(() => setPedido(null), []);
 
   return (
     <div className={s.pagina}>
@@ -65,9 +62,10 @@ export function Landing() {
         <Marca href="/landing" rotulo="LemmaS, início" />
         <nav aria-label="Nesta página">
           <a href="#questoes">Questões</a>
-          <a href="#rotas">Caminhos</a>
           <a href="#lemas">Lemas</a>
           <a href="#ajuda">Como a IA ajuda</a>
+          <a href="#projeto">O projeto</a>
+          <a href="#quem-faz">Quem faz</a>
         </nav>
         <Link href={isAuthenticated ? "/" : "/login?tab=signin"} className={s.entrar}>
           {isAuthenticated ? "Meu painel" : "Entrar"}
@@ -76,12 +74,14 @@ export function Landing() {
       </header>
 
       <main>
-        <MapaLemas lemas={lemas} total={dados?.total ?? null} porAssunto={porAssunto} pedido={pedido} aoAtenderPedido={atendido} />
+        <MapaLemas lemas={lemas} total={dados?.total ?? null} porAssunto={porAssunto} />
         {dados && <BancoPorProva provas={dados.provas} />}
         <Rotas />
-        <IndiceLemas lemas={lemas} aoAbrir={setPedido} />
+        <IndiceLemas lemas={lemas} />
         <Bussola />
-        <section className={s.duvidas}>
+        <Projeto porAssunto={porAssunto} />
+        <QuemFaz />
+        <section className={s.duvidas} id="duvidas">
           <h2>Antes de começar</h2>
           <div>
             {DUVIDAS.map((d) => (
@@ -104,8 +104,10 @@ export function Landing() {
         <nav aria-label="Rodapé">
           <span>© 2026 LemmaS</span>
           <Link href="/questoes">Questões</Link>
+          <Link href="/lemas">Lemas</Link>
           <Link href="/opinioes">Segunda opinião</Link>
           <Link href="/sobre">Como é feito</Link>
+          <Link href="/regras">Regras</Link>
           <Link href="/termos">Termos</Link>
           <Link href="/privacidade">Privacidade</Link>
         </nav>

@@ -1,5 +1,5 @@
-/** [título, matéria, quando usar, fórmula, por que vale] */
-export type LemaVitrine = [string, string, string, string, string];
+/** [título, matéria, quando usar, fórmula, por que vale, código no banco] */
+export type LemaVitrine = [string, string, string, string, string, string?];
 
 export interface DadosVitrine {
   total: number;
@@ -50,27 +50,6 @@ export function enderecoBanco(prova?: string, materia?: string) {
   if (materia) p.set("materia", materia);
   const q = p.toString();
   return q ? `/questoes?${q}` : "/questoes";
-}
-
-const semAcento = (t: string) =>
-  t
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
-
-/** Lemas que têm todas as palavras digitadas, com o título na frente. */
-export function procurarLemas(lemas: LemaVitrine[], texto: string, limite = 5): LemaVitrine[] {
-  const busca = semAcento(texto.trim());
-  if (!busca) return [];
-  const palavras = busca.split(/\s+/);
-  const nota = (l: LemaVitrine) => (semAcento(l[0]).includes(busca) ? 0 : 1000) + (l[2] ? 0 : 500) + l[0].length;
-  return lemas
-    .filter((l) => {
-      const tudo = semAcento(`${l[0]} ${l[2]} ${l[1]}`);
-      return palavras.every((p) => tudo.includes(p));
-    })
-    .sort((a, b) => nota(a) - nota(b))
-    .slice(0, limite);
 }
 
 /** Cinco lemas bem descritos da matéria, espalhados pelo catálogo. */

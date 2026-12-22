@@ -36,7 +36,7 @@ export async function GET() {
       provas[prova][materia] = (provas[prova][materia] || 0) + 1;
     }
 
-    const lemas: LemaVitrine[] = lemasComNome(paginas.flatMap((p) => p.data || [])).map((l) => [l.titulo, l.materia, l.quando, l.formula, l.porque]);
+    const lemas: LemaVitrine[] = lemasComNome(paginas.flatMap((p) => p.data || [])).map((l) => [l.titulo, l.materia, l.quando, l.formula, l.porque, l.codigo]);
 
     const corpo: DadosVitrine = { total: indice.rows.length, provas, lemas };
     return NextResponse.json(corpo, {

@@ -53,7 +53,7 @@ const CONSTELACOES: Constelacao[] = [
       { x: 0.72, y: 0.68, nome: "Sua conta", esquerda: true },
     ],
     dicas: [
-      "Comece pelos dados. Toque no ponto que pulsa.",
+      "Cada ponto do mapa é um lema, um resultado pronto. Comece pelos dados: toque no ponto que pulsa.",
       "Só com os três lados já sai uma medida do triângulo inteiro. Qual?",
       "A mesma área também se escreve usando o raio. Como?",
       "Duas formas para a mesma área. O último traço é seu.",
@@ -85,7 +85,7 @@ const CONSTELACOES: Constelacao[] = [
       { x: 0.33, y: 0.74, nome: "Sua conta" },
     ],
     dicas: [
-      "Comece pelos coeficientes. Toque no ponto que pulsa.",
+      "Cada ponto do mapa é um lema, um resultado pronto. Comece pelos coeficientes: toque no ponto que pulsa.",
       "Dá para saber a soma das raízes sem achar nenhuma. Como?",
       "Eleve essa soma ao quadrado. O que aparece além dos quadrados?",
       "O que sobrou também está nos coeficientes. O último traço é seu.",
@@ -126,12 +126,9 @@ interface Props {
   lemas: LemaVitrine[];
   total: number | null;
   porAssunto: Record<string, number>;
-  /** Lema pedido pela lista mais abaixo na página. */
-  pedido: LemaVitrine | null;
-  aoAtenderPedido: () => void;
 }
 
-export function MapaLemas({ lemas, total, porAssunto, pedido, aoAtenderPedido }: Props) {
+export function MapaLemas({ lemas, total, porAssunto }: Props) {
   const { isLight } = useTheme();
   const tela = useRef<HTMLCanvasElement>(null);
   const caixa = useRef<HTMLDivElement>(null);
@@ -244,23 +241,6 @@ export function MapaLemas({ lemas, total, porAssunto, pedido, aoAtenderPedido }:
   }, [posicionar]);
 
   useEffect(() => {
-    if (!pedido) return;
-    const p = estrelas.find((e) => e.lema === pedido);
-    const id = requestAnimationFrame(() => {
-      if (p) {
-        setEscolhida(p);
-        const estreita = !matchMedia("(min-width: 1001px)").matches;
-        requestAnimationFrame(() => {
-          (estreita ? ficha.current : caixa.current)?.scrollIntoView({ block: "center", behavior: "smooth" });
-          ficha.current?.querySelector("h2")?.focus({ preventScroll: true });
-        });
-      }
-      aoAtenderPedido();
-    });
-    return () => cancelAnimationFrame(id);
-  }, [pedido, estrelas, aoAtenderPedido]);
-
-  useEffect(() => {
     if (!escolhida) return;
     const esc = (e: KeyboardEvent) => e.key === "Escape" && setEscolhida(null);
     addEventListener("keydown", esc);
@@ -325,7 +305,7 @@ export function MapaLemas({ lemas, total, porAssunto, pedido, aoAtenderPedido }:
   const assunto = escolhida?.lema[1];
 
   return (
-    <section className={s.heroi} ref={heroi}>
+    <section className={s.heroi} ref={heroi} id="inicio">
       <div className={s.carta} ref={caixa}>
         <canvas
           ref={tela}
@@ -373,14 +353,16 @@ export function MapaLemas({ lemas, total, porAssunto, pedido, aoAtenderPedido }:
             <span>Ligue os</span> <span>pontos.</span>
           </h1>
           <p>
-            {total ? `São ${questoes(total)} para resolver` : "Milhares de questões para resolver"} e um mapa de lemas para se guiar. Toque em um ponto para ler o lema.
+            {total ? `São ${questoes(total)} de matemática` : "Milhares de questões de matemática"} e uma IA que guia a sua conta sem entregar a resposta.
           </p>
           <Link className="at-botao" href="/questoes">
             Escolher uma questão
           </Link>
         </div>
         <div className={s.pergunta}>
-          <p>{c.pergunta}</p>
+          <p>
+            <b>{c.pergunta}</b>
+          </p>
           <output aria-live="polite">{dica}</output>
           {passo === 3 && (
             <form onSubmit={conferir}>
@@ -429,6 +411,11 @@ export function MapaLemas({ lemas, total, porAssunto, pedido, aoAtenderPedido }:
             <button type="button" className="at-texto" onClick={outro}>
               Outro lema de {assunto}
             </button>
+            {escolhida.lema[5] && (
+              <Link className="at-texto" href={`/lemas?lema=${escolhida.lema[5]}`}>
+                Abrir em Lemas
+              </Link>
+            )}
             {assunto && porAssunto[assunto] > 0 && (
               <Link className="at-texto" href={enderecoBanco(undefined, assunto)}>
                 {questoes(porAssunto[assunto])} do assunto
