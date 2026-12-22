@@ -25,9 +25,9 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   title: { default: "LemmaS", template: "%s | LemmaS" },
   description: "Banco de questões de matemática com uma IA que guia a sua conta sem entregar a resposta.",
-  icons: {
-    icon: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path fill='%230b0e13' d='M0 0h32v32H0z'/><path fill='%23eef1f4' d='M7 7h4v14h7v4H7z'/><path fill='%23f5320a' d='M22 5h3v22h-3z'/></svg>",
-  },
+  metadataBase: new URL("https://lemmas.com.br"),
+  openGraph: { siteName: "LemmaS", locale: "pt_BR", type: "website" },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

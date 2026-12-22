@@ -526,18 +526,20 @@
   }
   .at-marca {
     display: inline-flex;
-    align-items: center;
+    align-items: baseline;
+    gap: 9px;
     margin-right: auto;
-    font-size: 27px;
+    font-size: 26px;
     font-weight: 600;
-    line-height: 1;
     letter-spacing: -0.04em;
+    line-height: 1;
   }
-  .at-marca i {
-    width: 2px;
-    height: 0.95em;
-    margin-inline: 4px;
-    background: var(--traco);
+  .at-marca svg {
+    width: 19px;
+    height: 19px;
+  }
+  .at-ponto {
+    fill: var(--traco);
   }
   .at-cabecalho nav {
     display: flex;
