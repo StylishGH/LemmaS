@@ -61,36 +61,7 @@
     --traco-texto: #c22200;
     --respiro: clamp(20px, 4vw, 56px);
     --curva: cubic-bezier(0.22, 1, 0.36, 1);
-    --ease-out: var(--curva);
-
-    /* Nomes antigos, ainda usados por peças internas. Apontam para o Atlas. */
-    --background: var(--fundo);
-    --foreground: var(--tinta);
-    --bg-board: var(--fundo);
-    --bg-card: var(--folha);
-    --bg-elevated: var(--fundo);
-    --bg-subtle: var(--leve);
-    --border-subtle: var(--linha);
-    --border-default: var(--linha);
-    --border-strong: var(--tinta);
-    --ink-primary: var(--tinta);
-    --ink-secondary: var(--apoio);
-    --ink-muted: var(--apoio);
-    --marker-blue: var(--tinta);
-    --marker-blue-dim: var(--leve);
-    --marker-blue-border: var(--tinta);
-    --marker-amber: var(--tinta);
-    --marker-amber-dim: var(--leve);
-    --marker-amber-border: var(--tinta);
-    --marker-green: var(--tinta);
-    --marker-green-dim: var(--leve);
-    --marker-green-border: var(--tinta);
-    --marker-red: var(--traco-texto);
-    --marker-red-dim: color-mix(in srgb, var(--traco) 10%, var(--folha));
-    --marker-red-border: var(--traco-texto);
-    --card-hover: var(--tinta);
-    --accent-gold: var(--traco);
-    --text-muted: var(--apoio);
+    --alerta: color-mix(in srgb, var(--traco) 10%, var(--folha));
   }
 
   .dark {
@@ -475,7 +446,7 @@
   .at-aviso[data-erro] {
     border-color: var(--traco);
     color: var(--traco-texto);
-    background: var(--marker-red-dim);
+    background: var(--alerta);
   }
 
   /* Janela por cima da tela */
@@ -719,32 +690,10 @@ html .katex {
   font-size: 1.06em;
 }
 
-/* Botões de peças antigas */
-.lemmas-gold-cta {
-  background: var(--tinta);
-  color: var(--fundo);
-  font-weight: 600;
-  transition: background-color 180ms var(--curva), color 180ms var(--curva);
-}
-.lemmas-gold-cta:hover {
-  background: var(--traco);
-  color: #0b0e13;
-}
-
 /* Figuras em preto e branco viram traço claro à noite */
 .dark .question-diagram-invertible {
   filter: invert(0.91) hue-rotate(180deg) contrast(1.05);
   mix-blend-mode: screen;
-}
-
-@keyframes at-surge {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-}
-.animate-fadeIn {
-  animation: at-surge 180ms var(--curva);
 }
 
 @media (prefers-reduced-motion: reduce) {

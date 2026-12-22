@@ -40,6 +40,9 @@ export function AdminAnalyticsShortcut() {
         <Link href="/admin/comments" className="at-texto">
           Comentários
         </Link>
+        <Link href="/auditoria-figuras" className="at-texto">
+          Figuras
+        </Link>
       </span>
     </li>
   );

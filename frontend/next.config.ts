@@ -19,6 +19,9 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      // Páginas soltas da primeira versão do site
+      { source: "/landing.html", destination: "/landing", permanent: true },
+      { source: "/landing/index.html", destination: "/landing", permanent: true },
     ];
   },
   async rewrites() {

@@ -6,7 +6,7 @@ import FeedbackButton from "@/components/FeedbackButton";
 import FeedbackPopup from "@/components/FeedbackPopup";
 
 export const metadata: Metadata = {
-  title: { default: "Painel | LemmaS", template: "%s | LemmaS" },
+  title: { default: "Painel", template: "%s | LemmaS" },
   description: "O mapa das suas questões: o que rever hoje e o que volta nos próximos dias.",
 };
 

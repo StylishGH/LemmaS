@@ -6,8 +6,7 @@ import AdminAnalyticsDashboard from "./ui";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Analytics administrativo | LEMMAS",
-  robots: { index: false, follow: false },
+  title: "Atividade",
 };
 
 export default async function AdminAnalyticsPage() {
