@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { LinksLegais } from "@/components/atlas/AvisoCookies";
 import { Cabecalho } from "@/components/atlas/Cabecalho";
 import EmailVerificationBanner from "@/components/EmailVerificationBanner";
 import FeedbackButton from "@/components/FeedbackButton";
@@ -17,10 +17,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <EmailVerificationBanner />
       <main>{children}</main>
       <footer className="at-rodape">
-        <Link className="at-texto" href="/sobre">Como é feito</Link>
-        <Link className="at-texto" href="/regras">Regras</Link>
-        <Link className="at-texto" href="/termos">Termos</Link>
-        <Link className="at-texto" href="/privacidade">Privacidade</Link>
+        <LinksLegais />
       </footer>
       <FeedbackButton />
       <FeedbackPopup />

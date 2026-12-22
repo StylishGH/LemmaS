@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { LinksLegais } from "./AvisoCookies";
 import { BotaoNoite } from "./BotaoNoite";
 import { Marca } from "./Marca";
 import s from "./documento.module.css";
@@ -29,9 +30,7 @@ export function Documento({ titulo, resumo, children }: Props) {
         <div className={s.corpo}>{children}</div>
       </main>
       <footer className="at-rodape">
-        <Link href="/sobre">Como é feito</Link>
-        <Link href="/termos">Termos</Link>
-        <Link href="/privacidade">Privacidade</Link>
+        <LinksLegais />
       </footer>
     </div>
   );

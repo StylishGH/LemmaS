@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Jost } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
+import { AvisoCookies } from "@/components/atlas/AvisoCookies";
+import { Medicao } from "@/components/Medicao";
 import { StudentPresenceHeartbeat } from "@/components/StudentPresenceHeartbeat";
 import { ThemeProvider } from "@/components/theme-provider";
 import { UserProvider } from "@/lib/use-user";
@@ -41,7 +43,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ThemeProvider>
           <UserProvider>
             <StudentPresenceHeartbeat />
+            <Medicao />
             {children}
+            <AvisoCookies />
           </UserProvider>
         </ThemeProvider>
       </body>

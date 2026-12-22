@@ -847,7 +847,7 @@
 .rodape nav span {
   margin-right: auto;
 }
-.rodape nav a:hover {
+.rodape nav :is(a, button):hover {
   text-decoration: underline;
   text-underline-offset: 0.3em;
 }

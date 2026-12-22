@@ -1,5 +1,6 @@
 "use client";
 
+import { medir } from "@/lib/consentimento";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Entrada } from "@/components/atlas/Entrada";
@@ -194,6 +195,7 @@ export default function OnboardingPage() {
       console.error("Erro ao persistir perfil no onboarding:", err);
     } finally {
       setSalvando(false);
+      medir("cadastro_concluido");
       router.push("/questoes");
     }
   };

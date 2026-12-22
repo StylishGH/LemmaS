@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
+import { useEscolha } from "@/lib/consentimento";
 import { useUserProfile } from "@/lib/use-user";
 
 function getSection(pathname: string): "resolver" | "questoes" | "other" {
@@ -23,11 +24,12 @@ export function StudentPresenceHeartbeat() {
   const section = getSection(pathname);
   const funnelStage = getFunnelStage(pathname);
   const lastTrackedStageRef = useRef<string | null>(null);
+  const podeMedir = useEscolha() === "sim";
 
   // 1. RASTREAMENTO DO FUNIL DE CONVERSÃO E ABANDONO (Anônimo e Autenticado)
   useEffect(() => {
-    // Só o site publicado conta visita: teste local não pode sujar o funil.
-    if (!funnelStage || process.env.NODE_ENV !== "production") return;
+    // Só com o "sim" da pessoa, e só no site publicado: teste local ou de prévia não pode sujar o funil.
+    if (!funnelStage || !podeMedir || !/(^|\.)lemmas\.com\.br$/.test(location.hostname)) return;
 
     // Garante ou recupera session_id efêmero em sessionStorage (conforme LGPD)
     let sessionId = "";
@@ -64,7 +66,7 @@ export function StudentPresenceHeartbeat() {
     } catch {
       // Ignora falhas de storage em ambientes restritos (incognito agressivo)
     }
-  }, [funnelStage, profile?.isGuest]);
+  }, [funnelStage, podeMedir, profile?.isGuest]);
 
   // 2. HEARTBEAT DE PRESENÇA EM TEMPO REAL (Para alunos autenticados)
   useEffect(() => {

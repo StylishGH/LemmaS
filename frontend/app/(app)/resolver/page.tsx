@@ -6,6 +6,7 @@ import { extrairEnunciadoEAlternativas, hasImageAlternatives } from "@/lib/math-
 import { MathText } from "@/components/math/MathDisplay";
 import { useUserProfile } from "@/lib/use-user";
 import { obterFiltrosApiPerfil } from "@/lib/pedagogical-engine";
+import { medir } from "@/lib/consentimento";
 import { createClient } from "@/lib/supabase";
 import { createCanvasDocument, type CanvasDocument } from "@/lib/canvas-document";
 import SpenSmartCanvas, { type Stroke } from "@/components/lousa/SpenSmartCanvas";
@@ -596,6 +597,7 @@ function ResolverContent() {
       });
       const data = await res.json();
       if (!data.error) {
+        medir("resposta_enviada", { tipo: "objetiva" });
         setSubmitResults((prev) => ({ ...prev, [currentIndex]: data }));
       }
     } catch (err) {
@@ -1028,6 +1030,7 @@ function ResolverContent() {
               origem: origem || "bancada",
             }),
           });
+          if (submitRes.ok) medir("resposta_enviada", { tipo: "discursiva" });
           const submitData = await submitRes.json();
           if (!submitData.error) {
             setSubmitResults((prev) => ({ ...prev, [currentIndex]: submitData }));

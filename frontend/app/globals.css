@@ -597,8 +597,67 @@
     border-top: 1px solid var(--linha);
     color: var(--apoio);
   }
+  .at-rodape > :is(a, button) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    text-decoration: underline;
+    text-decoration-color: var(--linha);
+    text-underline-offset: 0.28em;
+  }
+  .at-rodape > :is(a, button):hover {
+    color: var(--tinta);
+    text-decoration-color: var(--traco);
+  }
   .at-pagina {
     padding: 30px var(--respiro) 56px;
+  }
+  /* Aviso de cookies: fica embaixo, não tranca a página */
+  .at-cookies {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 45;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 40px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px var(--respiro);
+    border-top: 2px solid var(--tinta);
+    background: var(--folha);
+    color: var(--tinta);
+    font-size: 16px;
+  }
+  .at-cookies p {
+    flex: 1 1 420px;
+    max-width: 78ch;
+  }
+  .at-cookies a {
+    text-decoration: underline;
+    text-underline-offset: 0.22em;
+  }
+  .at-cookies div {
+    display: flex;
+    flex: 0 1 auto;
+    gap: 12px;
+  }
+  body:has([data-cookies]) {
+    padding-bottom: 96px;
+  }
+  body:has([data-cookies]) .at-feedback {
+    display: none;
+  }
+  @media (max-width: 760px) {
+    .at-cookies div {
+      width: 100%;
+    }
+    .at-cookies button {
+      flex: 1;
+      padding-inline: 8px;
+    }
+    body:has([data-cookies]) {
+      padding-bottom: 230px;
+    }
   }
   .at-feedback {
     position: fixed;

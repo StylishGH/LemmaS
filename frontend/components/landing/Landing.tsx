@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { LinksLegais } from "@/components/atlas/AvisoCookies";
 import { BotaoNoite } from "@/components/atlas/BotaoNoite";
 import { Marca } from "@/components/atlas/Marca";
+import { medir, useEscolha } from "@/lib/consentimento";
 import { useUserProfile } from "@/lib/use-user";
 import { BancoPorProva } from "./BancoPorProva";
 import { Bussola } from "./Bussola";
@@ -39,6 +41,7 @@ const DUVIDAS = [
 export function Landing() {
   const { isAuthenticated } = useUserProfile();
   const [dados, setDados] = useState<DadosVitrine | null>(null);
+  const vistas = useRef(new Set<string>());
 
   useEffect(() => {
     // Endereço antigo da vitrine técnica
@@ -49,6 +52,28 @@ export function Landing() {
       .catch((e) => console.warn("Vitrine sem dados do acervo:", e));
   }, []);
 
+  /* Até onde a pessoa desce: um evento por seção, uma vez por visita à página. */
+  const mede = useEscolha() === "sim";
+  const temDados = dados !== null;
+  useEffect(() => {
+    if (!mede) return;
+    const olho = new IntersectionObserver(
+      (entradas) => {
+        for (const e of entradas) {
+          // Quem disse sim no meio da página já passou pelas de cima
+          if (!e.isIntersecting && e.boundingClientRect.top > 0) continue;
+          olho.unobserve(e.target);
+          if (vistas.current.has(e.target.id)) continue;
+          vistas.current.add(e.target.id);
+          medir("secao_vista", { secao: e.target.id });
+        }
+      },
+      { rootMargin: "0px 0px -35% 0px" },
+    );
+    document.querySelectorAll("[data-landing] main > section[id], [data-landing] > footer").forEach((s) => olho.observe(s));
+    return () => olho.disconnect();
+  }, [mede, temDados]);
+
   const lemas = dados?.lemas || VAZIO;
   const porAssunto = useMemo(() => {
     const soma: Record<string, number> = {};
@@ -57,7 +82,14 @@ export function Landing() {
   }, [dados]);
 
   return (
-    <div className={s.pagina}>
+    <div
+      className={s.pagina}
+      data-landing
+      onClick={(e) => {
+        const link = (e.target as HTMLElement).closest("a");
+        if (link) medir("clique_landing", { destino: (link.getAttribute("href") || "").slice(0, 80), secao: link.closest("section, footer, header")?.id || "menu" });
+      }}
+    >
       <header className={s.topo}>
         <Marca href="/landing" rotulo="LemmaS, início" />
         <nav aria-label="Nesta página">
@@ -94,7 +126,7 @@ export function Landing() {
         </section>
       </main>
 
-      <footer className={s.rodape}>
+      <footer className={s.rodape} id="fim">
         <div>
           <h2>Escolha um ponto.</h2>
           <Link className="at-botao" href="/questoes">
@@ -106,10 +138,7 @@ export function Landing() {
           <Link href="/questoes">Questões</Link>
           <Link href="/lemas">Lemas</Link>
           <Link href="/opinioes">Segunda opinião</Link>
-          <Link href="/sobre">Como é feito</Link>
-          <Link href="/regras">Regras</Link>
-          <Link href="/termos">Termos</Link>
-          <Link href="/privacidade">Privacidade</Link>
+          <LinksLegais />
         </nav>
       </footer>
     </div>
