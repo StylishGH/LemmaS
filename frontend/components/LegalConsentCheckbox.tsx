@@ -35,7 +35,7 @@ export const LegalConsentCheckbox = ({
       <p>
         <label htmlFor="legal-consent">Li e concordo com os</label>{" "}
         <Link href="/termos" target="_blank" rel="noreferrer" className="underline underline-offset-4 hover:text-traco-texto">
-          Termos de Serviço
+          Termos de uso
         </Link>{" "}
         e a{" "}
         <Link href="/privacidade" target="_blank" rel="noreferrer" className="underline underline-offset-4 hover:text-traco-texto">

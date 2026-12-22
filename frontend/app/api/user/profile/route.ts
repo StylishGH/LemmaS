@@ -192,7 +192,7 @@ export async function GET() {
         pedagogicalPreference: parsedMotivos.pedagogical_preference || "conceitual",
         complemento: parsedMotivos.faturamento?.complemento || "",
         dataNascimento: parsedMotivos.faturamento?.data_nascimento || "",
-        optInNotificacoes: parsedMotivos.faturamento?.opt_in_notificacoes ?? true,
+        optInNotificacoes: parsedMotivos.faturamento?.opt_in_notificacoes ?? false,
       },
     });
   } catch (err: any) {

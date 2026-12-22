@@ -1,87 +1,187 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { PreferenciasCookies } from "@/components/atlas/AvisoCookies";
 import { Documento } from "@/components/atlas/Documento";
 
 export const metadata: Metadata = {
-  title: "Política de Privacidade",
-  description: "Quais dados o LemmaS guarda, para quê, com quem compartilha e como pedir a exclusão.",
+  title: "Privacidade",
+  description: "Quais dados o LemmaS guarda, para quê, com quem compartilha, quais cookies usa e como pedir a exclusão.",
 };
+
+const GUARDADOS: [string, string, string][] = [
+  ["Conta (começa com sb-)", "Manter você dentro da sua conta.", "Até você sair"],
+  ["lemmas-theme", "Lembrar se você prefere dia ou noite.", "Até você limpar o navegador"],
+  ["lemmas-consentimento", "Lembrar a sua resposta sobre medição.", "1 ano"],
+  ["lemmas_user_profile e outros do perfil", "Abrir o site já com o seu nome, foto e plano de estudo.", "Até você sair"],
+  ["lemmas_active_treino, lemmas_active_simulado", "Não perder o treino ou o simulado aberto.", "Até fechar a aba"],
+];
+const MEDICAO: [string, string, string][] = [
+  ["_ga e _ga_ mais um código", "Google Analytics: contar visitas e ver até onde as pessoas chegam.", "Até 2 anos"],
+  ["lemmas_funnel_session", "Nosso contador: página inicial, banco, resolver e cadastro.", "Até fechar a aba"],
+];
+
+function Tabela({ titulo, linhas }: { titulo: string; linhas: [string, string, string][] }) {
+  return (
+    <table>
+      <caption>{titulo}</caption>
+      <thead>
+        <tr>
+          <th scope="col">Nome</th>
+          <th scope="col">Para quê</th>
+          <th scope="col">Por quanto tempo</th>
+        </tr>
+      </thead>
+      <tbody>
+        {linhas.map(([nome, uso, tempo]) => (
+          <tr key={nome}>
+            <th scope="row">{nome}</th>
+            <td>{uso}</td>
+            <td>{tempo}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
 
 export default function Pagina() {
   return (
     <Documento
-      titulo="Política de Privacidade"
-      resumo={
-        <>
-          Última atualização: <strong>Outubro de 2026</strong>. O LEMMAS tem o compromisso inegociável de transparência, privacidade e segurança com seus usuários.
-        </>
-      }
+      titulo="Privacidade"
+      resumo="O que o LemmaS guarda sobre você, para quê, com quem compartilha e como pedir para apagar. Atualizado em 22 de dezembro de 2026."
     >
       <section>
-        <h2><span>1.</span> Bases Legais e Coleta de Dados</h2>
+        <h2>O resumo</h2>
+        <ul>
+          <li>Dá para usar o banco de questões sem criar conta.</li>
+          <li>Não vendemos nem alugamos dados de ninguém, e não há anúncios.</li>
+          <li>Só medimos a sua visita se você disser sim.</li>
+          <li>Você pode pedir uma cópia dos seus dados, ou a exclusão deles, por e-mail.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>O que guardamos e para quê</h2>
         <dl>
           <div>
-            <dt>Execução de Contrato e Acesso</dt>
-            <dd>Coletamos nome e e-mail para autenticação, controle de sessão e suporte ao usuário.</dd>
+            <dt>Nome, e-mail e foto</dt>
+            <dd>Para criar a sua conta e deixar você entrar. Se você entra pelo Google, ele nos passa esses três dados. A senha, quando existe, fica embaralhada: nem nós conseguimos ler.</dd>
           </div>
           <div>
-            <dt>Cumprimento de Obrigação Legal e Fiscal</dt>
-            <dd>Coletamos CPF, telefone e endereço completo estritamente para faturamento, prevenção a fraudes financeiras e emissão de Notas Fiscais (NFS-e).</dd>
+            <dt>CPF</dt>
+            <dd>Para manter uma conta por pessoa e, se um dia houver compra, emitir a nota fiscal. Outros alunos nunca veem.</dd>
           </div>
           <div>
-            <dt>Aprimoramento Pedagógico (Legítimo Interesse)</dt>
-            <dd>Coletamos histórico de respostas, acertos, erros e tempos de conclusão para calibrar o motor cognitivo e gerar relatórios de desempenho individual.</dd>
+            <dt>Escolaridade, objetivo, provas e matérias</dt>
+            <dd>Para escolher as questões e o tipo de dica que combinam com você.</dd>
+          </div>
+          <div>
+            <dt>Respostas, tempo, dicas usadas e resoluções</dt>
+            <dd>Para montar o seu painel e marcar as revisões. A imagem da lousa ou do caderno só fica guardada se você tem conta, numa área fechada ao público.</dd>
+          </div>
+          <div>
+            <dt>Telefone, data de nascimento e endereço</dt>
+            <dd>Só se você preencher os dados fiscais, para a nota. O CEP é consultado no ViaCEP para completar o endereço.</dd>
+          </div>
+          <div>
+            <dt>Comentários e avisos de erro</dt>
+            <dd>Os comentários são públicos e aparecem com o seu apelido, não com o seu nome.</dd>
+          </div>
+          <div>
+            <dt>Uso da conta e segurança</dt>
+            <dd>
+              Com a conta aberta, registramos a parte do site em que você está e a hora. Para barrar abuso, transformamos o seu endereço de internet (IP) num código, usado para contar pedidos.
+            </dd>
           </div>
         </dl>
       </section>
+
       <section>
-        <h2><span>2.</span> Compartilhamento com Operadores de Dados</h2>
+        <h2>Por que a lei permite</h2>
+        <p>
+          A Lei Geral de Proteção de Dados (LGPD, Lei 13.709/2018) pede um motivo para cada uso. Os nossos são: prestar o serviço que você pediu, cumprir a lei fiscal, proteger o site
+          contra abuso e, na medição de visitas e nos avisos por WhatsApp ou SMS, o seu consentimento, que você pode retirar quando quiser.
+        </p>
+      </section>
+
+      <section>
+        <h2>A IA e a sua resolução</h2>
+        <p>
+          Quando você pede uma dica ou manda uma resolução, enviamos a questão, o seu texto e a imagem para um serviço de IA. Não enviamos nome, e-mail nem CPF.
+        </p>
+        <p>
+          <strong>Não escreva dados pessoais na folha.</strong> Alguns desses serviços, nos planos gratuitos, podem usar o que recebem para melhorar os próprios produtos, e pessoas da empresa
+          podem ler parte desse material.
+        </p>
+        <p>O LemmaS não treina modelos de IA com as suas resoluções. Se um dia quisermos fazer isso, vamos pedir antes, em separado.</p>
+      </section>
+
+      <section>
+        <h2>Com quem compartilhamos</h2>
+        <p>Só com os serviços que fazem o site funcionar:</p>
         <ul>
-          <li>Não comercializamos nem alugamos dados pessoais a terceiros sob nenhuma hipótese.</li>
           <li>
-            Os dados são compartilhados apenas com parceiros essenciais à operação: provedores de infraestrutura de nuvem, serviços de e-mail transacional e processadoras de pagamento seguras.
+            <strong>Supabase:</strong> contas e banco de dados.
+          </li>
+          <li>
+            <strong>Vercel e Render:</strong> hospedagem. A Vercel também conta visitas às páginas, sem cookies e sem identificar você.
+          </li>
+          <li>
+            <strong>Google, NVIDIA, Groq, OpenRouter, DeepSeek e River:</strong> modelos de IA. Cada pedido vai para o que estiver disponível.
+          </li>
+          <li>
+            <strong>Google:</strong> entrada na conta, se você escolher, e Google Analytics, se você permitir.
           </li>
         </ul>
+        <p>Vários desses serviços guardam dados fora do Brasil. Também podemos entregar dados quando a Justiça ou a lei obrigar.</p>
       </section>
-      <section>
-        <h2><span>3.</span> Segurança da Informação</h2>
-        <ul>
-          <li>Todas as comunicações ocorrem sob tráfego criptografado via SSL/TLS (HTTPS).</li>
-          <li>
-            Credenciais sensíveis e dados cadastrais são armazenados com criptografia em repouso e políticas rigorosas de controle de acesso (Row Level Security no Postgres).
-          </li>
-        </ul>
-      </section>
-      <section>
-        <h2><span>4.</span> Direitos do Titular (Art. 18 da LGPD)</h2>
+
+      <section id="cookies">
+        <h2>Cookies</h2>
         <p>
-          O usuário pode solicitar a qualquer momento a confirmação de tratamento, correção de dados, portabilidade ou eliminação de informações não obrigatórias por legislação tributária, enviando solicitação para o canal oficial de suporte (<strong>privacidade@lemmas.ai</strong>).
+          Cookies e o armazenamento do navegador são pequenas anotações que o site deixa no seu aparelho. Os necessários ficam sempre ligados. Os de medição só existem depois do seu sim, não
+          servem para anúncio e não levam o seu nome nem o que você digitou na busca.
         </p>
-      </section>
-      <section>
-        <h2><span>5.</span> Compartilhamento Seguro e Subprocessadores</h2>
-        <p>
-          O LEMMAS <strong>NUNCA comercializa, aluga ou cede</strong> dados pessoais a corretores de dados, empresas de publicidade terceirizadas ou corretores de marketing.
-        </p>
-        <p>
-          O compartilhamento ocorre exclusivamente com parceiros tecnológicos essenciais à operação:
-        </p>
-        <ul>
-          <li><strong>Supabase:</strong> Banco de dados relacional criptografado e infraestrutura de autenticação;</li>
-          <li><strong>Vercel / Render:</strong> Hospedagem de infraestrutura web com certificação SOC-2;</li>
-          <li><strong>Gateways de Pagamento (Asaas, Stripe):</strong> Processamento de transações e emissão de notas fiscais;</li>
-          <li><strong>APIs de Modelos de Linguagem (Google Cloud / NVIDIA NIM):</strong> Processamento de prompts pedagógicos sob acordos rígidos de confidencialidade onde os dados do usuário não são usados para treinamento público.</li>
-        </ul>
-      </section>
-      <section>
-        <h2><span>6.</span> Canal de Atendimento e Encarregado (DPO)</h2>
-        <p>
-          Para esclarecer dúvidas sobre esta Política, exercer seus direitos da LGPD ou solicitar a exclusão definitiva da sua conta e dados associados, entre em contato diretamente com o nosso Encarregado de Proteção de Dados (DPO):
-        </p>
-        <div>
-          <p><strong>Encarregado pelo Tratamento de Dados (DPO):</strong> Equipe de Segurança & Privacidade LEMMAS</p>
-          <p><strong>E-mail de Contato:</strong> <a href="mailto:privacidade@lemmas.ai">privacidade@lemmas.ai</a></p>
-          <p><strong>Tempo máximo de resposta:</strong> Até 5 (cinco) dias úteis.</p>
+        <Tabela titulo="Necessários" linhas={GUARDADOS} />
+        <Tabela titulo="Medição, só com o seu sim" linhas={MEDICAO} />
+        <div data-acao>
+          <PreferenciasCookies className="at-contorno">Mudar a minha escolha</PreferenciasCookies>
         </div>
+      </section>
+
+      <section>
+        <h2>Por quanto tempo</h2>
+        <p>
+          Guardamos os dados enquanto a sua conta existir. Quando você pede a exclusão, apagamos tudo, menos o que a lei manda manter, como notas fiscais já emitidas.
+        </p>
+      </section>
+
+      <section>
+        <h2>Menores de idade</h2>
+        <p>
+          Se você tem menos de 18 anos, leia esta página com quem cuida de você. Menores de 12 só podem ter conta com o consentimento de um dos pais ou do responsável, que pode pedir a
+          qualquer hora para ver ou apagar os dados.
+        </p>
+      </section>
+
+      <section>
+        <h2>Os seus direitos</h2>
+        <p>
+          Pelo artigo 18 da LGPD, você pode saber se tratamos dados seus, receber uma cópia, corrigir, levar para outro serviço, apagar, saber com quem compartilhamos e retirar um
+          consentimento. Quase tudo do seu plano você muda direto no <Link href="/perfil">perfil</Link>.
+        </p>
+        <p>
+          Se achar que não resolvemos, você também pode reclamar na <a href="https://www.gov.br/anpd/pt-br">Autoridade Nacional de Proteção de Dados</a>.
+        </p>
+      </section>
+
+      <section>
+        <h2>Fale com a gente</h2>
+        <p>
+          Quem responde pelos dados é Guilherme Henrique Mendes, que faz o LemmaS. Escreva para <a href="mailto:ghmendes@id.uff.br">ghmendes@id.uff.br</a>, de preferência do mesmo
+          e-mail da conta. A resposta sai em até 5 dias úteis.
+        </p>
+        <p>Se esta página mudar de um jeito que afete você, avisamos no site antes.</p>
       </section>
     </Documento>
   );

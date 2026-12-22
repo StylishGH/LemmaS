@@ -3,90 +3,114 @@ import Link from "next/link";
 import { Documento } from "@/components/atlas/Documento";
 
 export const metadata: Metadata = {
-  title: "Termos de Uso",
-  description: "As regras de uso do LemmaS para estudantes, assinantes e parceiros.",
+  title: "Termos de uso",
+  description: "O combinado entre você e o LemmaS: conta, conteúdo, IA, pagamento e o que pode encerrar o acesso.",
 };
 
 export default function Pagina() {
   return (
     <Documento
-      titulo="Termos de Uso"
-      resumo={
-        <>
-          Última atualização: <strong>Outubro de 2026</strong>. Aplicável a todos os usuários, estudantes, assinantes e parceiros da plataforma <strong>LEMMAS</strong>.
-        </>
-      }
+      titulo="Termos de uso"
+      resumo="O combinado entre você e o LemmaS. Ao criar uma conta, você concorda com o que está aqui. Atualizado em 22 de dezembro de 2026."
     >
       <section>
-        <h2><span>1.</span> Objeto da Plataforma e Finalidade Educacional</h2>
+        <h2>
+          <span>1.</span> O que é o LemmaS
+        </h2>
         <p>
-          O <strong>LEMMAS</strong> (operado pela MathAI Engine) é um ecossistema cognitivo dedicado ao aprendizado, treinamento analítico, resolução estruturada de problemas matemáticos e preparação para exames militares e acadêmicos de alta exigência.
+          Um site para aprender matemática resolvendo: banco de questões de provas, lemas para consultar, lousa para escrever, revisões marcadas e uma IA que dá dicas e comenta a sua
+          resolução.
         </p>
-        <p>
-          A plataforma oferece ferramentas de repetição espaçada determinística (SM-2 e FSRS-v4), tutoria socrática baseada em inteligência artificial multimodal, diagnóstico de raciocínio passo a passo e banco indexado de questões e teoremas fundamentais.
-        </p>
+        <p>É um projeto independente, feito por Guilherme Henrique Mendes. Não temos ligação com as bancas nem com as instituições que aplicam as provas.</p>
       </section>
       <section>
-        <h2><span>2.</span> Propriedade Intelectual e Proteção contra Scraping</h2>
-        <p>
-          Todos os elementos que compõem o LEMMAS — incluindo, mas não se limitando a: códigos-fonte, algoritmos de agendamento, grafos de conhecimento de lemas matemáticos, formulações didáticas, resoluções autorais, identidade visual, marca e design editorial — são de propriedade intelectual exclusiva do LEMMAS e de seus criadores.
-        </p>
-        <div>
-          <p>
-            É estritamente vedado:
-          </p>
-          <ul>
-            <li>Qualquer tipo de raspagem automatizada de dados (web scraping, crawlers, harvest de APIs não documentadas);</li>
-            <li>Engenharia reversa ou descompilação dos motores de avaliação e modelos cognitivos;</li>
-            <li>Revenda, redistribuição ou compartilhamento comercial de materiais pedagógicos proprietários.</li>
-          </ul>
-        </div>
-      </section>
-      <section>
-        <h2><span>3.</span> Acesso, Criação de Contas e Individualidade</h2>
-        <p>
-          O cadastro no LEMMAS exige o fornecimento de credenciais válidas e verídicas. O acesso à conta é <strong>estritamente individual e intransferível</strong>.
-        </p>
-        <p>
-          O compartilhamento simultâneo de credenciais com terceiros ou a utilização de uma mesma conta por múltiplos estudantes acarreta a detecção por telemetria e a <strong>suspensão preventiva imediata do acesso</strong>, sem direito a ressarcimento.
-        </p>
-      </section>
-      <section>
-        <h2><span>4.</span> Planos Pagos e Reembolso</h2>
+        <h2>
+          <span>2.</span> A sua conta
+        </h2>
         <ul>
-          <li>As assinaturas e compras avulsas seguem os valores vigentes no checkout.</li>
+          <li>Dados verdadeiros e uma conta por pessoa. Ela é só sua: não empreste nem venda o acesso.</li>
+          <li>Guarde bem a sua senha e avise a gente se alguém entrar no seu lugar.</li>
           <li>
-            Conforme o <strong>Artigo 49 do Código de Defesa do Consumidor (CDC)</strong>, o usuário poderá solicitar o cancelamento e reembolso integral em até <strong>7 (sete) dias corridos</strong> a partir da confirmação do primeiro pagamento.
-          </li>
-          <li>
-            Para cumprimento das obrigações fiscais e emissão de Nota Fiscal Eletrônica (NFS-e), o usuário cadastrará seus dados fiscais na seção de{" "}
-            <Link href="/perfil/faturamento">
-              Faturamento
-            </Link>.
+            Menores de 18 anos usam o site com a concordância de quem cuida deles. Menores de 12, só com o consentimento de um responsável, como explica a{" "}
+            <Link href="/privacidade">página de privacidade</Link>.
           </li>
         </ul>
       </section>
       <section>
-        <h2><span>5.</span> Rescisão</h2>
+        <h2>
+          <span>3.</span> A IA pode errar
+        </h2>
         <p>
-          O descumprimento de qualquer cláusula autoriza o <strong>LEMMAS</strong> a encerrar ou suspender o acesso do usuário à plataforma sem prejuízo de eventuais reparações legais.
+          O que a IA escreve é uma hipótese, não uma correção oficial. Confira as contas, e avise quando algo não fechar. Ela não substitui professor, banca nem edital, e o LemmaS não promete
+          aprovação em prova nenhuma.
         </p>
+        <p>Também trabalhamos para que enunciados e gabaritos estejam certos, mas podem ter falhas. Em caso de dúvida, vale a prova oficial.</p>
       </section>
       <section>
-        <h2><span>6.</span> Uso Ético dos Modelos de Inteligência Artificial</h2>
-        <p>
-          O MathAI Engine atua como um <em>tutor socrático</em> pedagógico, projetado para orientar o raciocínio matemático e a autonomia analítica. O estudante compromete-se a:
-        </p>
+        <h2>
+          <span>4.</span> De quem é o quê
+        </h2>
         <ul>
-          <li>Não utilizar a plataforma para obter respostas em avaliações oficiais ao vivo ou fraudes acadêmicas;</li>
-          <li>Não submeter conteúdos ilícitos, ofensivos ou que violem direitos de terceiros em imagens ou rascunhos para OCR;</li>
-          <li>Compreender que as hipóteses geradas por inteligência artificial são instrumentos de suporte e não substituem o rigor das bancas examinadoras.</li>
+          <li>
+            <strong>O que você escreve é seu.</strong> Ao comentar, você nos autoriza a mostrar o comentário no site. As suas resoluções continuam só suas.
+          </li>
+          <li>
+            <strong>As questões de provas</strong> pertencem às bancas e aparecem com a prova e o ano, para estudo.
+          </li>
+          <li>
+            <strong>O nome, a logo, o desenho do site e os textos próprios</strong> são do LemmaS. O código publicado no GitHub segue a licença que está lá.
+          </li>
         </ul>
       </section>
       <section>
-        <h2><span>7.</span> Legislação Aplicável e Foro</h2>
+        <h2>
+          <span>5.</span> O que não pode
+        </h2>
+        <ul>
+          <li>Copiar o banco em massa com robôs ou outro meio automático.</li>
+          <li>Tentar burlar limites, entrar em contas de outras pessoas ou atrapalhar o funcionamento do site.</li>
+          <li>Revender o conteúdo ou o acesso.</li>
+          <li>
+            Descumprir as <Link href="/regras">regras de convivência</Link>, que fazem parte destes termos.
+          </li>
+        </ul>
+      </section>
+      <section>
+        <h2>
+          <span>6.</span> Pagamento e desistência
+        </h2>
         <p>
-          Estes Termos de Uso são regidos e interpretados segundo as leis da República Federativa do Brasil. Para a solução de quaisquer controvérsias decorrentes deste contrato, as partes elegem o foro da Comarca do domicílio do usuário consumidor ou o Foro da Comarca de Niterói/RJ.
+          Hoje não há nada à venda dentro do site. Se isso mudar, o preço e as condições aparecem antes da compra. Você terá 7 dias para desistir e receber tudo de volta, como manda o artigo
+          49 do Código de Defesa do Consumidor.
+        </p>
+        <p>
+          Para a nota fiscal, valem os dados que você cadastrar em <Link href="/perfil/faturamento">dados fiscais</Link>.
+        </p>
+      </section>
+      <section>
+        <h2>
+          <span>7.</span> Quando o acesso pode acabar
+        </h2>
+        <p>
+          Você pode pedir o fim da sua conta quando quiser. Se alguém descumprir estes termos, podemos suspender ou encerrar a conta, dizendo o motivo e ouvindo a pessoa. Em caso de risco para
+          outras pessoas ou para o site, a suspensão pode vir primeiro e a conversa, logo depois.
+        </p>
+      </section>
+      <section>
+        <h2>
+          <span>8.</span> Mudanças no site e nestes termos
+        </h2>
+        <p>
+          O LemmaS está em construção: partes dele podem mudar, sair do ar ou deixar de existir. Se estes termos mudarem de um jeito que afete você, avisamos no site antes de valer.
+        </p>
+      </section>
+      <section>
+        <h2>
+          <span>9.</span> Lei, foro e contato
+        </h2>
+        <p>Valem as leis do Brasil. Se houver disputa, você pode usar o foro da cidade onde mora ou o de Niterói, no Rio de Janeiro.</p>
+        <p>
+          Antes disso, fale com a gente: <a href="mailto:ghmendes@id.uff.br">ghmendes@id.uff.br</a>.
         </p>
       </section>
     </Documento>

@@ -22,7 +22,7 @@ export default function FaturamentoPage() {
   const [cpf, setCpf] = useState("");
   const [cpfValido, setCpfValido] = useState<boolean | null>(null);
   const [telefone, setTelefone] = useState("");
-  const [optInNotificacoes, setOptInNotificacoes] = useState(true);
+  const [optInNotificacoes, setOptInNotificacoes] = useState(false);
   const [dataNascimento, setDataNascimento] = useState("");
 
   // Endereço e Logradouro

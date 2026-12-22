@@ -29,10 +29,10 @@ export function AvisoCookies() {
   );
 }
 
-export function PreferenciasCookies() {
+export function PreferenciasCookies({ children = "Cookies", className }: { children?: string; className?: string }) {
   return (
-    <button type="button" onClick={reabrirEscolha}>
-      Cookies
+    <button type="button" className={className} onClick={reabrirEscolha}>
+      {children}
     </button>
   );
 }

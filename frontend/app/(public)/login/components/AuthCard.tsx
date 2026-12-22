@@ -70,7 +70,7 @@ export function AuthCard() {
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [mostrarSenha, setMostrarSenha] = useState(false);
-  const [concordaTermos, setConcordaTermos] = useState(true);
+  const [concordaTermos, setConcordaTermos] = useState(false);
 
   // Estados de submissão e feedback
   const [loading, setLoading] = useState(false);

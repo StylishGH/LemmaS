@@ -72,6 +72,39 @@
 .corpo dt {
   font-weight: 600;
 }
+.corpo > section[id] {
+  scroll-margin-top: 90px;
+}
+.corpo table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 16px;
+}
+.corpo caption {
+  padding-bottom: 8px;
+  font-size: 18px;
+  font-weight: 600;
+  text-align: left;
+}
+.corpo :is(thead th, td, tbody th) {
+  padding: 12px 20px 12px 0;
+  border-top: 1px solid var(--linha);
+  vertical-align: top;
+}
+.corpo thead th {
+  color: var(--apoio);
+  font-weight: 400;
+}
+.corpo tbody th {
+  width: 34%;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.corpo td:last-child {
+  width: 24%;
+  padding-right: 0;
+}
 .corpo figure {
   max-width: none !important;
 }
@@ -86,5 +119,25 @@
   }
   .corpo > section > :not(h2) {
     grid-column: 1;
+  }
+}
+@media (max-width: 560px) {
+  .corpo thead {
+    display: none;
+  }
+  .corpo tbody tr {
+    display: block;
+    padding-block: 12px;
+    border-top: 1px solid var(--linha);
+  }
+  .corpo :is(tbody th, td),
+  .corpo td:last-child {
+    display: block;
+    width: auto;
+    padding: 0;
+    border: 0;
+  }
+  .corpo td:last-child {
+    color: var(--apoio);
   }
 }

@@ -73,7 +73,7 @@ export const DEFAULT_GUEST_PROFILE: UserProfile = {
   cidade: "",
   estado: "RJ",
   dataNascimento: "",
-  optInNotificacoes: true,
+  optInNotificacoes: false,
 };
 
 export function getInitials(name?: string): string {
@@ -483,7 +483,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
               estado: dbUser.estado || loadedProfile.estado || "RJ",
               complemento: parsedFaturamento.complemento || loadedProfile.complemento || "",
               dataNascimento: parsedFaturamento.data_nascimento || loadedProfile.dataNascimento || "",
-              optInNotificacoes: parsedFaturamento.opt_in_notificacoes ?? loadedProfile.optInNotificacoes ?? true,
+              optInNotificacoes: parsedFaturamento.opt_in_notificacoes ?? loadedProfile.optInNotificacoes ?? false,
             };
           } else if (user.email) {
             const { data: novoDbUser } = await supabase
@@ -787,7 +787,9 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
       console.warn("Erro ao fazer logout:", e);
     }
     if (typeof window !== "undefined") {
-      localStorage.removeItem(STORAGE_KEY);
+      // Computador de escola ou de família: CPF, endereço e foto não podem ficar para a próxima pessoa
+      for (const chave of [STORAGE_KEY, CUSTOM_AVATAR_KEY, "lemmas_dados_faturamento", "lemmas_onboarding_profile", "lemmas_user_email", "lemmas_user_name"])
+        localStorage.removeItem(chave);
     }
     setProfile(DEFAULT_GUEST_PROFILE);
   };
