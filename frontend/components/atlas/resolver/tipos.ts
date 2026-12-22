@@ -1,0 +1,94 @@
+export interface Question {
+  id: number;
+  materia: string;
+  topico: string;
+  subtopico?: string;
+  enunciado: string;
+  enunciado_limpo?: string;
+  alternativas?: Record<string, string>;
+  gabarito: string;
+  banca?: string;
+  ano?: number;
+  dificuldade?: number | null;
+  categoria_banca?: string | null;
+  tipo?: string;
+  figura_path?: string | null;
+  edicao?: string;
+  etapa?: string;
+  tipo_material?: string;
+  pais?: string;
+  solucao?: string;
+  estrategias_esperadas?: string | string[] | null;
+  lema_id?: number | null;
+  lema_codigo?: string | null;
+}
+
+export interface SubmitResult {
+  id?: number | string | null;
+  acertou: boolean;
+  gabarito: string;
+  resposta_enviada: string;
+  sm2: {
+    repeticoes: number;
+    fator_facilidade: number;
+    intervalo_dias: number;
+    proxima_revisao_data: string;
+  };
+  imagem_resolucao_path?: string | null;
+  estrategias_esperadas?: string | null;
+}
+
+export interface FeedbackState {
+  util: boolean | null;
+  concorda: boolean | null;
+  comentario: string;
+  submitting: boolean;
+  submitted: boolean;
+  error: string | null;
+}
+
+export interface DiagnosticoIaResult {
+  id?: number | string | null;
+  status_resolucao: string;
+  transcricao_latex?: string;
+  diagnostico: string;
+  linha_do_erro?: string;
+  dica_proximo_passo?: string;
+  estrategia_identificada?: string;
+  modelo?: string;
+  confianca?: number | string;
+}
+
+export interface DiscursiveEvaluationResult {
+  veredito: "aprovado" | "parcial" | "sem_desenvolvimento" | "incorreto";
+  desenvolvimento_presente: boolean;
+  resultado_final_correto: boolean;
+  etapas_corretas: string[];
+  erros_identificados: string[];
+  feedback_latex: string;
+  precisa_revisao_humana: boolean;
+  ocr_review_required?: boolean;
+  diagnostico?: string;
+  modelo?: string;
+  confianca?: number | string;
+  transcricao_latex?: string;
+  linha_do_erro?: string;
+  dica_proximo_passo?: string;
+}
+
+export interface Dica {
+  nivel: number;
+  dica: string;
+  modelo?: string;
+  confianca?: number;
+}
+
+export type Desfecho = "acerto" | "erro" | "em_branco";
+
+/** Data da próxima revisão por extenso: "amanhã" ou "24 de dezembro". */
+export function quandoRevisar(sm2?: SubmitResult["sm2"]) {
+  if (!sm2) return "";
+  if (sm2.intervalo_dias === 1) return "amanhã";
+  const data = new Date(sm2.proxima_revisao_data.length === 10 ? `${sm2.proxima_revisao_data}T12:00:00` : sm2.proxima_revisao_data);
+  return Number.isNaN(data.getTime()) ? `em ${sm2.intervalo_dias} dias` : `em ${data.toLocaleDateString("pt-BR", { day: "numeric", month: "long" })}`;
+}

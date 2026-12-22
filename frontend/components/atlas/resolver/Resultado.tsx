@@ -1,0 +1,237 @@
+"use client";
+
+import Link from "next/link";
+import { useRef } from "react";
+import QuestionDiscussion from "@/components/community/QuestionDiscussion";
+import LemaBadge from "@/components/math/LemaBadge";
+import { MathText } from "@/components/math/MathDisplay";
+import { hasImageAlternatives } from "@/lib/math-parser";
+import { nomeDaProva } from "../banco/FolhaQuestao";
+import { Figura } from "../Figura";
+import { Cartao } from "./Cartao";
+import { EscrevendoExplicacao, Leitura, Trecho } from "./Leitura";
+import { quandoRevisar, type Desfecho, type DiagnosticoIaResult, type Question, type SubmitResult } from "./tipos";
+import s from "./resolver.module.css";
+
+export type FiltroRevisao = "todas" | "acertos" | "erros" | "em_branco";
+
+export interface ItemRevisao {
+  q: Question;
+  idx: number;
+  desfecho: Desfecho;
+  resposta?: string;
+  desistiu: boolean;
+  parcial: boolean;
+  discursiva: boolean;
+  sm2?: SubmitResult["sm2"];
+}
+
+interface Props {
+  treino: boolean;
+  itens: ItemRevisao[];
+  visiveis: ItemRevisao[];
+  minutos: number;
+  segundos: number;
+  filtro: FiltroRevisao;
+  aoFiltrar: (f: FiltroRevisao) => void;
+  abertaId: number | null;
+  aoAbrir: (id: number) => void;
+  explicacoes: Record<number, DiagnosticoIaResult>;
+  explicando: Record<number, boolean>;
+  aoExplicar: (q: Question) => void;
+  aoRefazer: (ids: number[]) => void;
+  aoVoltar: () => void;
+}
+
+const letraDo = (q: Question) => {
+  const g = (q.gabarito || "").trim();
+  return /^[A-E]$/i.test(g) ? g.toUpperCase() : undefined;
+};
+const quantas = (n: number, uma: string, varias: string) => `${n} ${n === 1 ? uma : varias}`;
+
+function frase({ q, desfecho, resposta, desistiu, parcial }: ItemRevisao) {
+  const certa = letraDo(q);
+  if (desfecho === "acerto") return resposta && certa ? `Certa. Você marcou ${resposta}.` : "Certa. Sua resolução foi validada.";
+  if (desfecho === "em_branco") return certa ? `Em branco. O gabarito é ${certa}.` : "Em branco.";
+  if (desistiu) return "Errada. Você abriu a resolução completa.";
+  if (parcial) return "Certa em parte. Veja o que faltou na resolução.";
+  return certa && resposta ? `Errada. Você marcou ${resposta} e o gabarito é ${certa}.` : "Errada. A resolução não foi validada.";
+}
+
+export function Resultado({ treino, itens, visiveis, minutos, segundos, filtro, aoFiltrar, abertaId, aoAbrir, explicacoes, explicando, aoExplicar, aoRefazer, aoVoltar }: Props) {
+  const folha = useRef<HTMLElement>(null);
+  const conta = (d: Desfecho) => itens.filter((x) => x.desfecho === d).length;
+  const certas = conta("acerto");
+  const erradas = conta("erro");
+  const brancas = conta("em_branco");
+  const refazer = itens.filter((x) => x.desfecho !== "acerto").map((x) => x.q.id);
+  const aberta = visiveis.find((x) => x.q.id === abertaId) ?? visiveis.find((x) => x.desfecho === "erro") ?? visiveis[0];
+
+  const areas = new Map<string, ItemRevisao[]>();
+  for (const x of itens) {
+    const nome = x.q.materia || "Sem assunto";
+    areas.set(nome, [...(areas.get(nome) ?? []), x]);
+  }
+
+  const filtros: [FiltroRevisao, string][] = [
+    ["todas", `Todas ${itens.length}`],
+    ["erros", `Erradas ${erradas}`],
+    ["em_branco", `Branco ${brancas}`],
+    ["acertos", `Certas ${certas}`],
+  ];
+
+  return (
+    <div className="at-pagina">
+      <div className={s.fim}>
+        <div>
+          <h1 className="at-titulo">
+            {certas} de {quantas(itens.length, "certa", "certas")}
+          </h1>
+          <p>
+            {quantas(erradas, "errada", "erradas")}, {brancas} em branco, {minutos ? `${minutos} min ` : ""}
+            {segundos} s de {treino ? "treino" : "prova"}. Em branco não soma e não desconta.
+          </p>
+        </div>
+        <div>
+          {refazer.length > 0 && (
+            <button type="button" className="at-botao" onClick={() => aoRefazer(refazer)}>
+              Refazer {refazer.length === 1 ? "a que faltou" : `as ${refazer.length}`} com ajuda
+            </button>
+          )}
+          <button type="button" className="at-texto" onClick={aoVoltar}>
+            Começar outra
+          </button>
+          <Link href="/questoes" className="at-texto">
+            Ir às questões
+          </Link>
+        </div>
+      </div>
+
+      <div className={s.correcao}>
+        <div>
+          <div className={`at-seg ${s.filtro}`} role="group" aria-label="Quais questões mostrar">
+            {filtros.map(([valor, nome]) => (
+              <button key={valor} type="button" aria-pressed={filtro === valor} onClick={() => aoFiltrar(valor)}>
+                {nome}
+              </button>
+            ))}
+          </div>
+          {visiveis.length > 0 ? (
+            <>
+              <Cartao
+                key={filtro}
+                corrigido
+                atual={aberta?.idx ?? -1}
+                ir={(i) => {
+                  const x = itens.find((y) => y.idx === i);
+                  if (x) aoAbrir(x.q.id);
+                  if (window.innerWidth <= 860) requestAnimationFrame(() => folha.current?.scrollIntoView({ block: "start" }));
+                }}
+                linhas={visiveis.map((x) => ({
+                  i: x.idx,
+                  marcada: x.resposta,
+                  gabarito: letraDo(x.q),
+                  semLetra: !letraDo(x.q),
+                  respondida: x.desfecho !== "em_branco",
+                  desfecho: x.desfecho,
+                }))}
+              />
+              <div className={s.legenda}>
+                <span>
+                  <i data-traco />O traço liga o gabarito
+                </span>
+                <span>
+                  <i className="at-bola" />
+                  Você acertou
+                </span>
+                <span>
+                  <i className="at-bola" data-errada />
+                  Você errou
+                </span>
+              </div>
+            </>
+          ) : (
+            <p className="at-apoio">Nenhuma questão aqui.</p>
+          )}
+        </div>
+
+        {aberta && (
+          <article ref={folha} className={s.folha} key={aberta.q.id}>
+            <h2>Questão {aberta.idx + 1}</h2>
+            <p>{frase(aberta)}</p>
+            <div className={s.fonte}>
+              <span>
+                {nomeDaProva(aberta.q)}. {[aberta.q.materia, aberta.q.topico].filter((x, i, l) => x && l.indexOf(x) === i).join(", ")}.
+              </span>
+              {(aberta.q.lema_codigo || aberta.q.lema_id) && <LemaBadge lemaCodigo={aberta.q.lema_codigo} lemaId={aberta.q.lema_id} variant="compact" />}
+            </div>
+            <div className={s.enunciado}>
+              <MathText text={aberta.q.enunciado_limpo || aberta.q.enunciado} />
+            </div>
+            {aberta.q.figura_path && !aberta.q.enunciado.includes("![") && <Figura caminho={aberta.q.figura_path} className={s.figura} />}
+
+            {!!aberta.q.alternativas && Object.keys(aberta.q.alternativas).length > 0 && (
+              <ul className={s.alternativas} data-imagens={hasImageAlternatives(aberta.q.alternativas) || undefined}>
+                {Object.entries(aberta.q.alternativas).map(([letra, texto]) => {
+                  const certa = letraDo(aberta.q) === letra.toUpperCase();
+                  const sua = aberta.resposta === letra;
+                  return (
+                    <li key={letra} data-certa={certa || undefined} data-errada={(sua && !certa) || undefined}>
+                      <i>{letra}</i>
+                      <MathText text={texto} />
+                      {(certa || sua) && <em>{certa ? (sua ? "você acertou" : "gabarito") : "sua resposta"}</em>}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            {!letraDo(aberta.q) && aberta.q.gabarito?.trim() && (
+              <p className={`${s.gabarito} mt-5`}>
+                Gabarito: <MathText text={aberta.q.gabarito.trim()} />
+              </p>
+            )}
+            {aberta.sm2 && <p className="at-apoio mt-4">Esta questão volta para revisão {quandoRevisar(aberta.sm2)}.</p>}
+
+            {explicacoes[aberta.q.id] ? (
+              <Leitura titulo="Explicação" modelo={explicacoes[aberta.q.id].modelo} confianca={explicacoes[aberta.q.id].confianca}>
+                <Trecho titulo="Passo a passo" texto={explicacoes[aberta.q.id].diagnostico} />
+                <Trecho titulo="Lema que decide" texto={explicacoes[aberta.q.id].dica_proximo_passo} />
+              </Leitura>
+            ) : (
+              <div className={s.miudos}>
+                <button type="button" className="at-contorno" onClick={() => aoExplicar(aberta.q)} disabled={explicando[aberta.q.id]}>
+                  Pedir a explicação
+                </button>
+              </div>
+            )}
+            {explicando[aberta.q.id] && <EscrevendoExplicacao />}
+            <div className={s.miudos}>
+              <QuestionDiscussion key={`simulado-disc-${aberta.q.id}`} questionId={aberta.q.id} />
+            </div>
+          </article>
+        )}
+      </div>
+
+      {areas.size > 1 && (
+        <section className={s.areas}>
+          <h2>Por assunto</h2>
+          <ul>
+            {[...areas].map(([nome, lista]) => (
+              <li key={nome}>
+                <b>{nome}</b>
+                <span aria-hidden="true">
+                  {lista.map((x) => (
+                    <i key={x.q.id} className="at-bola" data-errada={x.desfecho === "erro" || undefined} data-branco={x.desfecho === "em_branco" || undefined} />
+                  ))}
+                </span>
+                <span className="tabular-nums">
+                  {lista.filter((x) => x.desfecho === "acerto").length} de {lista.length}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}

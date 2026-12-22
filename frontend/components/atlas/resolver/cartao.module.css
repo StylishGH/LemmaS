@@ -1,0 +1,127 @@
+.cartao {
+  position: relative;
+  width: max-content;
+  font-variant-numeric: tabular-nums;
+}
+.letras,
+.cartao li button {
+  display: grid;
+  grid-template-columns: 44px repeat(5, 38px);
+  align-items: center;
+  height: 34px;
+}
+.letras span,
+.cartao li button > * {
+  display: grid;
+  place-items: center;
+}
+.letras {
+  color: var(--apoio);
+}
+.cartao li b {
+  position: relative;
+  width: 40px;
+  height: 34px;
+  font-weight: 500;
+}
+.cartao li button:hover b {
+  color: var(--traco-texto);
+}
+.cartao li button[aria-current] b {
+  background: var(--tinta);
+  color: var(--fundo);
+}
+.cartao li button:focus-visible {
+  outline-offset: -2px;
+}
+.cartao li b[data-voltar]::after {
+  content: "";
+  position: absolute;
+  right: 1px;
+  top: 4px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--traco);
+}
+.cartao li button > i::before,
+.livre i::before {
+  content: "";
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid var(--apoio);
+  border-radius: 50%;
+  transition:
+    background-color 140ms var(--curva),
+    transform 140ms var(--curva);
+}
+.cartao li button > i[data-marcada]::before,
+.livre[data-feita] i::before {
+  border-color: var(--tinta);
+  background: var(--tinta);
+  transform: scale(1.1);
+}
+.cartao li button > .livre {
+  display: flex;
+  grid-column: 2 / -1;
+  gap: 10px;
+  justify-content: flex-start;
+  padding-left: 9px;
+  color: var(--apoio);
+}
+.livre i {
+  display: grid;
+}
+
+.cartao svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.cartao polyline {
+  fill: none;
+  stroke: var(--traco);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  animation: liga 1100ms var(--curva);
+}
+@keyframes liga {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+.cartao[data-corrigido] li button > i {
+  position: relative;
+}
+.cartao[data-corrigido] li button > i::before {
+  width: 5px;
+  height: 5px;
+  border: 0;
+  background: var(--linha);
+  transform: none;
+}
+.cartao[data-corrigido] li button > i[data-gabarito]::before {
+  width: 10px;
+  height: 10px;
+  background: var(--traco);
+}
+.cartao[data-corrigido] li button > i[data-marcada]::before {
+  width: 16px;
+  height: 16px;
+  background: var(--tinta);
+  box-shadow: 0 0 0 3px var(--fundo);
+}
+.cartao[data-corrigido] li button > i[data-errada]::before,
+.cartao[data-corrigido] .livre[data-errada] i::before {
+  border: 3.5px solid var(--tinta);
+  background: var(--fundo);
+}
+
+@media (max-width: 860px) {
+  .cartao {
+    margin-inline: auto;
+  }
+}

@@ -9,10 +9,12 @@ interface Props {
   largura?: number;
   /** Enquanto salva: Esc, clique fora e o X ficam sem efeito. */
   travada?: boolean;
+  /** Encosta na direita e ocupa a altura toda. */
+  lateral?: boolean;
 }
 
 /** Janela por cima da tela. O dialog nativo prende o foco, fecha no Esc e devolve o foco a quem abriu. */
-export function Janela({ titulo, aoFechar, children, largura = 560, travada = false }: Props) {
+export function Janela({ titulo, aoFechar, children, largura = 560, travada = false, lateral = false }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
 
@@ -27,7 +29,8 @@ export function Janela({ titulo, aoFechar, children, largura = 560, travada = fa
       ref={ref}
       className="at-janela"
       aria-labelledby={id}
-      style={{ maxWidth: `min(${largura}px, 100% - 32px)` }}
+      data-lateral={lateral || undefined}
+      style={{ maxWidth: lateral ? `min(${largura}px, 100%)` : `min(${largura}px, 100% - 32px)` }}
       onCancel={(e) => {
         e.preventDefault();
         if (!travada) aoFechar();

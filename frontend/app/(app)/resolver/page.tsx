@@ -1,138 +1,45 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback, Suspense } from "react";
-import Link from "next/link";
-import { createPortal } from "react-dom";
 import { useSearchParams, useRouter } from "next/navigation";
-import { 
-  Clock, 
-  Play, 
-  CheckCircle2, 
-  XCircle, 
-  Bookmark, 
-  ArrowRight, 
-  ArrowLeft, 
-  Camera, 
-  Zap, 
-  BrainCircuit, 
-  Upload,
-  Sparkles, 
-  Lightbulb, 
-  Loader2, 
-  HelpCircle,
-  Eye,
-  ThumbsUp,
-  ThumbsDown,
-  Check,
-  Send,
-  MessageSquare,
-  Lock,
-  LogIn,
-  X,
-  ShieldAlert,
-  AlertTriangle,
-  RotateCcw,
-  BookOpen,
-  ChevronDown,
-  ChevronUp,
-  Award,
-  Compass,
-  PenTool,
-  Flag,
-} from "lucide-react";
 import { extrairEnunciadoEAlternativas, hasImageAlternatives } from "@/lib/math-parser";
 import { MathText } from "@/components/math/MathDisplay";
 import { useUserProfile } from "@/lib/use-user";
 import { obterFiltrosApiPerfil } from "@/lib/pedagogical-engine";
 import { createClient } from "@/lib/supabase";
-import { resolveFigureUrl, getFallbackFigureUrl } from "@/lib/image-url";
 import { createCanvasDocument, type CanvasDocument } from "@/lib/canvas-document";
 import SpenSmartCanvas, { type Stroke } from "@/components/lousa/SpenSmartCanvas";
 import GeometricCompassBoard from "@/components/math/GeometricCompassBoard";
 import ImmersiveFocusOverlay from "@/components/bancada/ImmersiveFocusOverlay";
 import ReportarQuestaoModal from "@/components/ReportarQuestaoModal";
 import { OcrReview } from "@/components/avaliacao/OcrReview";
-import ThoughtLine from "@/components/ui/thought-line";
 import QuestionDiscussion from "@/components/community/QuestionDiscussion";
 import LemaBadge from "@/components/math/LemaBadge";
+import { Dificuldade, nomeDaProva } from "@/components/atlas/banco/FolhaQuestao";
+import { Figura } from "@/components/atlas/Figura";
+import { Janela } from "@/components/atlas/Janela";
+import { ConfirmarDesistencia, ConfirmarEntrega, PedirLogin } from "@/components/atlas/resolver/Avisos";
+import { Cartao, type LinhaCartao } from "@/components/atlas/resolver/Cartao";
+import { Agulha, Direcao } from "@/components/atlas/resolver/Direcao";
+import { Espera } from "@/components/atlas/resolver/Espera";
+import { EscrevendoExplicacao, Leitura, LendoResolucao, Trecho } from "@/components/atlas/resolver/Leitura";
+import { Numeros, type EstadoNumero } from "@/components/atlas/resolver/Numeros";
+import { Resultado, type ItemRevisao } from "@/components/atlas/resolver/Resultado";
+import {
+  quandoRevisar,
+  type DiagnosticoIaResult,
+  type DiscursiveEvaluationResult,
+  type FeedbackState,
+  type Question,
+  type SubmitResult,
+} from "@/components/atlas/resolver/tipos";
+import s from "@/components/atlas/resolver/resolver.module.css";
 
-interface Question {
-  id: number;
-  materia: string;
-  topico: string;
-  subtopico?: string;
-  enunciado: string;
-  enunciado_limpo?: string;
-  alternativas?: Record<string, string>;
-  gabarito: string;
-  banca?: string;
-  ano?: number;
-  dificuldade?: number | null;
-  categoria_banca?: string | null;
-  tipo?: string;
-  figura_path?: string | null;
-  edicao?: string;
-  etapa?: string;
-  tipo_material?: string;
-  pais?: string;
-  solucao?: string;
-  estrategias_esperadas?: string | string[] | null;
-  lema_id?: number | null;
-  lema_codigo?: string | null;
-}
-
-interface SubmitResult {
-  id?: number | string | null;
-  acertou: boolean;
-  gabarito: string;
-  resposta_enviada: string;
-  sm2: {
-    repeticoes: number;
-    fator_facilidade: number;
-    intervalo_dias: number;
-    proxima_revisao_data: string;
-  };
-  imagem_resolucao_path?: string | null;
-  estrategias_esperadas?: string | null;
-}
-
-interface FeedbackState {
-  util: boolean | null;
-  concorda: boolean | null;
-  comentario: string;
-  submitting: boolean;
-  submitted: boolean;
-  error: string | null;
-}
-
-interface DiagnosticoIaResult {
-  id?: number | string | null;
-  status_resolucao: string;
-  transcricao_latex?: string;
-  diagnostico: string;
-  linha_do_erro?: string;
-  dica_proximo_passo?: string;
-  estrategia_identificada?: string;
-  modelo?: string;
-  confianca?: number | string;
-}
-
-interface DiscursiveEvaluationResult {
-  veredito: "aprovado" | "parcial" | "sem_desenvolvimento" | "incorreto";
-  desenvolvimento_presente: boolean;
-  resultado_final_correto: boolean;
-  etapas_corretas: string[];
-  erros_identificados: string[];
-  feedback_latex: string;
-  precisa_revisao_humana: boolean;
-  ocr_review_required?: boolean;
-  diagnostico?: string;
-  modelo?: string;
-  confianca?: number | string;
-  transcricao_latex?: string;
-  linha_do_erro?: string;
-  dica_proximo_passo?: string;
-}
+const VEREDITOS = {
+  aprovado: { titulo: "Demonstração Validada", ponto: "cheio" },
+  parcial: { titulo: "Validação Parcial", ponto: "meio" },
+  incorreto: { titulo: "Demonstração Não Validada", ponto: "vazado" },
+} as const;
 
 /**
  * Detecta se o campo gabarito contém resíduos numéricos, hashes ou decimais espúrios
@@ -149,176 +56,6 @@ function isSpuriousGabarito(gabarito?: string | null, isDiscursiva: boolean = fa
   // Em questões discursivas de demonstração geométrica, números decimais isolados sem texto explicativo
   if (isDiscursiva && /^\s*-?\d+(?:\.\d+)?\s*$/.test(trimmed)) return true;
   return false;
-}
-
-// Modal de Login
-function AuthPromptModal({ open, onClose, inline = false }: { open: boolean; onClose: () => void; inline?: boolean }) {
-  if (!open) return null;
-  const content = (
-    <div className={`${inline ? "absolute inset-0 z-[90]" : "fixed inset-0 z-[300]"} bg-black/75 flex items-center justify-center p-4 animate-fadeIn`}>
-      <div className="max-w-md w-full rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)] p-6 shadow-xl relative text-[var(--ink-primary)] space-y-5">
-        <button
-          onClick={onClose}
-          className="absolute top-4 right-4 p-1.5 rounded-lg text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-elevated)] transition-colors"
-          aria-label="Fechar"
-        >
-          <X className="w-5 h-5" />
-        </button>
-
-        <div className="w-11 h-11 rounded-lg bg-[var(--marker-amber-dim)] border border-[var(--marker-amber-border)] text-[var(--marker-amber)] flex items-center justify-center">
-          <Lock className="w-5 h-5" />
-        </div>
-
-        <div className="space-y-2">
-          <h3 className="font-serif-math text-xl font-semibold tracking-tight text-[var(--ink-primary)]">
-            Logar para responder
-          </h3>
-          <p className="text-xs text-[var(--ink-secondary)] leading-relaxed font-sans">
-            Para assinalar alternativas, registrar suas deduções e receber os diagnósticos metacognitivos da <strong>MathAI Engine</strong>, você precisa entrar na sua conta ou se cadastrar gratuitamente.
-          </p>
-        </div>
-
-        <div className="space-y-2 pt-2">
-          <Link
-            href={`/login?redirectTo=${encodeURIComponent(typeof window !== "undefined" ? window.location.pathname + window.location.search : "/resolver")}`}
-            className="w-full py-2.5 rounded-lg font-bold text-xs lemmas-gold-cta flex items-center justify-center gap-2 shadow-xs"
-          >
-            <LogIn className="w-4 h-4" />
-            <span>Fazer Login</span>
-          </Link>
-          <Link
-            href={`/login?tab=signup&redirectTo=${encodeURIComponent(typeof window !== "undefined" ? window.location.pathname + window.location.search : "/resolver")}`}
-            className="w-full py-2.5 rounded-lg font-semibold text-xs border border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] text-[var(--ink-primary)] flex items-center justify-center gap-2 transition-colors"
-          >
-            <span>Criar Conta Gratuita</span>
-          </Link>
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-full py-2 text-xs text-[var(--ink-muted)] hover:underline"
-          >
-            Continuar apenas explorando
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-  return inline ? content : createPortal(content, document.body);
-}
-
-// Modal de Confirmação para Entregar Simulado
-function ConfirmarEntregaModal({
-  open,
-  onClose,
-  onConfirm,
-  totalQuestoes,
-  respondidasCount,
-  emBrancoCount,
-  submitting = false,
-}: {
-  open: boolean;
-  onClose: () => void;
-  onConfirm: () => void;
-  totalQuestoes: number;
-  respondidasCount: number;
-  emBrancoCount: number;
-  submitting?: boolean;
-}) {
-  if (!open) return null;
-  return (
-    <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4 animate-fadeIn">
-      <div className="max-w-md w-full rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)] p-6 shadow-xl relative text-[var(--ink-primary)] space-y-5">
-        <button
-          onClick={onClose}
-          className="absolute top-4 right-4 p-1.5 rounded-lg text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-elevated)] transition-colors"
-          aria-label="Fechar"
-        >
-          <X className="w-5 h-5" />
-        </button>
-
-        <div className="w-11 h-11 rounded-lg bg-[var(--marker-amber-dim)] border border-[var(--marker-amber-border)] text-[var(--marker-amber)] flex items-center justify-center">
-          <AlertTriangle className="w-5 h-5" />
-        </div>
-
-        <div className="space-y-2">
-          <h3 className="font-serif-math text-xl font-semibold tracking-tight text-[var(--ink-primary)]">
-            Finalizar e Entregar Simulado?
-          </h3>
-          <p className="text-xs text-[var(--ink-secondary)] leading-relaxed font-sans tabular-nums">
-            Você respondeu <strong>{respondidasCount}</strong> de <strong>{totalQuestoes}</strong> questões.
-          </p>
-          {emBrancoCount > 0 && (
-            <div className="p-3 rounded-lg bg-[var(--marker-amber-dim)] border border-[var(--marker-amber-border)] text-[var(--marker-amber)] text-xs tabular-nums">
-              Atenção: <strong>{emBrancoCount} questão{emBrancoCount > 1 ? "ões" : ""}</strong> continuam em branco. Em concursos reais, questões não respondidas conferem 0 pontos.
-            </div>
-          )}
-        </div>
-
-        <div className="flex items-center justify-end gap-3 pt-2">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={submitting}
-            className="px-4 py-2 rounded-lg text-xs font-semibold text-[var(--ink-secondary)] hover:bg-[var(--bg-elevated)] transition-colors disabled:opacity-50"
-          >
-            Continuar Resolvendo
-          </button>
-          <button
-            type="button"
-            onClick={onConfirm}
-            disabled={submitting}
-            className="lemmas-gold-cta px-5 py-2 rounded-lg text-xs font-bold shadow-xs flex items-center gap-1.5 disabled:opacity-50"
-          >
-            {submitting ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Gravando resultados...</span>
-              </>
-            ) : (
-              <>
-                <CheckCircle2 className="w-4 h-4" />
-                <span>Confirmar Entrega</span>
-              </>
-            )}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-
-function renderDificuldadeBadge(dificuldade?: number | null) {
-  if (!dificuldade) {
-    return (
-      <span className="lemma-badge text-[var(--ink-muted)]">
-        <span className="lemma-badge-dot bg-[var(--ink-muted)]" />
-        Nível Não Calibrado
-      </span>
-    );
-  }
-  if (dificuldade <= 2) {
-    return (
-      <span className="lemma-badge !text-[var(--marker-green)]">
-        <span className="lemma-badge-dot bg-[var(--marker-green)]" />
-        Fácil
-      </span>
-    );
-  }
-  if (dificuldade === 3) {
-    return (
-      <span className="lemma-badge !text-[var(--marker-amber)]">
-        <span className="lemma-badge-dot bg-[var(--marker-amber)]" />
-        Média
-      </span>
-    );
-  }
-  return (
-    <span className="lemma-badge !text-[var(--marker-red)]">
-      <span className="lemma-badge-dot bg-[var(--marker-red)]" />
-      Difícil
-    </span>
-  );
 }
 
 function resumirVereditoAprovado(feedback: string | null | undefined, temPassos: boolean): string {
@@ -349,6 +86,7 @@ function ResolverContent() {
   const [showAuthModal, setShowAuthModal] = useState<boolean>(false);
   const [showConfirmModal, setShowConfirmModal] = useState<boolean>(false);
   const [showReportModal, setShowReportModal] = useState<boolean>(false);
+  const [mostrarCartao, setMostrarCartao] = useState(false);
 
   const [questions, setQuestions] = useState<Question[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -1507,148 +1245,59 @@ function ResolverContent() {
 
   if (loading) {
     return (
-      <div className="py-24 flex flex-col items-center justify-center gap-3 text-slate-500">
-        <Loader2 className="w-8 h-8 animate-spin text-blue-600 dark:text-amber-500" />
-        <span className="text-sm font-medium">Carregando ambiente de resolução e simulador...</span>
-      </div>
+      <p className="at-pagina at-apoio" role="status">
+        Abrindo as questões…
+      </p>
     );
   }
 
   const currentQ = questions[currentIndex] || questions[0];
   const minutes = Math.floor(timeLeft / 60);
   const seconds = timeLeft % 60;
+  const relogio = `${minutes.toString().padStart(2, "0")}:${seconds.toString().padStart(2, "0")}`;
   const currentResult = submitResults[currentIndex];
   const currentDiagnostico = diagnosticosIa[currentIndex];
   const currentImage = imageFiles[currentIndex];
-  const currentFeedback = feedbacks[currentIndex] || {
-    util: null,
-    concorda: null,
-    comentario: "",
-    submitting: false,
-    submitted: false,
-    error: null,
-  };
 
   const emBrancoCount = Math.max(0, (totalCount > 0 ? totalCount : questions.length) - respondidasCount);
 
-  // Banner dinâmico da sessão
-  let sessionBannerText = sessionType === "simulado" ? "Modo Simulado Oficial" : "Modo Treino Livre";
-  if (questions.length > 0) {
+  // De onde vêm as questões desta sessão, quando é tudo do mesmo lugar
+  let sessionBannerText = sessionType === "simulado" ? "Simulado" : "Treino";
+  if (questions.length > 1) {
     const firstQ = questions[0];
     const sameBanca = questions.every((q) => q.banca === firstQ.banca);
     const sameAno = questions.every((q) => q.ano === firstQ.ano);
     const sameMateria = questions.every((q) => q.materia === firstQ.materia);
-
-    if (sessionType === "simulado") {
-      if (sameBanca && firstQ.banca) {
-        const anoPart = (sameAno && firstQ.ano) ? (" " + firstQ.ano) : "";
-        sessionBannerText += " · " + firstQ.banca + anoPart;
-      }
-    } else {
-      if (sameBanca && firstQ.banca) {
-        const anoPart = (sameAno && firstQ.ano) ? (" " + firstQ.ano) : "";
-        sessionBannerText = "Modo Treino · " + firstQ.banca + anoPart;
-      } else if (sameMateria && firstQ.materia) {
-        sessionBannerText += " · " + firstQ.materia;
-      }
-    }
+    if (sameBanca && firstQ.banca) sessionBannerText += ` ${firstQ.banca}${sameAno && firstQ.ano ? ` ${firstQ.ano}` : ""}`;
+    else if (sameMateria && firstQ.materia) sessionBannerText += ` de ${firstQ.materia}`;
   }
 
+  const pedirLogin = showAuthModal && <PedirLogin aoFechar={() => setShowAuthModal(false)} />;
+
   // ==========================================
-  // TELA DE STANDBY
+  // ESPERA
   // ==========================================
   if (sessionMode === "standby") {
     return (
-      <div className="space-y-8 max-w-4xl mx-auto py-6 animate-fadeIn text-[var(--ink-primary)]">
-        <div className="space-y-3">
-          <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-[var(--marker-blue-dim)] dark:bg-[var(--marker-amber-dim)] border border-[var(--marker-blue-border)] dark:border-[var(--marker-amber-border)] text-xs font-semibold text-[var(--marker-blue)] dark:text-[var(--marker-amber)]">
-            <Zap className="w-3.5 h-3.5 text-[var(--marker-blue)] dark:text-[var(--marker-amber)]" />
-            <span>Simulador & Treino Interativo · LEMMAS Core & MathAI Engine</span>
-          </div>
-          <h1 className="font-serif-math text-3xl md:text-4xl font-semibold text-[var(--ink-primary)] tracking-tight">
-            Ambiente de Resolução & Diagnóstico.
-          </h1>
-          <p className="text-[var(--ink-secondary)] text-sm leading-relaxed max-w-2xl font-sans">
-            Escolha como prefere praticar: crie um simulado cronometrado com regras oficiais de concurso ou estude sem pressão com o auxílio em tempo real da MathAI Engine.
-          </p>
-          {profileStandbyDescricao && (
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-[var(--marker-blue-dim)] dark:bg-[var(--marker-amber-dim)] border border-[var(--marker-blue-border)] dark:border-[var(--marker-amber-border)] text-xs text-[var(--ink-primary)]">
-              <Sparkles className="w-3.5 h-3.5 text-[var(--marker-blue)] dark:text-[var(--marker-amber)] shrink-0" />
-              <span>
-                Foco ativo do seu perfil: <strong className="font-semibold text-[var(--marker-blue)] dark:text-[var(--marker-amber)]">{profileStandbyDescricao}</strong> (questões e simulado calibrados)
-              </span>
-            </div>
-          )}
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {/* CARD 1: MODO ESTUDO LIVRE */}
-          <div className="rounded-xl bg-[var(--bg-card)] p-6 border border-[var(--border-subtle)] flex flex-col justify-between hover:border-[var(--border-default)] transition-colors">
-            <div className="space-y-3">
-              <div className="w-10 h-10 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-                <Lightbulb className="w-5 h-5" />
-              </div>
-              <h3 className="font-serif-math font-semibold text-[var(--ink-primary)] text-base tracking-tight">Modo Estudo Livre</h3>
-              <p className="text-xs text-[var(--ink-muted)] leading-relaxed font-sans">
-                Sem pressão de tempo. Tutor Socrático ativado, envio de foto do caderno, dicas progressivas e atualização SM-2 imediata.
+      <>
+        <Espera
+          aoTreinar={startWorkoutTreino}
+          aoSimular={startWorkoutSimulado}
+          foco={
+            profileStandbyDescricao && (
+              <p>
+                Foco ativo do seu perfil: <b>{profileStandbyDescricao}</b>. O simulado rápido já segue esse foco.
               </p>
-            </div>
-            <button
-              onClick={startWorkoutTreino}
-              className="mt-6 w-full py-2.5 rounded-lg bg-[var(--bg-board)] hover:bg-[var(--bg-subtle)] text-[var(--ink-primary)] border border-[var(--border-subtle)] font-semibold text-xs transition-colors flex items-center justify-center gap-2"
-            >
-              <BookOpen className="w-3.5 h-3.5 text-emerald-500" />
-              <span>Treinar Livremente</span>
-            </button>
-          </div>
-
-          {/* CARD 2: SIMULADO CRONOMETRADO */}
-          <div className="rounded-xl bg-[var(--bg-card)] p-6 border border-[var(--border-subtle)] flex flex-col justify-between hover:border-[var(--border-default)] transition-colors">
-            <div className="space-y-3">
-              <div className="w-10 h-10 rounded-lg bg-[var(--marker-amber-dim)] border border-[var(--marker-amber-border)] text-[var(--marker-amber)] flex items-center justify-center">
-                <Clock className="w-5 h-5" />
-              </div>
-              <h3 className="font-serif-math font-semibold text-[var(--ink-primary)] text-base tracking-tight">Simulado com Tempo</h3>
-              <p className="text-xs text-[var(--ink-muted)] leading-relaxed font-sans">
-                Cronômetro oficial, gabarito oculto e sem auxílio de IA durante a prova. Relatório completo de acertos e erros ao entregar.
-              </p>
-            </div>
-            <button
-              onClick={startWorkoutSimulado}
-              className="lemmas-gold-cta mt-6 w-full py-2.5 rounded-lg font-bold text-xs transition-colors flex items-center justify-center gap-2 shadow-xs"
-            >
-              <Play className="w-3.5 h-3.5 fill-current" />
-              <span>Iniciar Simulado Rápido</span>
-            </button>
-          </div>
-
-          {/* CARD 3: NAVEGAR NO BANCO */}
-          <div className="rounded-xl bg-[var(--bg-card)] p-6 border border-[var(--border-subtle)] flex flex-col justify-between hover:border-[var(--border-default)] transition-colors">
-            <div className="space-y-3">
-              <div className="w-10 h-10 rounded-lg bg-[var(--marker-blue-dim)] dark:bg-[var(--marker-amber-dim)] border border-[var(--marker-blue-border)] dark:border-[var(--marker-amber-border)] text-[var(--marker-blue)] dark:text-[var(--marker-amber)] flex items-center justify-center">
-                <BookOpen className="w-5 h-5" />
-              </div>
-              <h3 className="font-serif-math font-semibold text-[var(--ink-primary)] text-base tracking-tight">Montar Simulado no Banco</h3>
-              <p className="text-xs text-[var(--ink-muted)] leading-relaxed font-sans">
-                Filtre por EFOMM, CEDERJ, ESA, tópicos ou anos e escolha exatamente quais questões você quer no simulado.
-              </p>
-            </div>
-            <Link
-              href="/questoes"
-              className="mt-6 w-full py-2.5 rounded-lg border border-[var(--border-subtle)] text-[var(--ink-secondary)] bg-[var(--bg-board)] hover:bg-[var(--bg-subtle)] font-semibold text-xs transition-colors flex items-center justify-center gap-2"
-            >
-              <span>Ir ao Banco de Questões</span>
-            </Link>
-          </div>
-        </div>
-
-        <AuthPromptModal open={showAuthModal} onClose={() => setShowAuthModal(false)} />
-      </div>
+            )
+          }
+        />
+        {pedirLogin}
+      </>
     );
   }
 
   // ==========================================
-  // TELA DE RESULTADOS DO SIMULADO (PÓS-PROVA)
+  // RESULTADO
   // ==========================================
   if (sessionMode === "result") {
     const getQuestionOutcome = (q: Question, idx: number): "acerto" | "erro" | "em_branco" => {
@@ -1671,434 +1320,73 @@ function ResolverContent() {
       return resp.trim().toUpperCase() === rawGab.toUpperCase() ? "acerto" : "erro";
     };
 
-    let acertos = 0;
-    let erros = 0;
-    let emBranco = 0;
-
+    const itens: ItemRevisao[] = [];
     questions.forEach((q, idx) => {
-      const outcome = getQuestionOutcome(q, idx);
-      if (outcome === "acerto") acertos++;
-      else if (outcome === "erro") erros++;
-      else emBranco++;
+      const bruta = answers[q.id];
+      itens.push({
+        q,
+        idx,
+        desfecho: getQuestionOutcome(q, idx),
+        resposta: bruta && bruta !== "DICA_5_REVELADA" ? bruta : undefined,
+        desistiu: Boolean(hint5Used[idx] || bruta === "DICA_5_REVELADA"),
+        parcial: discursiveEvaluations[q.id]?.veredito === "parcial",
+        discursiva: q.tipo?.toLowerCase() === "discursiva",
+        sm2: submitResults[idx]?.sm2,
+      });
     });
 
-    const totalQuestoesResultado = questions.length || 1;
-    const taxa = Math.round((acertos / totalQuestoesResultado) * 100);
-    const tempoGastoSegundos = sessionType === "simulado" 
+    const tempoGastoSegundos = sessionType === "simulado"
       ? Math.max(0, totalTimeInitial - timeLeft)
       : timeLeft;
-    const tempoMin = Math.floor(tempoGastoSegundos / 60);
-    const tempoSeg = tempoGastoSegundos % 60;
 
-    // Filtra questões para exibição na lista de revisão
-    const questoesRevisao = questions.filter((q, idx) => {
-      const outcome = getQuestionOutcome(q, idx);
-      if (reviewFilter === "acertos") return outcome === "acerto";
-      if (reviewFilter === "erros") return outcome === "erro";
-      if (reviewFilter === "em_branco") return outcome === "em_branco";
-      return true;
-    });
+    const doFiltro = { todas: null, acertos: "acerto", erros: "erro", em_branco: "em_branco" }[reviewFilter];
 
     return (
-      <div className="max-w-4xl mx-auto py-8 space-y-8 animate-fadeIn text-[var(--ink-primary)]">
-        {/* CABEÇALHO DE RESULTADOS */}
-        <div className="text-center space-y-2">
-          <div className="w-14 h-14 rounded-xl bg-[var(--marker-amber-dim)] border border-[var(--marker-amber-border)] text-[var(--marker-amber)] flex items-center justify-center mx-auto">
-            <Award className="w-6 h-6" />
-          </div>
-          <h2 className="font-serif-math text-3xl font-semibold text-[var(--ink-primary)] tracking-tight">
-            {sessionType === "treino" ? "Treino Finalizado!" : "Simulado Finalizado!"}
-          </h2>
-          <p className="text-xs md:text-sm text-[var(--ink-secondary)] max-w-xl mx-auto leading-relaxed">
-            Confira o seu aproveitamento, a distribuição de acertos e analise agora cada questão com a <strong>MathAI Engine</strong> para entender as pegadinhas e os lemas teóricos.
-          </p>
-        </div>
-
-        {/* MÉTRICAS PRINCIPAIS */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {/* ACERTOS */}
-          <div className="p-5 rounded-xl bg-[var(--marker-green-dim)] border border-[var(--marker-green-border)] text-center space-y-1">
-            <div className="text-2xl md:text-3xl font-bold font-serif-math tabular-nums text-[var(--marker-green)]">
-              {acertos}
-            </div>
-            <div className="text-xs font-semibold tabular-nums text-[var(--ink-primary)]">
-              Acertos ({taxa}%)
-            </div>
-            <div className="text-[10px] text-[var(--ink-muted)]">Respostas Corretas</div>
-          </div>
-
-          {/* ERROS */}
-          <div className="p-5 rounded-xl bg-[var(--marker-red-dim)] border border-[var(--marker-red-border)] text-center space-y-1">
-            <div className="text-2xl md:text-3xl font-bold font-serif-math tabular-nums text-[var(--marker-red)]">
-              {erros}
-            </div>
-            <div className="text-xs font-semibold tabular-nums text-[var(--ink-primary)]">
-              Erros ({Math.round((erros / totalQuestoesResultado) * 100)}%)
-            </div>
-            <div className="text-[10px] text-[var(--ink-muted)]">Divergências do Gabarito</div>
-          </div>
-
-          {/* EM BRANCO */}
-          <div className="p-5 rounded-xl bg-[var(--marker-amber-dim)] border border-[var(--marker-amber-border)] text-center space-y-1">
-            <div className="text-2xl md:text-3xl font-bold font-serif-math tabular-nums text-[var(--marker-amber)]">
-              {emBranco}
-            </div>
-            <div className="text-xs font-semibold tabular-nums text-[var(--ink-primary)]">
-              Em Branco ({Math.round((emBranco / totalQuestoesResultado) * 100)}%)
-            </div>
-            <div className="text-[10px] text-[var(--ink-muted)]">Não respondidas</div>
-          </div>
-
-          {/* TEMPO TOTAL */}
-          <div className="p-5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)] text-center space-y-1">
-            <div className="text-2xl md:text-3xl font-bold font-serif-math tabular-nums text-[var(--ink-primary)]">
-              {tempoMin}m {tempoSeg}s
-            </div>
-            <div className="text-xs font-semibold text-[var(--ink-secondary)]">
-              Tempo Gasto
-            </div>
-            <div className="text-[10px] text-[var(--ink-muted)]">
-              {sessionType === "treino" ? "Duração do treino" : "Duração da prova"}
-            </div>
-          </div>
-        </div>
-
-        {/* NOTA PEDAGÓGICA SOBRE QUESTÕES EM BRANCO */}
-        <div className="p-4 rounded-xl bg-[var(--marker-blue-dim)] border border-[var(--marker-blue-border)] dark:bg-[var(--marker-amber-dim)] dark:border-[var(--marker-amber-border)] flex items-start gap-3 text-xs leading-relaxed">
-          <HelpCircle className="w-5 h-5 text-[var(--marker-blue)] dark:text-[var(--marker-amber)] shrink-0 mt-0.5" />
-          <div className="space-y-1">
-            <strong className="text-[var(--ink-primary)] block">
-              Como questões em branco são contabilizadas?
-            </strong>
-            <p className="text-[var(--ink-secondary)]">
-              Em concursos militares (EFOMM, ESA) e vestibulares convencionais, questões deixadas em branco conferem <strong>0 pontos</strong> (não somam no aproveitamento final). Mostramos as questões em branco separadas dos erros propositais para que você possa avaliar sua estratégia de gestão de tempo e saber quando vale a pena pular ou arriscar.
-            </p>
-          </div>
-        </div>
-
-        {/* REVISÃO QUESTÃO A QUESTÃO COM A MATHAI ENGINE */}
-        <div className="space-y-4 pt-4">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
-            <div>
-              <h3 className="font-serif-math text-xl font-semibold text-[var(--ink-primary)] tracking-tight">
-                Revisão e Diagnóstico Pedagógico
-              </h3>
-              <p className="text-xs text-[var(--ink-muted)]">
-                Clique nas questões para ver a resolução e acionar o diagnóstico da MathAI Engine.
-              </p>
-            </div>
-
-            {/* ABAS DE FILTRO */}
-            <div className="flex items-center gap-1 p-1 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-xs font-semibold tabular-nums">
-              <button
-                type="button"
-                onClick={() => setReviewFilter("todas")}
-                className={`px-3 py-1 rounded-md transition-colors ${
-                  reviewFilter === "todas" ? "bg-[var(--bg-card)] text-[var(--marker-blue)] dark:text-[var(--marker-amber)] border border-[var(--border-subtle)]" : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
-                }`}
-              >
-                Todas {(() => { const t = parseInt(searchParams.get("total") || "0", 10); return t || questions.length; })()}
-              </button>
-              <button
-                type="button"
-                onClick={() => setReviewFilter("erros")}
-                className={`px-3 py-1 rounded-md transition-colors ${
-                  reviewFilter === "erros" ? "bg-[var(--marker-red-dim)] text-[var(--marker-red)]" : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
-                }`}
-              >
-                Erros ({erros})
-              </button>
-              <button
-                type="button"
-                onClick={() => setReviewFilter("em_branco")}
-                className={`px-3 py-1 rounded-md transition-colors ${
-                  reviewFilter === "em_branco" ? "bg-[var(--marker-amber-dim)] text-[var(--marker-amber)]" : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
-                }`}
-              >
-                Em Branco ({emBranco})
-              </button>
-              <button
-                type="button"
-                onClick={() => setReviewFilter("acertos")}
-                className={`px-3 py-1 rounded-md transition-colors ${
-                  reviewFilter === "acertos" ? "bg-[var(--marker-green-dim)] text-[var(--marker-green)]" : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
-                }`}
-              >
-                Acertos ({acertos})
-              </button>
-            </div>
-          </div>
-
-          {/* LISTA DAS QUESTÕES REVISADAS */}
-          <div className="space-y-4">
-            {questoesRevisao.map((q) => {
-              const originalIndex = questions.findIndex((item) => item.id === q.id);
-              const idx = originalIndex >= 0 ? originalIndex : 0;
-              const outcome = getQuestionOutcome(q, idx);
-              const acertou = outcome === "acerto";
-              const isEmBranco = outcome === "em_branco";
-              const discEval = discursiveEvaluations[q.id];
-              const isHint5 = Boolean(hint5Used[idx] || answers[q.id] === "DICA_5_REVELADA");
-              const rawAlunoResp = answers[q.id];
-              const alunoResp = rawAlunoResp && rawAlunoResp !== "DICA_5_REVELADA" ? rawAlunoResp : undefined;
-              const rawGabarito = (q.gabarito || "").trim();
-              const isSingleLetterGab = /^[A-E]$/i.test(rawGabarito);
-              const gabaritoUpper = isSingleLetterGab ? rawGabarito.toUpperCase() : rawGabarito;
-              const isExpanded = expandedReviewId === q.id;
-              const iaResult = resolucoesIa[q.id];
-              const isCarregandoIa = loadingResolucaoIa[q.id];
-
-              return (
-                <div
-                  key={q.id}
-                  className={`p-5 rounded-xl bg-[var(--bg-card)] border transition-colors space-y-4 ${
-                    acertou
-                      ? "border-[var(--marker-green-border)]"
-                      : isEmBranco
-                      ? "border-[var(--marker-amber-border)]"
-                      : "border-[var(--marker-red-border)]"
-                  }`}
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex flex-wrap items-center gap-2.5">
-                      <span className="font-mono tabular-nums text-xs px-2.5 py-1 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--ink-primary)] font-semibold">
-                        Questão #{idx + 1}
-                      </span>
-                      <span className="text-xs text-[var(--ink-muted)] font-semibold tabular-nums">
-                        {q.banca} {q.ano} · {q.materia} ({q.topico})
-                      </span>
-                      {(q.lema_codigo || q.lema_id) && (
-                        <LemaBadge lemaCodigo={q.lema_codigo} lemaId={q.lema_id} variant="compact" />
-                      )}
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      {acertou ? (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[var(--marker-green-dim)] text-[var(--marker-green)] border border-[var(--marker-green-border)] text-xs font-semibold tabular-nums">
-                          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                          <span>{alunoResp ? `Acertou (${alunoResp})` : "Acertou (Discursiva Validada)"}</span>
-                        </span>
-                      ) : isEmBranco ? (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[var(--marker-amber-dim)] text-[var(--marker-amber)] border border-[var(--marker-amber-border)] text-xs font-semibold tabular-nums">
-                          <HelpCircle className="w-3.5 h-3.5 shrink-0" />
-                          <span>
-                            {isSingleLetterGab
-                              ? `Em Branco (Correta: ${gabaritoUpper})`
-                              : rawGabarito
-                              ? "Em Branco"
-                              : "Em Branco (Sem gabarito)"}
-                          </span>
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[var(--marker-red-dim)] text-[var(--marker-red)] border border-[var(--marker-red-border)] text-xs font-semibold tabular-nums">
-                          <XCircle className="w-3.5 h-3.5 shrink-0" />
-                          <span>
-                            {isSingleLetterGab && alunoResp
-                              ? `Errou: Marcou (${alunoResp}) · Correta (${gabaritoUpper})`
-                              : isHint5
-                              ? "Errou (Consulta Nível 5)"
-                              : discEval?.veredito === "parcial"
-                              ? "Crédito Parcial"
-                              : "Desenvolvimento Incorreto"}
-                          </span>
-                        </span>
-                      )}
-
-                      <button
-                        type="button"
-                        onClick={() => setExpandedReviewId(isExpanded ? null : q.id)}
-                        className="p-1.5 rounded-lg border border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] transition-colors"
-                        title={isExpanded ? "Recolher detalhes" : "Expandir questão"}
-                      >
-                        {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* ENUNCIADO RESUMIDO OU EXPANDIDO */}
-                  <div className="font-serif-math text-[15px] font-normal text-[var(--ink-primary)] leading-relaxed whitespace-pre-line overflow-x-auto">
-                    <MathText text={q.enunciado_limpo || q.enunciado} />
-                  </div>
-
-                  {/* GABARITO KATEX PARA QUESTÕES DISCURSIVAS OU COM EXPRESSÃO MATEMÁTICA */}
-                  {!isSingleLetterGab && rawGabarito && (
-                    <div
-                      className={`p-3.5 rounded-xl border text-xs space-y-1.5 ${
-                        isEmBranco
-                          ? "bg-[var(--marker-amber-dim)] text-[var(--ink-primary)] border-[var(--marker-amber-border)]"
-                          : acertou
-                          ? "bg-[var(--marker-green-dim)] text-[var(--ink-primary)] border-[var(--marker-green-border)]"
-                          : "bg-[var(--marker-red-dim)] text-[var(--ink-primary)] border-[var(--marker-red-border)]"
-                      }`}
-                    >
-                      <span
-                        className={`font-semibold block text-[11px] uppercase tracking-wider ${
-                          isEmBranco
-                            ? "text-[var(--marker-amber)]"
-                            : acertou
-                            ? "text-[var(--marker-green)]"
-                            : "text-[var(--marker-red)]"
-                        }`}
-                      >
-                        {isEmBranco ? "Correta / Gabarito Oficial:" : "Gabarito / Resolução de Referência Oficial:"}
-                      </span>
-                      <div className="text-[var(--ink-secondary)] leading-relaxed whitespace-pre-line overflow-x-auto">
-                        <MathText text={rawGabarito} />
-                      </div>
-                    </div>
-                  )}
-
-                  {/* ÁREA EXPANDIDA COM IA */}
-                  {isExpanded && (
-                    <div className="pt-3 border-t border-[var(--border-subtle)] space-y-4 animate-fadeIn">
-                      {/* ALTERNATIVAS */}
-                      {q.alternativas && (() => {
-                        const isComplex = Object.values(q.alternativas).some((v) => 
-                          v && (v.length > 20 || v.includes("\\frac") || v.includes("\\sqrt") || v.includes("\\matrix"))
-                        );
-                        return (
-                          <div className={`grid gap-2 text-xs ${isComplex ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1 sm:grid-cols-2 md:grid-cols-5"}`}>
-                            {Object.entries(q.alternativas).map(([letra, valor]) => {
-                              const isAluno = alunoResp === letra;
-                              const gabarito = (q.gabarito || "").trim().toUpperCase();
-                              const isGabarito = gabarito && gabarito === letra.toUpperCase();
-
-                              return (
-                                <div
-                                  key={letra}
-                                  className={`px-3 py-2.5 rounded-lg border flex items-center gap-2.5 min-h-[48px] ${
-                                    isGabarito
-                                      ? "bg-[var(--marker-green-dim)] border-[var(--marker-green)] text-[var(--ink-primary)] font-semibold"
-                                      : isAluno
-                                      ? "bg-[var(--marker-red-dim)] border-[var(--marker-red)] text-[var(--ink-primary)] font-semibold"
-                                      : "bg-[var(--bg-elevated)] border-[var(--border-subtle)] text-[var(--ink-secondary)]"
-                                  }`}
-                                >
-                                  <span className="font-semibold font-mono shrink-0">({letra})</span>
-                                  <div className="overflow-x-auto w-full py-0.5 scrollbar-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                                    <MathText text={valor} />
-                                  </div>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        );
-                      })()}
-
-                      {/* BOTÃO PARA PEDIR EXPLICAÇÃO À IA */}
-                      {!iaResult && (
-                        <div className="pt-2 space-y-2">
-                          <button
-                            type="button"
-                            onClick={() => pedirExplicacaoPosSimulado(q)}
-                            disabled={isCarregandoIa}
-                            className="lemmas-gold-cta px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2 shadow-xs transition-colors"
-                          >
-                            {isCarregandoIa ? (
-                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                            ) : (
-                              <BrainCircuit className="w-3.5 h-3.5" />
-                            )}
-                            <span>
-                              {isCarregandoIa ? "MathAI Engine Analisando..." : "Explicar Resolução com MathAI Engine"}
-                            </span>
-                          </button>
-
-                          {isCarregandoIa && (
-                            <div className="p-4 rounded-xl bg-[var(--marker-blue-dim)] border border-[var(--marker-blue-border)] text-xs animate-fadeIn">
-                              <ThoughtLine
-                                working={true}
-                                label="MathAI Engine estruturando demonstração…"
-                                steps={[
-                                  "Recuperando teoremas e lemas fundamentais da questão",
-                                  "Construindo encadeamento dedutivo passo a passo",
-                                  "Formatando fórmulas matemáticas e equações em KaTeX",
-                                ]}
-                                color="var(--marker-blue)"
-                                glyphColor="var(--marker-blue)"
-                                fontSize={12}
-                              />
-                            </div>
-                          )}
-                        </div>
-                      )}
-
-                      {/* RESULTADO DA IA */}
-                      {iaResult && (
-                        <div className="p-4 rounded-xl bg-[var(--marker-blue-dim)] border border-[var(--marker-blue-border)] space-y-3 text-xs leading-relaxed animate-fadeIn">
-                          <div className="flex items-center justify-between pb-2 border-b border-[var(--marker-blue-border)]">
-                            <span className="font-semibold text-[var(--marker-blue)] flex items-center gap-1.5">
-                              <Sparkles className="w-3.5 h-3.5" />
-                              Parecer da MathAI Engine:
-                            </span>
-                            <span className="text-[11px] font-mono text-[var(--marker-blue)]">
-                              Status: {iaResult.status_resolucao}
-                            </span>
-                          </div>
-                          <div className="text-[var(--ink-primary)] overflow-x-auto">
-                            <MathText text={iaResult.diagnostico} />
-                          </div>
-                          {iaResult.dica_proximo_passo && (
-                            <div className="p-2.5 rounded-lg bg-[var(--bg-board)] border border-[var(--marker-blue-border)] text-[var(--ink-secondary)] overflow-x-auto">
-                              <span className="font-semibold text-[var(--marker-blue)] block mb-1">Lema / Passo-chave:</span>
-                              <MathText text={iaResult.dica_proximo_passo} />
-                            </div>
-                          )}
-                        </div>
-                      )}
-                      <QuestionDiscussion key={`simulado-disc-${q.id}`} questionId={q.id} variant="inline" />
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* BOTÕES DE VOLTAR */}
-        <div className="flex items-center justify-center gap-3 pt-4">
-          <button
-            onClick={() => setSessionMode("standby")}
-            className="lemmas-gold-cta px-5 py-2.5 rounded-lg font-bold text-xs shadow-xs"
-          >
-            Voltar ao Hub de Treino
-          </button>
-          <Link
-            href="/questoes"
-            className="px-5 py-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--ink-secondary)] text-xs font-semibold hover:bg-[var(--bg-elevated)] hover:text-[var(--ink-primary)] transition-colors"
-          >
-            Navegar no Banco de Questões
-          </Link>
-        </div>
-      </div>
+      <Resultado
+        treino={sessionType === "treino"}
+        itens={itens}
+        visiveis={doFiltro ? itens.filter((x) => x.desfecho === doFiltro) : itens}
+        minutos={Math.floor(tempoGastoSegundos / 60)}
+        segundos={tempoGastoSegundos % 60}
+        filtro={reviewFilter}
+        aoFiltrar={setReviewFilter}
+        abertaId={expandedReviewId}
+        aoAbrir={setExpandedReviewId}
+        explicacoes={resolucoesIa}
+        explicando={loadingResolucaoIa}
+        aoExplicar={pedirExplicacaoPosSimulado}
+        aoRefazer={(ids) => {
+          sessionStorage.setItem(
+            "lemmas_active_treino",
+            JSON.stringify({ modo: "treino", ids, nome: `Refazer (${ids.length})`, totalQuestoes: ids.length, manterOrdem: true }),
+          );
+          window.location.assign(`/resolver?session=treino&total=${ids.length}`);
+        }}
+        aoVoltar={() => setSessionMode("standby")}
+      />
     );
   }
 
   // ==========================================
-  // TELA DE RESOLUÇÃO ATIVA (SIMULADO OU TREINO)
+  // QUESTÃO ABERTA (SIMULADO OU TREINO)
   // ==========================================
   const effectiveTotal = totalCount > 0 ? totalCount : (questions.length || 1);
 
   if (loadingChunk && !currentQ) {
     return (
-      <div className="max-w-2xl mx-auto py-24 text-center space-y-4">
-        <Loader2 className="w-8 h-8 animate-spin text-blue-600 dark:text-amber-500 mx-auto" />
-        <p className="text-slate-600 dark:text-zinc-400 text-sm font-medium">
-          Carregando questão #{currentIndex + 1} da MathAI Engine...
-        </p>
-      </div>
+      <p className="at-pagina at-apoio" role="status">
+        Buscando a questão {currentIndex + 1}…
+      </p>
     );
   }
 
   if (!currentQ || questions.length === 0) {
     return (
-      <div className="max-w-2xl mx-auto py-16 text-center space-y-4">
-        <p className="text-slate-600 dark:text-zinc-400 text-sm">Nenhuma questão encontrada ou carregada no momento.</p>
-        <button
-          onClick={() => setSessionMode("standby")}
-          className="lemmas-gold-cta px-4 py-2 rounded-xl text-xs font-semibold"
-        >
-          Voltar ao Hub de Treino
+      <div className="at-pagina">
+        <h1>Nenhuma questão chegou até aqui</h1>
+        <p className="mt-2 mb-6">A lista pode ter ficado vazia, ou a conexão falhou no caminho.</p>
+        <button type="button" onClick={() => setSessionMode("standby")} className="at-botao">
+          Começar outra
         </button>
       </div>
     );
@@ -2132,129 +1420,199 @@ function ResolverContent() {
     setJumpValue("");
   };
 
-  // Renderizador Unificado da Bancada de Resolução (Lousa, Geometria & OCR)
-  const renderBancadaResolucao = () => (
-    <div
-      ref={bancadaRef}
-      id="bancada-resolucao"
-      className="relative z-10 rounded-xl bg-[var(--bg-card)] p-4 sm:p-6 border border-[var(--border-subtle)] space-y-4 scroll-mt-6 animate-fadeIn"
-    >
-      <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 min-w-0 max-w-full">
-          {isDiscursiva ? (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-bold tracking-wider uppercase bg-[var(--marker-blue)] dark:bg-[var(--marker-amber)] text-white dark:text-[#101316] shrink-0">
-              <Sparkles className="w-3 h-3" />
-              DISCURSIVA
-            </span>
-          ) : (
-            <PenTool className="w-4 h-4 text-[var(--marker-blue)] dark:text-[var(--marker-amber)] shrink-0" />
-          )}
-          <h4 className="font-serif-math text-xs sm:text-sm font-semibold uppercase tracking-wider text-[var(--ink-primary)] break-words">
-            {isDiscursiva ? (
-              <>Bancada de Resolução<span className="hidden xl:inline"> do Estudante</span></>
-            ) : (
-              <>Bancada de Rascunho<span className="hidden xl:inline"> & Ferramentas</span></>
-            )}
-          </h4>
+  const entregarSimulado = async () => {
+    setSubmitting(true);
+
+    let simuladoId: string | null = null;
+    if (typeof window !== "undefined") {
+      const stored = sessionStorage.getItem("lemmas_active_simulado");
+      if (stored) {
+        try {
+          const config = JSON.parse(stored);
+          simuladoId = config.simuladoId || null;
+        } catch {}
+      }
+    }
+
+    const questionIds = questions.map((q) => q.id);
+    const tempoGasto = sessionType === "simulado"
+      ? Math.max(0, totalTimeInitial - timeLeft)
+      : timeLeft;
+
+    try {
+      const res = await fetch("/api/simulados/enviar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          simuladoId,
+          questionIds,
+          respostasDoUsuario: answers,
+          tempoGastoSegundos: tempoGasto,
+        }),
+      });
+
+      const data = await res.json();
+      if (res.ok && data && data.resultado?.resultados) {
+        const newSubmitResults: Record<number, SubmitResult> = {};
+        data.resultado.resultados.forEach((r: any) => {
+          const qIndex = questions.findIndex((q) => q.id === r.questao_id);
+          if (qIndex >= 0) {
+            newSubmitResults[qIndex] = {
+              acertou: r.acertou,
+              gabarito: r.gabarito,
+              resposta_enviada: r.resposta_enviada,
+              sm2: r.sm2,
+            };
+          }
+        });
+        setSubmitResults(newSubmitResults);
+      } else {
+        throw new Error(data?.error || "Resposta inválida do backend de simulados");
+      }
+    } catch (err) {
+      console.warn("Aviso ao enviar simulado para backend, usando cálculo e persistência local de contingência:", err);
+      // Popula submitResults localmente a partir de answers e q.gabarito para revisão perfeita
+      const fallbackResults: Record<number, SubmitResult> = {};
+      questions.forEach((q, idx) => {
+        const resp = answers[q.id];
+        const gabarito = (q.gabarito || "").trim().toUpperCase();
+        if (resp) {
+          const acertou = Boolean(gabarito && resp.toUpperCase() === gabarito);
+          fallbackResults[idx] = {
+            acertou,
+            gabarito: gabarito || "(Não informado)",
+            resposta_enviada: resp,
+            sm2: {
+              repeticoes: 1,
+              fator_facilidade: 2.5,
+              intervalo_dias: acertou ? 3 : 1,
+              proxima_revisao_data: new Date(Date.now() + (acertou ? 3 : 1) * 86400000).toISOString(),
+            },
+          };
+        }
+      });
+      setSubmitResults(fallbackResults);
+
+      // Salva no sessionStorage para histórico de contingência
+      if (typeof window !== "undefined") {
+        try {
+          sessionStorage.setItem("lemmas_last_simulado_backup", JSON.stringify({
+            simuladoId,
+            questionIds,
+            answers,
+            tempoGasto,
+            timestamp: Date.now(),
+          }));
+        } catch {}
+      }
+    } finally {
+      setSubmitting(false);
+      setShowConfirmModal(false);
+      setSessionMode("result");
+    }
+  };
+
+  const travada = Boolean(hint5Used[currentIndex]);
+  const resposta = answers[currentQ.id];
+  const corrigida = !isSimuladoAtivo && !isDiscursiva && !travada ? currentResult : undefined;
+  const letraCerta = (corrigida?.gabarito ?? (travada ? currentQ.gabarito : undefined))?.trim().toUpperCase();
+  const explicacao = resolucoesIa[currentQ.id];
+  const gabaritoLegivel = currentQ.gabarito && !isSpuriousGabarito(currentQ.gabarito, isDiscursiva) ? currentQ.gabarito : undefined;
+  const avaliando = loadingDiscursive || loadingIa;
+  // O gabarito da discursiva só aparece com o parecer fechado e, no simulado, só na correção.
+  const mostrarGabarito =
+    gabaritoLegivel && !travada && !isSimuladoAtivo && !discursiveEval?.precisa_revisao_humana && discursiveEval?.veredito !== "sem_desenvolvimento";
+  const ultima = currentIndex >= effectiveTotal - 1;
+  const comImagens = hasImageAlternatives(alternativas);
+  const abrirLogin = () => setShowAuthModal(true);
+
+  const estadoDoNumero = (i: number): EstadoNumero => {
+    const q = questions[i];
+    if (hint5Used[i]) return "errada";
+    const lida = q && discursiveEvaluations[q.id];
+    if (lida && !lida.precisa_revisao_humana) {
+      if (lida.veredito === "sem_desenvolvimento") return undefined;
+      return lida.veredito === "aprovado" ? "certa" : lida.veredito === "parcial" ? "parcial" : "errada";
+    }
+    if (!isSimuladoAtivo && submitResults[i]) return submitResults[i].acertou ? "certa" : "errada";
+    return (q && answers[q.id] !== undefined) || answeredIndices.has(i) ? "respondida" : undefined;
+  };
+
+  const direcao = (
+    <Direcao
+      dicas={hintsHistory[currentIndex] ?? (hints[currentIndex] ? [{ nivel: 1, dica: hints[currentIndex] }] : [])}
+      nivel={currentHintLevel}
+      desistiu={travada}
+      carregando={loadingHint}
+      erro={showHint5ConfirmModal ? null : hintError}
+      gabarito={gabaritoLegivel}
+      guardada={isSimuladoAtivo}
+      aoPedir={pedirDicaSocratica}
+      aoPular={() => {
+        setHintError(null);
+        setShowHint5ConfirmModal(true);
+      }}
+    />
+  );
+
+  const cartao = isSimuladoAtivo && (
+    <Cartao
+      atual={currentIndex}
+      ir={(i) => {
+        setCurrentIndex(i);
+        setMostrarCartao(false);
+      }}
+      linhas={Array.from({ length: effectiveTotal }, (_, i): LinhaCartao => {
+        const q = questions[i];
+        return {
+          i,
+          marcada: q && answers[q.id],
+          semLetra: Boolean(q && (q.tipo?.toLowerCase() === "discursiva" || q.gabarito?.toLowerCase().includes("discursiv"))),
+          respondida: Boolean(estadoDoNumero(i)),
+          voltar: bookmarks.has(i),
+        };
+      })}
+    />
+  );
+
+  const folhaDaConta = (
+    <section ref={bancadaRef} id="bancada-resolucao" className={s.conta} aria-label="Sua conta">
+      <div className={s.contaTopo}>
+        <div className="at-seg" role="group" aria-label="Onde resolver">
+          <button type="button" aria-pressed={bancadaModo === "lousa"} onClick={() => (bancadaModo === "lousa" ? setBancadaModo(null) : ativarEIrParaBancada("lousa"))}>
+            Lousa
+          </button>
+          <button type="button" aria-pressed={bancadaModo === "geometria"} onClick={() => (bancadaModo === "geometria" ? setBancadaModo(null) : ativarEIrParaBancada("geometria"))}>
+            Geometria
+          </button>
+          <button type="button" aria-pressed={bancadaModo === "texto"} onClick={() => (bancadaModo === "texto" ? setBancadaModo(null) : ativarEIrParaBancada("texto"))}>
+            Texto ou foto
+          </button>
         </div>
-
-        {/* ABAS RÁPIDAS DA BANCADA */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5 w-full min-w-0 select-none">
-          <button
-            type="button"
-            onClick={() => {
-              if (bancadaModo === "lousa") {
-                setBancadaModo(null);
-              } else {
-                ativarEIrParaBancada("lousa");
-              }
-            }}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 border ${
-              bancadaModo === "lousa"
-                ? "lemmas-gold-cta font-bold border-transparent"
-                : "bg-[var(--bg-board)] text-[var(--ink-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-default)]"
-            }`}
-            title="Lousa com Pointer Events e rejeição de palma para rascunhos"
-          >
-            <PenTool className="w-3.5 h-3.5" />
-            <span>Lousa <span className="hidden md:inline">de Rascunho</span></span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              if (bancadaModo === "geometria") {
-                setBancadaModo(null);
-              } else {
-                ativarEIrParaBancada("geometria");
-              }
-            }}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 border ${
-              bancadaModo === "geometria"
-                ? "bg-sky-600 text-white border-sky-600 font-bold"
-                : "bg-[var(--bg-board)] text-[var(--ink-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-default)]"
-            }`}
-            title="Quadro Euclidiano com régua, compasso e script de lemas"
-          >
-            <Compass className="w-3.5 h-3.5" />
-            <span>Geometria <span className="hidden md:inline">Euclidiana</span></span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              if (bancadaModo === "texto") {
-                setBancadaModo(null);
-              } else {
-                ativarEIrParaBancada("texto");
-              }
-            }}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 border ${
-              bancadaModo === "texto"
-                ? "bg-[var(--marker-blue)] text-white dark:text-[#101316] border-[var(--marker-blue)] font-bold"
-                : "bg-[var(--bg-board)] text-[var(--ink-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-default)]"
-            }`}
-            title="Dedução digitada em texto ou envio de foto para OCR"
-          >
-            <Camera className="w-3.5 h-3.5" />
-            <span>Dedução & OCR</span>
-          </button>
-
-          {/* MODO FOCO IMERSIVO (MESA DE PROVA OPT-IN) */}
-          <button
-            type="button"
-            onClick={() => {
-              if (!bancadaModo) {
-                setBancadaModo("lousa");
-              }
-              setModoFocoAtivo(true);
-            }}
-            className="px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer bg-[var(--marker-amber-dim)] hover:opacity-90 text-[var(--marker-amber)] border border-[var(--marker-amber-border)] whitespace-nowrap shrink-0"
-            title="Abrir a Lousa ou GeoGebra em tela cheia com card flutuante da questão"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-[var(--marker-amber)]" />
-            <span className="font-semibold">Modo Foco <span className="hidden lg:inline">Imersivo</span></span>
-          </button>
-        </div>
+        <button
+          type="button"
+          className="at-contorno at-curto"
+          title="Lousa em tela cheia, com a questão por cima"
+          onClick={() => {
+            if (!bancadaModo) setBancadaModo("lousa");
+            setModoFocoAtivo(true);
+          }}
+        >
+          Modo foco
+        </button>
       </div>
 
-      {/* DICA QUANDO NENHUM MODO DA BANCADA ESTÁ ATIVO */}
-      {!bancadaModo && isDiscursiva && (
-        <div className="p-3.5 rounded-xl border border-[var(--marker-blue-border)] bg-[var(--marker-blue-dim)] dark:border-[var(--marker-amber-border)] dark:bg-[var(--marker-amber-dim)] text-xs text-[var(--ink-secondary)] leading-relaxed font-sans">
-          Esta questão exige desenvolvimento. Escolha acima uma ferramenta: use a <strong>Lousa</strong> para desenhar ou calcular à mão com a caneta/S-Pen, a <strong>Geometria</strong> para traçados com régua e compasso, ou <strong>Dedução & OCR</strong> para digitar ou fotografar seu caderno.
+      {!bancadaModo && (
+        <div className={s.vazia}>
+          <p>{isDiscursiva ? "Aqui vale o caminho inteiro, não só o resultado." : "Faça a conta aqui. O rascunho fica guardado com a questão."}</p>
+          <button type="button" className="at-contorno" onClick={() => ativarEIrParaBancada("lousa")}>
+            Abrir a lousa
+          </button>
         </div>
       )}
 
-      {!bancadaModo && !isDiscursiva && (
-        <p className="text-[11px] text-slate-500 dark:text-zinc-400 font-sans italic pt-0.5">
-          Selecione uma das ferramentas acima para abrir a Lousa de Rascunho, a Bancada de Geometria ou enviar sua Dedução/OCR para a MathAI Engine.
-        </p>
-      )}
-
-      {/* CONTEÚDO ATIVO DA BANCADA */}
       {bancadaModo === "lousa" && !modoFocoAtivo && (
-        <div className="space-y-3 animate-fadeIn">
+        <div className={s.instrumento}>
           <SpenSmartCanvas
             key={`spen-canvas-q${currentIndex}-${currentQ?.id ?? 'none'}`}
             documentState={getLousaDocument(currentIndex)}
@@ -2265,25 +1623,24 @@ function ResolverContent() {
               await submeterResolucaoDiscursiva("lousa", { imagemBase64: b64 });
             }}
             isEvaluating={loadingDiscursive}
+            primaryEvaluate={isDiscursiva}
           />
         </div>
       )}
 
       {bancadaModo === "geometria" && !modoFocoAtivo && (
-        <div className="space-y-3 animate-fadeIn">
+        <div className={s.instrumento}>
           <GeometricCompassBoard
             key={`geo-board-q${currentIndex}-${currentQ?.id ?? 'none'}`}
             initialCommands={geometricCommands[currentIndex]}
             onCommandsChange={handleGeometricCommandsChange}
             onClose={() => setBancadaModo(null)}
           />
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-3 rounded-xl border border-sky-500/25 bg-sky-500/[0.06]">
-            <div className="text-xs text-slate-700 dark:text-zinc-300">
-              <strong className="text-sky-600 dark:text-sky-400 block">Validação da Construção Euclidiana:</strong>
-              <span>Envie os passos e propriedades da sua construção com régua, compasso e lemas para avaliação da MathAI Engine.</span>
-            </div>
+          <div className={s.responder}>
             <button
               type="button"
+              className={isDiscursiva ? "at-botao" : "at-contorno"}
+              disabled={loadingDiscursive}
               onClick={() => {
                 const geoCmds = geometricCommands[currentIndex] || [];
                 const desc = geoCmds.length > 0
@@ -2291,1451 +1648,348 @@ function ResolverContent() {
                   : (justificativas[currentIndex] || "");
                 submeterResolucaoDiscursiva("geometria", { texto: desc });
               }}
-              disabled={loadingDiscursive}
-              className="px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold flex items-center gap-2 transition-colors disabled:opacity-40 shrink-0 cursor-pointer"
             >
-              {loadingDiscursive ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Compass className="w-3.5 h-3.5" />}
-              <span>Avaliar Geometria com MathAI Engine</span>
+              Conferir a construção
             </button>
           </div>
         </div>
       )}
 
       {bancadaModo === "texto" && (
-        <div className="space-y-4 animate-fadeIn">
-          <div className="p-4 rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-50/70 dark:bg-[#101316] space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-bold tracking-wider uppercase bg-emerald-600 text-white">
-                  <Eye className="w-3 h-3" />
-                  [DADO OBSERVADO]
-                </span>
-                <span className="text-xs font-semibold text-slate-700 dark:text-zinc-300">
-                  Raciocínio / Dedução digitada pelo estudante
-                </span>
-              </div>
-            </div>
+        <div className={`${s.instrumento} ${s.digitar}`}>
+          <label className="at-campo">
+            Sua dedução
             <textarea
+              className="at-entrada"
               value={justificativas[currentIndex] || ""}
               onChange={(e) => setJustificativas({ ...justificativas, [currentIndex]: e.target.value })}
-              placeholder="Descreva seu desenvolvimento matemático passo a passo..."
-              className="w-full text-xs p-3 rounded-lg border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#14171c] text-slate-800 dark:text-[#f5f0df] focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:focus:ring-amber-500/20 font-mono leading-relaxed resize-y"
-              rows={3}
+              placeholder="Escreva passo a passo. Fórmulas em LaTeX também valem."
+              rows={7}
             />
+          </label>
+          <div className={s.anexo}>
+            <label className="at-contorno">
+              {currentImage ? "Trocar a foto" : "Anexar foto do caderno"}
+              <input type="file" accept="image/*" onChange={handleImageUpload} />
+            </label>
+            {currentImage && <span role="status">Foto anexada.</span>}
           </div>
-
-          <div className="p-4 rounded-xl border border-dashed border-blue-500/35 dark:border-amber-500/35 bg-blue-500/[0.04] dark:bg-amber-500/[0.04] text-center space-y-3">
-            <div className="flex items-center justify-center gap-2 text-xs font-semibold text-slate-700 dark:text-zinc-300">
-              <Upload className="w-4 h-4 text-blue-600 dark:text-amber-500" />
-              <span>Upload de Foto do Caderno / Rascunho da Lousa</span>
-            </div>
-            <input
-              type="file"
-              accept="image/*"
-              onChange={handleImageUpload}
-              className="text-xs mx-auto block text-slate-600 dark:text-zinc-400 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-700 dark:file:bg-amber-500 dark:file:text-slate-900 dark:hover:file:bg-amber-600 cursor-pointer"
-            />
-            {currentImage && (
-              <p className="text-xs text-emerald-600 font-semibold">Imagem do rascunho anexada e pronta para OCR!</p>
-            )}
-
+          <div className={s.responder}>
             <button
+              type="button"
+              className={isDiscursiva ? "at-botao" : "at-contorno"}
               onClick={() => submeterResolucaoDiscursiva("texto")}
-              disabled={loadingDiscursive || loadingIa || (!currentImage && !justificativas[currentIndex]?.trim())}
-              className="lemmas-gold-cta px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2 mx-auto disabled:opacity-40 cursor-pointer shadow-xs"
+              disabled={avaliando || (!currentImage && !justificativas[currentIndex]?.trim())}
             >
-              {loadingDiscursive || loadingIa ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <BrainCircuit className="w-3.5 h-3.5" />}
-              <span>Avaliar Raciocínio com MathAI Engine</span>
+              Conferir minha resolução
             </button>
           </div>
         </div>
       )}
 
-      {(loadingDiscursive || loadingIa) && (
-        <div className="p-5 rounded-xl bg-[var(--marker-blue-dim)] border border-[var(--marker-blue-border)] text-xs animate-fadeIn">
-          <ThoughtLine
-            working={true}
-            label="MathAI Engine avaliando desenvolvimento…"
-            steps={[
-              "Transcrevendo caligrafia e equações para LaTeX (OCR Multimodal)",
-              "Verificando encadeamento dedutivo e propriedades invariantes",
-              "Confrontando hipóteses e cálculos com o gabarito oficial",
-              "Elaborando diagnóstico pedagógico e lemas recomendados",
-            ]}
-            color="var(--marker-blue)"
-            glyphColor="var(--marker-blue)"
-            fontSize={13}
-          />
+      {avaliando && <LendoResolucao />}
+
+      {!avaliando && currentDiagnostico && !isDiscursiva && (
+        <Leitura titulo={currentDiagnostico.status_resolucao} modelo={currentDiagnostico.modelo} confianca={currentDiagnostico.confianca}>
+          <Trecho titulo="Diagnóstico" texto={currentDiagnostico.diagnostico} />
+          <Trecho titulo="O que foi lido da sua conta" texto={currentDiagnostico.transcricao_latex?.replace(/^\\+\s*/gm, "")} />
+          <Trecho titulo="Onde o caminho desviou" texto={currentDiagnostico.linha_do_erro} />
+          <Trecho titulo="Próximo passo" texto={currentDiagnostico.dica_proximo_passo} />
+        </Leitura>
+      )}
+
+      {discursiveEval?.ocr_review_required && (
+        <div className="mt-6">
+          <OcrReview key={`${currentQ.id}:${discursiveEval.transcricao_latex}`} transcription={discursiveEval.transcricao_latex || ""} pending={loadingDiscursive} onConfirm={confirmarLeituraOcr} />
         </div>
       )}
 
-      {currentDiagnostico && !isDiscursiva && (
-        <div className="text-left p-5 rounded-xl bg-[var(--bg-card)] border border-[var(--marker-blue-border)] text-xs space-y-4 animate-fadeIn">
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border-subtle)]">
-            <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-bold tracking-wider uppercase bg-[var(--marker-blue)] text-white dark:text-[#101316]">
-                <BrainCircuit className="w-3 h-3" />
-                [INFERÊNCIA DA IA]
-              </span>
-              <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-[var(--bg-board)] text-[var(--ink-secondary)] border border-[var(--border-subtle)]">
-                Modelo: <strong>{currentDiagnostico.modelo || "MathAI Engine"}</strong>
-              </span>
-            </div>
-            {currentDiagnostico.confianca !== undefined && (
-              <div className="text-[11px] font-semibold text-[var(--ink-muted)] tabular-nums">
-                Confiança: <span className="text-emerald-600 dark:text-emerald-400 font-bold tabular-nums">{typeof currentDiagnostico.confianca === "number" ? `${Math.round(currentDiagnostico.confianca * 100)}%` : currentDiagnostico.confianca}</span>
-              </div>
-            )}
-          </div>
-
-          <div className="space-y-2">
-            <div className="font-semibold text-[var(--marker-amber)] flex items-center gap-2 text-sm">
-              <span>Diagnóstico: {currentDiagnostico.status_resolucao}</span>
-            </div>
-            <div className="text-[var(--ink-secondary)] leading-relaxed text-[13px] md:text-sm overflow-x-auto">
-              <MathText text={currentDiagnostico.diagnostico} />
-            </div>
-          </div>
-
-          {currentDiagnostico.transcricao_latex && (
-            <div className="p-3 rounded-lg bg-[var(--bg-board)] border border-[var(--border-subtle)] space-y-1">
-              <span className="font-bold text-[11px] text-[var(--ink-muted)] uppercase tracking-wider block">Transcrição Matemática (OCR):</span>
-              <div className="text-[var(--ink-primary)] overflow-x-auto">
-                <MathText text={currentDiagnostico.transcricao_latex.replace(/^\\+\s*/gm, "")} />
-              </div>
-            </div>
-          )}
-
-          {currentDiagnostico.linha_do_erro && (
-            <div className="p-2.5 rounded-lg bg-rose-500/[0.08] border border-rose-500/25 text-rose-700 dark:text-rose-300 space-y-1">
-              <span className="font-bold text-[11px] uppercase tracking-wider block">Ponto de Desvio / Erro:</span>
-              <div className="overflow-x-auto">
-                <MathText text={currentDiagnostico.linha_do_erro} />
-              </div>
-            </div>
-          )}
-
-          {currentDiagnostico.dica_proximo_passo && (
-            <div className="p-3 rounded-lg bg-[var(--marker-blue-dim)] border border-[var(--marker-blue-border)] space-y-1">
-              <span className="font-bold text-[11px] text-[var(--marker-blue)] uppercase tracking-wider block">Lema / Próximo Passo:</span>
-              <div className="text-[var(--ink-primary)] overflow-x-auto">
-                <MathText text={currentDiagnostico.dica_proximo_passo} />
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-      </div>
-    </div>
-  );
-
-  const renderSocraticTutor = (compact: boolean = false) => {
-    const hasOfficialGabarito = Boolean(
-      currentQ?.gabarito && !isSpuriousGabarito(currentQ.gabarito, isDiscursiva)
-    );
-
-    return isSimuladoAtivo ? (
-        <div className="p-4 rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)] text-xs flex items-center gap-3 text-[var(--ink-secondary)]">
-          <ShieldAlert className="w-5 h-5 text-[var(--marker-amber)] shrink-0" />
-          <p className="leading-relaxed">
-            <strong>Ambiente Oficial de Simulado:</strong> Auxílios da MathAI Engine (dicas e diagnósticos) ficam desabilitados durante a realização da prova. Ao entregar o simulado, você poderá acionar a IA para cada questão individualmente.
-          </p>
-        </div>
-      ) : (
+      {!avaliando && isDiscursiva && discursiveEval && (
         <>
-          {/* TUTOR SOCRÁTICO E DICAS PROGRESSIVAS (MODO TREINO COM ESCADA PÓLYA DE 5 NÍVEIS) */}
-          <div className={`min-w-0 max-w-full overflow-x-hidden bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded-xl ${compact ? "p-3.5 space-y-3" : "p-5 space-y-4"}`}>
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--border-subtle)]">
-              <div className="flex items-center gap-2 min-w-0">
-                <Lightbulb className="w-4 h-4 shrink-0 text-[var(--marker-blue)] dark:text-[var(--marker-amber)]" />
-                <h4 className="font-serif-math text-xs font-semibold uppercase tracking-wider text-[var(--ink-primary)] break-words">
-                  Tutor Socrático Adaptativo (Método Pólya · MathAI Engine)
-                </h4>
-              </div>
-              <span className="text-[10px] font-semibold tabular-nums px-2 py-0.5 rounded-md bg-[var(--marker-blue-dim)] text-[var(--marker-blue)] border border-[var(--marker-blue-border)] dark:bg-[var(--marker-amber-dim)] dark:text-[var(--marker-amber)] dark:border-[var(--marker-amber-border)] shrink-0">
-                5 Níveis Maiêuticos
-              </span>
+          {discursiveEval.ocr_review_required ? null : discursiveEval.precisa_revisao_humana ? (
+            <Leitura titulo="Não deu para concluir. Seu rascunho está guardado." modelo={discursiveEval.modelo}>
+              <Trecho titulo="O que aconteceu" texto={discursiveEval.feedback_latex} />
+              <button type="button" className="at-contorno justify-self-start" onClick={() => ativarEIrParaBancada("texto")}>
+                Voltar e enviar de novo
+              </button>
+            </Leitura>
+          ) : discursiveEval.veredito === "sem_desenvolvimento" ? (
+            <div className={s.leitura}>
+              <h3>Falta mostrar o caminho</h3>
+              <p>
+                Você indicou o resultado final, mas em questões discursivas é obrigatório demonstrar o raciocínio (na Lousa, GeoGebra ou Foto/Dedução) para validar os pontos.
+              </p>
+              <button type="button" className="at-contorno justify-self-start" onClick={() => ativarEIrParaBancada("texto")}>
+                Escrever o desenvolvimento
+              </button>
             </div>
-
-            {/* ESCADA MAIÊUTICA DE 5 NÍVEIS (PÓLYA) */}
-            <div className={`grid gap-2 ${compact ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-2 sm:grid-cols-5"}`}>
-              {[
-                { nivel: 1, label: "Nível 1", sublabel: "Intuição", fullTitle: "Intuição & Hipóteses" },
-                { nivel: 2, label: "Nível 2", sublabel: "Lema", fullTitle: "Lema & Teorema Chave" },
-                { nivel: 3, label: "Nível 3", sublabel: "Partida", fullTitle: "O Primeiro Passo" },
-                { nivel: 4, label: "Nível 4", sublabel: "Destravamento", fullTitle: "Quase lá (Gargalo)" },
-                { nivel: 5, label: "Nível 5", sublabel: "Resolução", fullTitle: "Resolução Completa" },
-              ].map((step) => {
-                const isUnlocked = hintsHistory[currentIndex]?.some((h) => h.nivel === step.nivel);
-                const isCurrent = !hint5Used[currentIndex] && currentHintLevel === step.nivel;
-                const isSurrendered = step.nivel === 5 && hint5Used[currentIndex];
-
-                return (
-                  <div
-                    key={step.nivel}
-                    className={`relative min-w-0 p-2.5 rounded-lg border text-left transition-colors ${
-                      step.nivel === 5 ? (compact ? "col-span-2" : "col-span-2 sm:col-span-1") : ""
-                    } ${
-                      isSurrendered
-                        ? "bg-rose-500/10 border-rose-500/40 text-rose-700 dark:text-rose-300"
-                        : isUnlocked
-                        ? "bg-[var(--marker-blue-dim)] border-[var(--marker-blue-border)] text-[var(--marker-blue)] font-medium"
-                        : isCurrent
-                        ? "bg-[var(--marker-blue-dim)] border-[var(--marker-blue)] text-[var(--marker-blue)] dark:bg-[var(--marker-amber-dim)] dark:border-[var(--marker-amber)] dark:text-[var(--marker-amber)] font-semibold"
-                        : "bg-[var(--bg-board)] border-[var(--border-subtle)] text-[var(--ink-muted)]"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-1 mb-1">
-                      <span className="text-[10px] font-bold uppercase tracking-wider tabular-nums whitespace-nowrap">
-                        {step.label}
-                      </span>
-                      <span className="shrink-0">
-                        {isSurrendered ? (
-                          <XCircle className="w-3.5 h-3.5 text-rose-500" />
-                        ) : isUnlocked ? (
-                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
-                        ) : isCurrent ? (
-                          <ArrowRight className="w-3.5 h-3.5" />
-                        ) : (
-                          <Lock className="w-3 h-3 opacity-60" />
-                        )}
-                      </span>
-                    </div>
-                    <div className="text-[11px] font-semibold truncate" title={step.fullTitle}>
-                      {step.sublabel}
-                    </div>
-                    {step.nivel === 5 && (
-                      <div className="mt-1 min-w-0 text-[9px] font-bold tabular-nums text-rose-500 dark:text-rose-400 leading-tight">
-                        Penaliza <span className="whitespace-nowrap">SM-2</span>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* BOTÕES DE AÇÃO E DISPARO DE DICA */}
-            <div className="pt-1 min-w-0 max-w-full">
-              {hint5Used[currentIndex] ? (
-                <div className="w-full min-w-0 p-3 rounded-lg bg-rose-500/10 border border-rose-500/25 text-rose-800 dark:text-rose-300 text-xs flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-start gap-2 min-w-0 flex-1">
-                    <XCircle className="w-4 h-4 shrink-0 text-rose-500 mt-0.5" />
-                    <span className="font-semibold leading-snug break-words">
-                      Resolução Oficial Revelada (Nível 5 · Nota 0 / <span className="whitespace-nowrap">SM-2</span> — revisão amanhã)
-                    </span>
-                  </div>
-                  <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded-md bg-rose-600 text-white shrink-0">
-                    Bloqueada
-                  </span>
-                </div>
-              ) : currentHintLevel === 5 ? (
-                <div className={`min-w-0 max-w-full p-3.5 rounded-lg bg-rose-500/[0.06] border border-rose-500/30 flex flex-col ${compact ? "items-stretch gap-2.5" : "lg:flex-row lg:items-center justify-between gap-3"}`}>
-                  <div className="min-w-0 text-xs text-rose-800 dark:text-rose-200 leading-relaxed break-words">
-                    <strong className="block text-rose-600 dark:text-rose-400 font-semibold mb-0.5">Aviso Pedagógico:</strong>
-                    Você concluiu as 4 dicas investigativas. O Nível 5 revelará a resolução oficial completa passo a passo e computará erro na questão.
-                  </div>
-                  <button
-                    type="button"
-                    onClick={pedirDicaSocratica}
-                    disabled={loadingHint}
-                    className={`w-full ${compact ? "" : "lg:w-auto lg:max-w-md"} min-w-0 px-3.5 py-2.5 rounded-lg text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white transition-colors flex items-center justify-center gap-2 text-center whitespace-normal leading-snug cursor-pointer`}
-                  >
-                    {loadingHint ? <Loader2 className="w-4 h-4 shrink-0 animate-spin" /> : <AlertTriangle className="w-4 h-4 shrink-0" />}
-                    <span className="min-w-0 break-words">Ver Resolução Completa (Nível 5 — Contabiliza Questão como Errada)</span>
-                  </button>
-                </div>
-              ) : (
-                <div className={`flex flex-wrap items-center justify-between gap-2.5 min-w-0 max-w-full ${compact ? "flex-col items-stretch" : ""}`}>
-                  <button
-                    type="button"
-                    onClick={pedirDicaSocratica}
-                    disabled={loadingHint}
-                    className={`${compact ? "w-full justify-center" : "max-w-full"} min-w-0 flex items-center gap-2 text-xs font-bold rounded-lg px-4 py-2 bg-[var(--marker-blue-dim)] hover:opacity-90 border border-[var(--marker-blue-border)] text-[var(--marker-blue)] dark:bg-[var(--marker-amber-dim)] dark:border-[var(--marker-amber-border)] dark:text-[var(--marker-amber)] transition-colors cursor-pointer tabular-nums whitespace-normal text-left`}
-                  >
-                    {loadingHint ? (
-                      <Loader2 className="w-3.5 h-3.5 shrink-0 animate-spin" />
-                    ) : (
-                      <Lightbulb className="w-3.5 h-3.5 shrink-0 text-[var(--marker-blue)] dark:text-[var(--marker-amber)]" />
-                    )}
-                    <span className="min-w-0 break-words">
-                      Solicitar Dica Socrática (Nível {currentHintLevel}: {
-                        currentHintLevel === 1 ? "Intuição" : currentHintLevel === 2 ? "Lema Chave" : currentHintLevel === 3 ? "Primeiro Passo" : "Destravamento"
-                      })
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setHintError(null);
-                      setShowHint5ConfirmModal(true);
-                    }}
-                    disabled={loadingHint}
-                    className={`${compact ? "self-start" : ""} max-w-full text-xs text-[var(--ink-muted)] hover:text-rose-600 dark:hover:text-rose-400 underline underline-offset-2 flex items-center gap-1.5 transition-colors cursor-pointer py-1 whitespace-normal text-left`}
-                  >
-                    <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-rose-500/80" />
-                    <span className="min-w-0 break-words">Pular para Nível 5 (Desistir & Ver Resolução)</span>
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {hintError && (
-              <div className="p-3 rounded-lg bg-rose-500/10 border border-rose-500/25 text-xs text-rose-700 dark:text-rose-300 flex items-start gap-2 min-w-0">
-                <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-                <span className="min-w-0 break-words">{hintError}</span>
-              </div>
-            )}
-
-            {loadingHint && (
-              <div className="p-4 rounded-xl bg-[var(--marker-blue-dim)] border border-[var(--marker-blue-border)] text-xs animate-fadeIn">
-                <ThoughtLine
-                  working={true}
-                  label="Tutor Socrático pensando…"
-                  steps={[
-                    "Analisando dados do enunciado e incógnitas",
-                    "Mapeando invariantes matemáticos e lemas",
-                    `Modulando intervenção pedagógica (Nível ${currentHintLevel})`,
-                  ]}
-                  color="var(--marker-blue)"
-                  glyphColor="var(--marker-blue)"
-                  fontSize={13}
+          ) : (
+            !(travada && discursiveEval.veredito === "incorreto") && (
+              <Leitura {...VEREDITOS[discursiveEval.veredito]} modelo={discursiveEval.modelo} confianca={discursiveEval.confianca}>
+                <Trecho
+                  titulo="Parecer"
+                  texto={
+                    discursiveEval.veredito === "aprovado"
+                      ? resumirVereditoAprovado(discursiveEval.feedback_latex, discursiveEval.etapas_corretas.length > 0)
+                      : discursiveEval.feedback_latex
+                  }
                 />
-              </div>
-            )}
-
-            {/* AVISO DE PENALIDADE DETALHADO (APENAS FORA DO MODO COMPACTO PARA NÃO EMPURRAR A RESOLUÇÃO) */}
-            {hint5Used[currentIndex] && !compact && (
-              <div className="p-3.5 rounded-lg bg-amber-500/10 border border-amber-500/25 text-xs text-amber-900 dark:text-amber-200 leading-relaxed flex items-start gap-2.5">
-                <AlertTriangle className="w-4 h-4 shrink-0 text-amber-500 mt-0.5" />
-                <div>
-                  <strong className="block font-semibold mb-0.5">Tentativa computada como incorreta (Nota 0 / <span className="whitespace-nowrap">SM-2</span>):</strong>
-                  <span>
-                    A resolução oficial completa e o gabarito foram revelados pela 5ª Dica Socrática. A questão foi agendada para repetição espaçada amanhã para fixação pedagógica do conteúdo.
-                  </span>
-                </div>
-              </div>
-            )}
-
-            {/* HISTÓRICO DE DICAS ACUMULADAS DA QUESTÃO (PROGRESSÃO MAIÊUTICA - DICA NOVA NO TOPO) */}
-            {hintsHistory[currentIndex] && hintsHistory[currentIndex].length > 0 ? (
-              <div className="space-y-3 min-w-0 max-w-full">
-                {hintsHistory[currentIndex].slice().sort((a, b) => b.nivel - a.nivel).map((item, idx) => {
-                  const nivelTitulos: Record<number, string> = {
-                    1: "Nível 1: Intuição · Leitura de Hipóteses",
-                    2: "Nível 2: Lema · Teorema Chave",
-                    3: "Nível 3: Partida · O Primeiro Passo",
-                    4: "Nível 4: Destravamento · Quase lá (Gargalo)",
-                    5: "Nível 5: Resolução Completa · Rendição Pedagógica",
-                  };
-                  return (
-                    <div
-                      key={idx}
-                      data-hint-level={item.nivel}
-                      className={`min-w-0 max-w-full p-3.5 sm:p-4 rounded-xl border text-xs leading-relaxed space-y-2.5 animate-fadeIn ${
-                        item.nivel === 5
-                          ? "bg-rose-500/[0.06] border-rose-500/25 text-[var(--ink-primary)]"
-                          : "bg-[var(--marker-blue-dim)] border-[var(--marker-blue-border)] text-[var(--ink-primary)]"
-                      }`}
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border-subtle)] min-w-0">
-                        <div className="flex flex-wrap items-center gap-2 min-w-0">
-                          <span
-                            className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-bold tracking-wider uppercase shrink-0 ${
-                              item.nivel === 5
-                                ? "bg-rose-600 text-white"
-                                : "bg-[var(--marker-blue)] text-white dark:text-[#101316]"
-                            }`}
-                          >
-                            <Sparkles className="w-3 h-3" />
-                            {item.nivel === 5 ? "[RESOLUÇÃO OFICIAL]" : "[INFERÊNCIA DA IA]"}
-                          </span>
-                          <span className="text-[11px] font-medium tabular-nums px-2 py-0.5 rounded-md bg-[var(--bg-board)] text-[var(--ink-secondary)] border border-[var(--border-subtle)] break-words">
-                            {nivelTitulos[item.nivel] || `Nível ${item.nivel}`}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2 text-[11px] font-medium text-[var(--ink-muted)] min-w-0">
-                          <span className="truncate">Modelo: <strong>{item.modelo || "MathAI Engine"}</strong></span>
-                        </div>
-                      </div>
-
-                      {item.nivel === 5 && hasOfficialGabarito && currentQ?.gabarito && (
-                        <div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-900 dark:text-emerald-200 space-y-1 min-w-0 max-w-full">
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300 block">
-                            Gabarito Oficial
-                          </span>
-                          <div className="text-xs font-semibold min-w-0 max-w-full overflow-x-auto break-words">
-                            <MathText text={currentQ.gabarito} />
-                          </div>
-                        </div>
-                      )}
-
-                      <div className="min-w-0 max-w-full text-[13px] md:text-sm leading-relaxed text-[var(--ink-secondary)] overflow-x-auto break-words [overflow-wrap:anywhere]">
-                        <MathText text={item.dica} />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : hints[currentIndex] ? (
-              <div className="min-w-0 max-w-full p-4 rounded-xl bg-[var(--marker-blue-dim)] border border-[var(--marker-blue-border)] text-xs text-[var(--ink-primary)] leading-relaxed space-y-3 animate-fadeIn">
-                <div className="min-w-0 max-w-full text-[13px] md:text-sm leading-relaxed text-[var(--ink-secondary)] overflow-x-auto break-words [overflow-wrap:anywhere]">
-                  <MathText text={hints[currentIndex]} />
-                </div>
-              </div>
-            ) : null}
-          </div>
+                {discursiveEval.veredito === "aprovado" && <Trecho titulo="O que foi lido da sua conta" texto={discursiveEval.transcricao_latex?.replace(/^\\+\s*/gm, "")} />}
+                {discursiveEval.veredito !== "incorreto" && <Trecho titulo="Passos que valem" lista={discursiveEval.etapas_corretas} />}
+                {discursiveEval.veredito !== "aprovado" && (
+                  <Trecho titulo={discursiveEval.veredito === "parcial" ? "O que falta acertar" : "Onde o raciocínio falhou"} lista={discursiveEval.erros_identificados} />
+                )}
+                {!travada && <Trecho titulo="Próximo passo" texto={discursiveEval.dica_proximo_passo} />}
+              </Leitura>
+            )
+          )}
+          {(mostrarGabarito || currentResult?.sm2) && (
+            <div className={s.resultado}>
+              {mostrarGabarito && <Trecho titulo="Gabarito da prova" texto={gabaritoLegivel} />}
+              {currentResult?.sm2 && <p className="at-apoio mt-3">Esta questão volta para revisão {quandoRevisar(currentResult.sm2)}.</p>}
+            </div>
+          )}
         </>
-      );
-  };
-
-  const renderHint5ConfirmModal = (inFocusMode: boolean) => (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Confirmação da Rendição Pedagógica Nível 5"
-      className={`${inFocusMode ? "absolute inset-0 z-[90]" : "fixed inset-0 z-[300]"} flex items-center justify-center overflow-y-auto p-3 sm:p-4 bg-black/80 animate-fadeIn`}
-    >
-      <div className="my-auto min-w-0 bg-[var(--bg-card)] border border-[var(--marker-red-border)] rounded-xl p-4 sm:p-6 max-w-lg w-full max-h-[calc(100dvh-24px)] overflow-y-auto overscroll-contain shadow-xl space-y-4">
-        <div className="flex items-start gap-3">
-          <div className="p-2.5 rounded-lg bg-[var(--marker-red-dim)] border border-[var(--marker-red-border)] text-[var(--marker-red)] shrink-0">
-            <AlertTriangle className="w-5 h-5" />
-          </div>
-          <div className="space-y-1 min-w-0">
-            <h3 className="text-base font-semibold text-[var(--ink-primary)] font-serif-math tracking-tight">
-              Rendição Pedagógica · Revelar Nível 5?
-            </h3>
-            <p className="text-xs text-[var(--ink-secondary)] leading-relaxed">
-              A <strong>Dica de Nível 5</strong> fornecerá a resolução oficial completa passo a passo, o lema determinante e o gabarito definitivo da questão.
-            </p>
-          </div>
-        </div>
-
-        <div className="p-3.5 sm:p-4 rounded-xl bg-[var(--marker-red-dim)] border border-[var(--marker-red-border)] space-y-2 text-xs text-[var(--ink-primary)] leading-relaxed">
-          <strong className="block font-semibold text-[var(--marker-red)]">
-            Consequências Pedagógicas Imediatas da Rendição:
-          </strong>
-          <ul className="list-disc pl-4 space-y-1 text-[11px] text-[var(--ink-secondary)]">
-            <li>A questão será computada imediatamente como <strong>ERRADA</strong> (marcada em vermelho no topo).</li>
-            <li>O contador de questões respondidas será incrementado automaticamente.</li>
-            <li>O envio de alternativas ou nova dedução será <strong>permanentemente bloqueado</strong> nesta questão.</li>
-            <li>O algoritmo <span className="whitespace-nowrap">SM-2</span> registrará penalidade máxima (repetições zeradas, intervalo diário de revisão).</li>
-          </ul>
-        </div>
-
-        {hintError && (
-          <div role="alert" className="min-w-0 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-700 dark:text-rose-300">
-            <strong className="mb-1 block">A resolução não foi carregada.</strong>
-            <p className="break-words [overflow-wrap:anywhere]">{hintError}</p>
-            <p className="mt-1 text-[11px]">A penalidade ainda não foi aplicada. Você pode tentar novamente.</p>
-          </div>
-        )}
-
-        <div className="flex flex-col-reverse sm:flex-row items-center justify-end gap-2.5 pt-2 border-t border-[var(--border-subtle)]">
-          <button
-            type="button"
-            onClick={() => setShowHint5ConfirmModal(false)}
-            disabled={loadingHint}
-            className="w-full sm:w-auto px-4 py-2 rounded-lg text-xs font-semibold text-[var(--ink-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--ink-primary)] transition-colors cursor-pointer text-center disabled:cursor-wait disabled:opacity-50"
-          >
-            Cancelar (Continuar Tentando)
-          </button>
-          <button
-            type="button"
-            onClick={confirmarEDesbloquearDica5}
-            disabled={loadingHint}
-            className="w-full min-w-0 sm:w-auto px-5 py-2 rounded-lg text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white shadow-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer whitespace-normal text-center disabled:cursor-wait disabled:opacity-60"
-          >
-            {loadingHint ? <Loader2 className="w-3.5 h-3.5 shrink-0 animate-spin" /> : <AlertTriangle className="w-3.5 h-3.5 shrink-0" />}
-            <span className="min-w-0 break-words [overflow-wrap:anywhere]">
-              {loadingHint ? "Carregando resolução oficial…" : "Confirmar Rendição & Ver Resolução"}
-            </span>
-          </button>
-        </div>
-      </div>
-    </div>
+      )}
+    </section>
   );
 
   return (
-    <div className="max-w-5xl mx-auto py-6 space-y-6 animate-fadeIn text-[var(--ink-primary)]">
-      {/* BARRA SUPERIOR DO SIMULADOR / TREINO */}
-      <div className="relative z-20 rounded-xl bg-[var(--bg-card)] p-4 sm:p-5 border border-[var(--border-subtle)] space-y-4">
-        <div className="space-y-4">
-        {/* LINHA 1: STATUS DA SESSÃO, CRONÔMETRO E AÇÃO PRINCIPAL */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-3 border-b border-[var(--border-subtle)]">
-          {/* Lado Esquerdo: Modo e Progresso */}
-          <div className="flex flex-wrap items-center gap-3">
-            <span className={`text-xs font-semibold px-2.5 py-1 rounded-md border ${
-              isSimuladoAtivo
-                ? "bg-[var(--marker-blue-dim)] border-[var(--marker-blue-border)] text-[var(--marker-blue)] dark:bg-[var(--marker-amber-dim)] dark:border-[var(--marker-amber-border)] dark:text-[var(--marker-amber)]"
-                : "bg-emerald-500/10 border-emerald-500/20 text-emerald-700 dark:text-emerald-400"
-            }`}>
-              {sessionBannerText}
-            </span>
-            <div className="flex items-center gap-2 text-xs text-[var(--ink-secondary)] tabular-nums">
-              <span>Questão <strong className="text-[var(--ink-primary)] dark:text-[var(--marker-amber)] font-bold tabular-nums">{currentIndex + 1}</strong> de {effectiveTotal.toLocaleString("pt-BR")}</span>
-              <span className="text-[var(--ink-muted)] opacity-50">•</span>
-              <span className="text-[var(--ink-muted)] font-medium tabular-nums">
-                {respondidasCount} respondida{respondidasCount === 1 ? "" : "s"}
-              </span>
-            </div>
-          </div>
-
-          {/* Lado Direito: Cronômetro & Botão de Entrega */}
-          <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end">
-            <div className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border font-mono tabular-nums text-xs font-bold ${
-              isSimuladoAtivo && timeLeft < 300
-                ? "bg-rose-500/10 border-rose-500/40 text-rose-600 dark:text-rose-400"
-                : "bg-[var(--bg-board)] border-[var(--border-subtle)] text-[var(--ink-secondary)]"
-            }`}>
-              <Clock className="w-3.5 h-3.5 text-[var(--marker-blue)] dark:text-[var(--marker-amber)] shrink-0" />
-              <span>{minutes.toString().padStart(2, "0")}:{seconds.toString().padStart(2, "0")}</span>
-            </div>
-
-            {isSimuladoAtivo ? (
-              <button
-                type="button"
-                onClick={() => setShowConfirmModal(true)}
-                className="px-4 py-2 rounded-lg bg-[var(--marker-blue)] dark:bg-[var(--marker-amber)] text-white dark:text-[#101316] hover:opacity-90 font-bold text-xs transition-colors"
-              >
-                Entregar Simulado
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setSessionMode("result")}
-                className="px-4 py-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-bold text-xs hover:bg-emerald-500/15 transition-colors"
-              >
-                Concluir Treino
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* LINHA 2: NAVEGAÇÃO DE QUESTÕES (JUMPER DE 20 & IR PARA) */}
-        <div aria-label="Navegação de questões" className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_auto] items-center gap-3 pt-1">
-          {/* Faixa com os números do bloco de 20 questões */}
-          <div className="flex items-center gap-1.5 min-w-0">
-            {/* Botão para voltar 20 questões */}
-            <button
-              onClick={() => setCurrentIndex(Math.max(0, windowStart - windowSize))}
-              disabled={windowStart === 0}
-              className={`h-7 sm:h-8 px-2 sm:px-2.5 flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] text-xs font-semibold tabular-nums text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] transition-colors shrink-0 ${
-                windowStart === 0 ? "opacity-40 cursor-not-allowed" : ""
-              }`}
-              title="20 questões anteriores"
-            >
-              <ArrowLeft className="w-3 h-3" />
-              <span>-20</span>
-            </button>
-
-            {/* Até 20 números, distribuídos em linhas conforme a largura. */}
-            <div className="grid grid-cols-5 sm:grid-cols-10 xl:grid-cols-20 gap-1 min-w-0 flex-1">
-            {visibleQuestionIndices.map((qIndex) => {
-              const isCurrent = qIndex === currentIndex;
-              const qObj = questions[qIndex];
-              const isHint5 = !!hint5Used[qIndex];
-              const discursiveEval = qObj ? discursiveEvaluations[qObj.id] : undefined;
-              const hasDiscursiveValida = discursiveEval && discursiveEval.veredito !== "sem_desenvolvimento" && !discursiveEval.precisa_revisao_humana;
-              const isObjAnswered = qObj && answers[qObj.id] !== undefined;
-              const isAnswered = isHint5 || hasDiscursiveValida || isObjAnswered || answeredIndices.has(qIndex);
-              const isBookmarked = qObj && bookmarks.has(qObj.id);
-
-              let buttonColorClass = "bg-[var(--bg-board)] border border-[var(--border-subtle)] text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]";
-              let dotColorClass = "bg-emerald-500";
-
-              if (isHint5) {
-                // Rendição pedagógica no Nível 5: pinta o número da questão na barra de Vermelho
-                buttonColorClass = isCurrent
-                  ? "bg-rose-600 border border-rose-500 text-white font-bold z-10"
-                  : "bg-rose-500/15 border border-rose-500/45 text-rose-800 dark:text-rose-300 hover:bg-rose-500/25 font-semibold";
-                dotColorClass = "bg-rose-500";
-              } else if (isCurrent) {
-                buttonColorClass = "lemmas-gold-cta z-10 font-bold";
-              } else if (discursiveEval && !discursiveEval.precisa_revisao_humana) {
-                if (discursiveEval.veredito === "aprovado") {
-                  buttonColorClass = "bg-emerald-500/15 border border-emerald-500/40 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-500/25 font-semibold";
-                  dotColorClass = "bg-emerald-500";
-                } else if (discursiveEval.veredito === "parcial") {
-                  buttonColorClass = "bg-amber-500/15 border border-amber-500/40 text-amber-800 dark:text-amber-300 hover:bg-amber-500/25 font-semibold";
-                  dotColorClass = "bg-amber-500";
-                } else if (discursiveEval.veredito === "incorreto") {
-                  buttonColorClass = "bg-rose-500/15 border border-rose-500/40 text-rose-800 dark:text-rose-300 hover:bg-rose-500/25 font-semibold";
-                  dotColorClass = "bg-rose-500";
-                } else {
-                  // sem_desenvolvimento: Regra de Ouro (não pinta como tentativa avaliada)
-                  buttonColorClass = "bg-[var(--bg-board)] border border-[var(--border-subtle)] text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]";
-                }
-              } else if (isAnswered) {
-                buttonColorClass = "bg-emerald-500/15 border border-emerald-500/40 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-500/25 font-semibold";
-              }
-
-              const statusTitle = isHint5
-                ? " (Errou / Rendição no Nível 5)"
-                : discursiveEval
-                ? ` (Discursiva: ${discursiveEval.veredito})`
-                : isAnswered
-                ? " (Respondida)"
-                : "";
-
-              return (
-                <button
-                  key={qIndex}
-                  onClick={() => setCurrentIndex(qIndex)}
-                  className={`min-w-0 w-full h-8 rounded-lg text-[10px] font-mono tabular-nums font-bold transition-colors relative flex items-center justify-center ${buttonColorClass}`}
-                  title={`Questão ${qIndex + 1}${statusTitle}${isBookmarked ? " [Marcada]" : ""}`}
-                >
-                  {qIndex + 1}
-                  {isHint5 && (
-                    <span className="absolute -bottom-0.5 w-1.5 h-1.5 rounded-full bg-rose-500" />
-                  )}
-                  {!isHint5 && isAnswered && !isCurrent && hasDiscursiveValida && (
-                    <span className={`absolute -bottom-0.5 w-1.5 h-1.5 rounded-full ${dotColorClass}`} />
-                  )}
-                  {!isHint5 && isAnswered && !isCurrent && !discursiveEval && (
-                    <span className="absolute -bottom-0.5 w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                  )}
-                  {isBookmarked && (
-                    <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-[var(--marker-blue)] dark:bg-[var(--marker-amber)] ring-2 ring-[var(--bg-card)]" />
-                  )}
-                </button>
-              );
-            })}
-
-            </div>
-
-            {/* Botão para avançar 20 questões */}
-            <button
-              onClick={() => setCurrentIndex(windowStart + windowSize)}
-              disabled={windowStart + windowSize >= effectiveTotal}
-              className={`h-7 sm:h-8 px-2 sm:px-2.5 flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] text-xs font-semibold tabular-nums text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] transition-colors shrink-0 ${
-                windowStart + windowSize >= effectiveTotal ? "opacity-40 cursor-not-allowed" : ""
-              }`}
-              title="Próximas 20 questões"
-            >
-              <span>+20</span>
-              <ArrowRight className="w-3 h-3" />
-            </button>
-          </div>
-
-          {/* Jump input com divisor vertical */}
-          <div className="flex items-center justify-end gap-2 xl:border-l border-[var(--border-subtle)] xl:pl-3">
-            <label className="text-xs font-medium text-[var(--ink-muted)] whitespace-nowrap" htmlFor="jump-input">
-              Ir para:
-            </label>
-            <input
-              id="jump-input"
-              type="number"
-              min={1}
-              max={effectiveTotal}
-              placeholder="Nº"
-              value={jumpValue}
-              onChange={(e) => setJumpValue(e.target.value)}
-              onBlur={() => {
-                if (jumpValue.trim() !== "") handleJumpToQuestion();
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") handleJumpToQuestion();
-              }}
-              className="w-12 sm:w-14 h-7 sm:h-8 px-1.5 py-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-board)] text-xs font-mono tabular-nums font-semibold text-center focus:outline-none focus:border-[var(--marker-blue)] dark:focus:border-[var(--marker-amber)] text-[var(--ink-primary)]"
-            />
-            <button
-              type="button"
-              onClick={() => handleJumpToQuestion()}
-              className="h-7 sm:h-8 px-2.5 sm:px-3 rounded-lg text-xs font-semibold lemmas-gold-cta transition-colors flex items-center justify-center"
-            >
-              Ir
-            </button>
-          </div>
-        </div>
-        </div>
-      </div>
-
-      {/* CARD DO ENUNCIADO */}
-      <div className="relative z-10 rounded-xl bg-[var(--bg-card)] p-6 md:p-8 border border-[var(--border-subtle)] space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-[var(--border-subtle)]">
-          <div className="flex flex-wrap items-center gap-2">
-            {/* BREADCRUMB EDITORIAL */}
-            <div className="text-xs font-semibold text-[var(--ink-muted)] flex items-center gap-1.5 mr-1">
-              <span>Matemática</span>
-              <span className="opacity-40">›</span>
-              <span>{currentQ?.materia}</span>
-              {currentQ?.topico && (
-                <>
-                  <span className="opacity-40">›</span>
-                  <span className="text-[var(--ink-secondary)]">{currentQ?.topico}</span>
-                </>
-              )}
-            </div>
-
-            {/* BADGES METADADOS UNIFICADOS (QUADRO DE GIZ / BRANCO) */}
-            {currentQ?.banca && (
-              <span className="lemma-badge font-semibold text-[var(--ink-primary)] dark:text-[var(--marker-amber)] tabular-nums">
-                {currentQ.banca} {currentQ.ano ? `· ${currentQ.ano}` : ""}
-              </span>
-            )}
-            {currentQ?.categoria_banca && (
-              <span className="lemma-badge text-[var(--ink-secondary)]">
-                {currentQ.categoria_banca}
-              </span>
-            )}
-            {renderDificuldadeBadge(currentQ?.dificuldade)}
-            {currentQ?.tipo && (
-              <span className="lemma-badge">
-                {currentQ.tipo === "discursiva" ? "Discursiva" : "Múltipla Escolha"}
-              </span>
-            )}
-            {(currentQ?.lema_codigo || currentQ?.lema_id) && (
-              <LemaBadge lemaCodigo={currentQ?.lema_codigo} lemaId={currentQ?.lema_id} />
-            )}
-          </div>
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <span className="font-mono text-[11px] tabular-nums text-[var(--ink-muted)] mr-1">
-              #{currentQ?.id}
-            </span>
-            {!isSimuladoAtivo && currentQ && (
-              <QuestionDiscussion
-                key={`q-disc-${currentQ.id}`}
-                questionId={currentQ.id}
-                variant="header"
-                showEdgeTab={!modoFocoAtivo}
-              />
-            )}
-            <button
-              type="button"
-              onClick={() => setShowReportModal(true)}
-              className="flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-lg border border-[var(--border-subtle)] text-[var(--ink-muted)] hover:text-[var(--marker-blue)] dark:hover:text-[var(--marker-amber)] hover:bg-[var(--marker-blue-dim)] dark:hover:bg-[var(--marker-amber-dim)] hover:border-[var(--marker-blue-border)] dark:hover:border-[var(--marker-amber-border)] transition-colors"
-              title="Reportar inconsistência (digitação, LaTeX, imagem ou gabarito)"
-            >
-              <Flag className="w-3.5 h-3.5" />
-              <span>Reportar</span>
-            </button>
-            <button
-              onClick={() => toggleBookmark(currentIndex)}
-              className={`flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-lg border transition-colors ${
-                bookmarks.has(currentIndex)
-                  ? "bg-[var(--marker-blue-dim)] border-[var(--marker-blue-border)] text-[var(--marker-blue)] dark:bg-[var(--marker-amber-dim)] dark:border-[var(--marker-amber-border)] dark:text-[var(--marker-amber)]"
-                  : "border-[var(--border-subtle)] text-[var(--ink-muted)] hover:border-[var(--marker-blue-border)] dark:hover:border-[var(--marker-amber-border)]"
-              }`}
-              title={bookmarks.has(currentIndex) ? "Remover dos marcados" : "Marcar questão para revisar depois"}
-            >
-              <Bookmark className="w-3.5 h-3.5" />
-              <span>{bookmarks.has(currentIndex) ? "Marcada" : "Marcar"}</span>
-            </button>
-          </div>
-        </div>
-
-        <div className="font-serif-math text-[16px] md:text-[17px] font-normal text-[var(--ink-primary)] leading-relaxed whitespace-pre-line overflow-x-auto">
-          <MathText text={corpo} />
-        </div>
-
-        {/* FIGURA / GRÁFICO DA QUESTÃO SE HOUVER (OCULTA SE AS ALTERNATIVAS JÁ FOREM AS IMAGENS OU SE JÁ ESTIVER NO CORPO) */}
-        {currentQ?.figura_path && !corpo.includes("![") && !hasImageAlternatives(alternativas) && (
-          <div className="my-4 flex flex-col items-center justify-center p-3 rounded-xl bg-[var(--bg-board)] border border-[var(--border-subtle)]">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={resolveFigureUrl(currentQ.figura_path)}
-              alt={`Figura da Questão ${currentQ.id}`}
-              className="question-diagram-invertible max-h-96 max-w-full rounded-lg object-contain bg-[var(--bg-card)] p-2 border border-[var(--border-subtle)]"
-              loading="lazy"
-              onError={(e) => {
-                const target = e.currentTarget;
-                if (!target.dataset.fallback) {
-                  target.dataset.fallback = "1";
-                  target.src = getFallbackFigureUrl(currentQ.figura_path);
-                }
-              }}
-            />
-            <span className="text-[11px] text-[var(--ink-muted)] mt-2 font-mono">
-              Figura de referência da questão
-            </span>
-          </div>
-        )}
-
-        {/* BANCADA DE RESOLUÇÃO INTEGRADA (PARA QUESTÕES DISCURSIVAS) */}
-        {isDiscursiva && renderBancadaResolucao()}
-
-        {discursiveEval?.ocr_review_required && (
-          <OcrReview key={`${currentQ.id}:${discursiveEval.transcricao_latex}`} transcription={discursiveEval.transcricao_latex || ""} pending={loadingDiscursive} onConfirm={confirmarLeituraOcr} />
-        )}
-
-        {/* FEEDBACK ESTRUTURADO DA AVALIAÇÃO DISCURSIVA (MATHAI ENGINE) */}
-        {isDiscursiva && discursiveEval && (
-          <div className="space-y-3 animate-fadeIn">
-            {/* CASO INCONCLUSIVO: PRECISA REVISÃO OU SERVIÇO INDISPONÍVEL */}
-            {discursiveEval.precisa_revisao_humana && (
-              <div className="p-4 rounded-xl border border-[var(--marker-blue-border)] bg-[var(--marker-blue-dim)] text-[var(--ink-primary)] text-xs space-y-2.5">
-                <div className="flex items-center gap-2 font-semibold text-sm text-[var(--marker-blue)]">
-                  <HelpCircle className="w-4 h-4 shrink-0" />
-                  <span>Avaliação Inconclusiva — Rascunho Preservado</span>
-                </div>
-                <div className="leading-relaxed font-sans text-xs whitespace-pre-line overflow-x-auto">
-                  <MathText text={discursiveEval.feedback_latex} />
-                </div>
-                <div className="pt-1 flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => ativarEIrParaBancada("texto")}
-                    className="px-3 py-1.5 rounded-lg lemmas-gold-cta font-bold text-xs flex items-center gap-1.5 shadow-xs cursor-pointer"
-                  >
-                    <RotateCcw className="w-3.5 h-3.5" />
-                    <span>Voltar à Bancada / Reenviar Avaliação</span>
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* CASO 1: REGRA DE OURO PARA sem_desenvolvimento */}
-            {!discursiveEval.precisa_revisao_humana && discursiveEval.veredito === "sem_desenvolvimento" && (
-              <div className="p-4 rounded-xl border border-amber-500/35 bg-amber-500/[0.08] text-amber-950 dark:text-amber-200 text-xs space-y-2.5">
-                <div className="flex items-center gap-2 font-semibold text-sm text-amber-800 dark:text-[#d9b452]">
-                  <AlertTriangle className="w-4 h-4 shrink-0" />
-                  <span>Demonstração de Raciocínio Obrigatória</span>
-                </div>
-                <p className="leading-relaxed font-sans text-xs">
-                  Você indicou o resultado final, mas em questões discursivas é obrigatório demonstrar o raciocínio (na Lousa, GeoGebra ou Foto/Dedução) para validar os pontos.
-                </p>
-                <div className="pt-1 flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => ativarEIrParaBancada("texto")}
-                    className="px-3 py-1.5 rounded-lg lemmas-gold-cta font-bold text-xs flex items-center gap-1.5 shadow-xs cursor-pointer"
-                  >
-                    <PenTool className="w-3.5 h-3.5" />
-                    <span>Voltar à Bancada e Apresentar Desenvolvimento</span>
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* CASO 2: APROVADO */}
-            {!discursiveEval.precisa_revisao_humana && discursiveEval.veredito === "aprovado" && (
-              <div className="p-5 rounded-xl border border-[var(--marker-green-border)] bg-[var(--marker-green-dim)] text-[var(--ink-primary)] text-xs space-y-3.5">
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--marker-green-border)]">
-                  <div className="flex items-center gap-2">
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-bold tracking-wider uppercase bg-emerald-600 text-white">
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      Demonstração Validada
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {discursiveEval.modelo && (
-                      <span className="text-[10px] px-2 py-0.5 rounded-md bg-[var(--bg-elevated)] text-[var(--ink-secondary)] border border-[var(--border-subtle)] font-mono">
-                        {discursiveEval.modelo}
-                      </span>
-                    )}
-                    {discursiveEval.confianca !== undefined && (
-                      <span className="text-[10px] font-semibold font-mono tabular-nums text-[var(--marker-green)]">
-                        Confiança: {typeof discursiveEval.confianca === "number" ? `${Math.round(discursiveEval.confianca * 100)}%` : discursiveEval.confianca}
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                <div className="leading-relaxed space-y-1">
-                  <strong className="text-[var(--marker-green)] block text-xs">Veredito da Banca:</strong>
-                  <div className="text-[var(--ink-secondary)] whitespace-pre-line overflow-x-auto">
-                    <MathText text={resumirVereditoAprovado(discursiveEval.feedback_latex, discursiveEval.etapas_corretas.length > 0)} />
-                  </div>
-                </div>
-
-                {discursiveEval.transcricao_latex && (
-                  <div className="p-2.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-1">
-                    <span className="font-bold text-[10px] text-[var(--marker-green)] uppercase tracking-wider block">Transcrição Matemática (OCR):</span>
-                    <div className="text-[var(--ink-primary)] overflow-x-auto">
-                      <MathText text={discursiveEval.transcricao_latex.replace(/^\\+\s*/gm, "")} />
-                    </div>
-                  </div>
-                )}
-
-                {discursiveEval.etapas_corretas.length > 0 && (
-                  <div className="space-y-1 pt-1.5 border-t border-[var(--marker-green-border)]">
-                    <strong className="text-[var(--marker-green)] block font-semibold text-[11px]">Passos Verificados:</strong>
-                    <ul className="list-disc list-inside space-y-1 text-[var(--ink-secondary)] text-[11px]">
-                      {discursiveEval.etapas_corretas.map((etapa, idx) => (
-                        <li key={idx}><MathText text={etapa} /></li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* CASO 3: PARCIAL */}
-            {!discursiveEval.precisa_revisao_humana && discursiveEval.veredito === "parcial" && (
-              <div className="p-5 rounded-xl border border-[var(--marker-amber-border)] bg-[var(--marker-amber-dim)] text-[var(--ink-primary)] text-xs space-y-3.5">
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--marker-amber-border)]">
-                  <div className="flex items-center gap-2">
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-bold tracking-wider uppercase bg-amber-600 text-white">
-                      <AlertTriangle className="w-3.5 h-3.5" />
-                      Validação Parcial
-                    </span>
-                  </div>
-                  {discursiveEval.modelo && (
-                    <span className="text-[10px] px-2 py-0.5 rounded-md bg-[var(--bg-elevated)] text-[var(--ink-secondary)] border border-[var(--border-subtle)] font-mono">
-                      {discursiveEval.modelo}
-                    </span>
-                  )}
-                </div>
-
-                <div className="leading-relaxed space-y-1">
-                  <strong className="text-[var(--marker-amber)] block text-xs">Parecer da Banca:</strong>
-                  <div className="text-[var(--ink-secondary)] whitespace-pre-line overflow-x-auto">
-                    <MathText text={discursiveEval.feedback_latex} />
-                  </div>
-                </div>
-
-                {discursiveEval.etapas_corretas.length > 0 && (
-                  <div className="space-y-1 pt-1.5 border-t border-[var(--marker-amber-border)]">
-                    <strong className="text-[var(--marker-green)] block font-semibold text-[11px]">Etapas Corretas Demonstradas:</strong>
-                    <ul className="list-disc list-inside space-y-1 text-[var(--ink-secondary)] text-[11px]">
-                      {discursiveEval.etapas_corretas.map((etapa, idx) => (
-                        <li key={idx}><MathText text={etapa} /></li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-
-                {discursiveEval.erros_identificados.length > 0 && (
-                  <div className="space-y-1 pt-1.5 border-t border-[var(--marker-amber-border)]">
-                    <strong className="text-[var(--marker-amber)] block font-semibold text-[11px]">Pontos de Atenção / Ajustes Necessários:</strong>
-                    <ul className="list-disc list-inside space-y-1 text-[var(--ink-secondary)] text-[11px]">
-                      {discursiveEval.erros_identificados.map((erro, idx) => (
-                        <li key={idx}><MathText text={erro} /></li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* CASO 4: INCORRETO */}
-            {!discursiveEval.precisa_revisao_humana && discursiveEval.veredito === "incorreto" && (
-              hint5Used[currentIndex] ? (
-                <div className="p-3.5 rounded-xl border border-[var(--marker-red-border)] bg-[var(--marker-red-dim)] text-[var(--marker-red)] text-xs flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-2">
-                    <XCircle className="w-4 h-4 shrink-0 text-[var(--marker-red)]" />
-                    <span className="font-semibold">
-                      Questão encerrada por consulta à Resolução Completa (Nível 5)
-                    </span>
-                  </div>
-                  <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-rose-600 text-white shrink-0 font-mono tabular-nums">
-                    Nota 0 · Repetição Diária (SM-2)
-                  </span>
-                </div>
-              ) : (
-                <div className="p-5 rounded-xl border border-[var(--marker-red-border)] bg-[var(--marker-red-dim)] text-[var(--ink-primary)] text-xs space-y-3.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--marker-red-border)]">
-                    <div className="flex items-center gap-2">
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-bold tracking-wider uppercase bg-rose-600 text-white">
-                        <XCircle className="w-3.5 h-3.5" />
-                        Demonstração Não Validada
-                      </span>
-                    </div>
-                    {discursiveEval.modelo && (
-                      <span className="text-[10px] px-2 py-0.5 rounded-md bg-[var(--bg-elevated)] text-[var(--ink-secondary)] border border-[var(--border-subtle)] font-mono">
-                        {discursiveEval.modelo}
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="leading-relaxed space-y-1">
-                    <strong className="text-[var(--marker-red)] block text-xs">Parecer da Banca:</strong>
-                    <div className="text-[var(--ink-secondary)] whitespace-pre-line overflow-x-auto">
-                      <MathText text={discursiveEval.feedback_latex} />
-                    </div>
-                  </div>
-
-                  {discursiveEval.erros_identificados.length > 0 && (
-                    <div className="space-y-1 pt-1.5 border-t border-[var(--marker-red-border)]">
-                      <strong className="text-[var(--marker-red)] block font-semibold text-[11px]">Erros Identificados no Raciocínio:</strong>
-                      <ul className="list-disc list-inside space-y-1 text-[var(--ink-secondary)] text-[11px]">
-                        {discursiveEval.erros_identificados.map((erro, idx) => (
-                          <li key={idx}><MathText text={erro} /></li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                </div>
-              )
-            )}
-
-            {/* GABARITO DE REFERÊNCIA & CRONOGRAMA SM-2 (EXIBIDO 1X SÓ) */}
-            {((currentQ.gabarito && !isSpuriousGabarito(currentQ.gabarito, isDiscursiva) && !hint5Used[currentIndex]) || currentResult?.sm2) && (
-              <div className="p-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] space-y-2 text-xs">
-                {currentQ.gabarito && !isSpuriousGabarito(currentQ.gabarito, isDiscursiva) && !hint5Used[currentIndex] && (
-                  <div className="space-y-1">
-                    <span className="font-semibold text-[var(--ink-primary)] text-xs block">
-                      Gabarito / Resolução de Referência Oficial:
-                    </span>
-                    <div className="text-[var(--ink-secondary)] leading-relaxed text-xs p-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] overflow-x-auto">
-                      <MathText text={currentQ.gabarito} />
-                    </div>
-                  </div>
-                )}
-                {currentResult?.sm2 && (
-                  <div className="text-xs text-[var(--ink-secondary)] pt-1.5 border-t border-[var(--border-subtle)] font-mono tabular-nums">
-                    SM-2 Atualizado: Próxima revisão agendada para <strong>{currentResult.sm2.proxima_revisao_data}</strong> (Intervalo: {currentResult.sm2.intervalo_dias} dia{currentResult.sm2.intervalo_dias > 1 ? "s" : ""}, EF: {currentResult.sm2.fator_facilidade}).
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* LEMA / PRÓXIMO PASSO EM BOX SEPARADO */}
-            {discursiveEval.dica_proximo_passo && !hint5Used[currentIndex] && (
-              <div className="p-4 rounded-xl border border-[var(--marker-blue-border)] dark:border-[var(--marker-amber-border)] bg-[var(--marker-blue-dim)] dark:bg-[var(--marker-amber-dim)] space-y-1.5 text-xs">
-                <span className="font-bold text-[var(--marker-blue)] dark:text-[var(--marker-amber)] uppercase tracking-wider text-[10px] flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5" />
-                  Lema / Próximo Passo:
-                </span>
-                <div className="text-[var(--ink-secondary)] leading-relaxed text-xs overflow-x-auto">
-                  <MathText text={discursiveEval.dica_proximo_passo} />
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* CAMADA 1: DADO OBSERVADO — RESPOSTA DO ESTUDANTE */}
-        {currentQ && answers[currentQ.id] && (isSimuladoAtivo || !currentResult) && (
-          <div className="p-3.5 rounded-xl bg-[var(--marker-blue-dim)] border border-[var(--marker-blue-border)] dark:bg-[var(--marker-amber-dim)] dark:border-[var(--marker-amber-border)] flex flex-wrap items-center justify-between gap-2 animate-fadeIn">
-            <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-bold tracking-wider uppercase bg-[var(--marker-blue)] dark:bg-[var(--marker-amber)] text-white dark:text-[#101316]">
-                <Eye className="w-3.5 h-3.5" />
-                [DADO OBSERVADO]
-              </span>
-              <span className="text-xs font-medium text-[var(--ink-primary)]">
-                Alternativa Assinalada: <strong className="font-mono text-[var(--marker-blue)] dark:text-[var(--marker-amber)] font-bold">({answers[currentQ.id]})</strong>
-              </span>
-            </div>
-            {isSimuladoAtivo && (
-              <span className="text-[11px] text-[var(--marker-blue)] dark:text-[var(--marker-amber)] font-medium">
-                Gabarito oficial oculto até a entrega do simulado
-              </span>
-            )}
-          </div>
-        )}
-
-        {/* AVISO DE AUTENTICAÇÃO PARA RESPONDER */}
-        {!isAuthenticated && !userLoading && (
-          <div className="p-3.5 rounded-xl border border-[var(--marker-blue-border)] bg-[var(--marker-blue-dim)] dark:border-[var(--marker-amber-border)] dark:bg-[var(--marker-amber-dim)] text-[var(--ink-primary)] text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <Lock className="w-4 h-4 text-[var(--marker-blue)] dark:text-[var(--marker-amber)] shrink-0" />
-              <span>
-                <strong>Logar para responder:</strong> Crie sua conta ou faça login para assinalar alternativas e calibrar suas revisões SM-2 no LEMMAS.
-              </span>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <Link
-                href={`/login?redirectTo=${encodeURIComponent(typeof window !== "undefined" ? window.location.pathname + window.location.search : "/resolver")}`}
-                className="px-3.5 py-1.5 rounded-lg bg-[var(--marker-blue)] dark:bg-[var(--marker-amber)] text-white dark:text-[#101316] hover:opacity-90 font-bold text-xs transition-colors"
-              >
-                Entrar
-              </Link>
-              <Link
-                href={`/login?tab=signup&redirectTo=${encodeURIComponent(typeof window !== "undefined" ? window.location.pathname + window.location.search : "/resolver")}`}
-                className="px-3.5 py-1.5 rounded-lg border border-[var(--marker-blue-border)] hover:bg-[var(--marker-blue-dim)] text-[var(--ink-primary)] dark:border-[var(--marker-amber-border)] dark:hover:bg-[var(--marker-amber-dim)] font-semibold text-xs transition-colors"
-              >
-                Criar Conta
-              </Link>
-            </div>
-          </div>
-        )}
-
-        {/* ALTERNATIVAS (A-E) */}
-        {Object.keys(alternativas).length > 0 && (
-          hasImageAlternatives(alternativas) ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 pt-2">
-              {Object.entries(alternativas).map(([key, val]) => {
-                const isSelected = currentQ && answers[currentQ.id] === key;
-
-                return (
-                  <button
-                    key={key}
-                    disabled={(!isSimuladoAtivo && currentResult !== undefined) || !!hint5Used[currentIndex]}
-                    onClick={() => handleSelectOption(key)}
-                    className={`w-full text-left p-4 rounded-xl border flex flex-col gap-3 transition-colors ${
-                      isSelected
-                        ? "bg-[var(--marker-blue-dim)] border-[var(--marker-blue)] text-[var(--ink-primary)] dark:bg-[var(--marker-amber-dim)] dark:border-[var(--marker-amber)]"
-                        : "bg-[var(--bg-board)] border-[var(--border-subtle)] text-[var(--ink-secondary)] hover:border-[var(--border-default)]"
-                    } ${hint5Used[currentIndex] ? "opacity-60 cursor-not-allowed" : ""}`}
-                  >
-                    <div className="flex items-center justify-between w-full">
-                      <div
-                        className={`w-7 h-7 rounded-md flex items-center justify-center font-mono font-bold text-xs shrink-0 ${
-                          isSelected
-                            ? "lemmas-gold-cta font-bold"
-                            : "bg-[var(--bg-subtle)] text-[var(--ink-muted)]"
-                        }`}
-                      >
-                        {key}
-                      </div>
-                      <span className="text-xs font-semibold text-[var(--ink-muted)]">
-                        {hint5Used[currentIndex] ? "Bloqueada (Rendição Nível 5)" : isSelected ? "Selecionada" : "Clique para assinalar"}
-                      </span>
-                    </div>
-                    <div className="w-full flex items-center justify-center p-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] overflow-x-auto">
-                      <MathText text={val} />
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="space-y-2.5 pt-2">
-              {Object.entries(alternativas).map(([key, val]) => {
-                const isSelected = currentQ && answers[currentQ.id] === key;
-
-                return (
-                  <button
-                    key={key}
-                    disabled={(!isSimuladoAtivo && currentResult !== undefined) || !!hint5Used[currentIndex]}
-                    onClick={() => handleSelectOption(key)}
-                    className={`w-full text-left p-3.5 rounded-lg border flex items-center gap-3.5 transition-colors ${
-                      isSelected
-                        ? "bg-[var(--marker-blue-dim)] border-[var(--marker-blue)] text-[var(--ink-primary)] dark:bg-[var(--marker-amber-dim)] dark:border-[var(--marker-amber)]"
-                        : "bg-[var(--bg-board)] border-[var(--border-subtle)] text-[var(--ink-secondary)] hover:border-[var(--border-default)]"
-                    } ${hint5Used[currentIndex] ? "opacity-60 cursor-not-allowed" : ""}`}
-                  >
-                    <div
-                      className={`w-7 h-7 rounded-md flex items-center justify-center font-mono font-bold text-xs shrink-0 ${
-                        isSelected
-                          ? "lemmas-gold-cta font-bold"
-                          : "bg-[var(--bg-subtle)] text-[var(--ink-muted)]"
-                      }`}
-                    >
-                      {key}
-                    </div>
-                    <div className="text-sm font-normal overflow-x-auto w-full">
-                      <MathText text={val} />
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          )
-        )}
-
-        {/* MODO TREINO: FEEDBACK IMEDIATO DE SUBMISSÃO E GABARITO OFICIAL (APENAS OBJETIVAS) */}
-        {!isSimuladoAtivo && currentResult && !isDiscursiva && (
-          <div className="space-y-3">
-            {!isDiscursiva && (
-              <div className={`p-4 rounded-xl border space-y-2 ${
-                currentResult.acertou 
-                  ? "bg-emerald-500/[0.06] border-emerald-500/25 text-emerald-800 dark:text-emerald-300"
-                  : "bg-rose-500/[0.06] border-rose-500/25 text-rose-800 dark:text-rose-300"
-              }`}>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-bold tracking-wider uppercase bg-emerald-600 text-white">
-                      <Eye className="w-3 h-3" />
-                      [DADO OBSERVADO]
-                    </span>
-                    <span className="font-semibold text-xs">
-                      Sua resposta: ({currentResult.resposta_enviada})
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1.5 font-semibold text-xs">
-                    {currentResult.acertou ? (
-                      <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
-                        <CheckCircle2 className="w-4 h-4" /> Dedução Correta!
-                      </span>
-                    ) : (
-                      <span className="flex items-center gap-1 text-rose-600 dark:text-rose-400">
-                        <XCircle className="w-4 h-4" /> Divergência: Gabarito Oficial é <span className="font-bold ml-1"><MathText text={currentResult.gabarito} /></span>
-                      </span>
-                    )}
-                  </div>
-                </div>
-                <div className="text-xs text-slate-600 dark:text-zinc-300 pt-1.5 border-t border-zinc-200/80 dark:border-zinc-800/80 tabular-nums">
-                  SM-2 Atualizado: Próxima revisão agendada para <strong>{currentResult.sm2.proxima_revisao_data}</strong> (Intervalo: {currentResult.sm2.intervalo_dias} dia{currentResult.sm2.intervalo_dias > 1 ? "s" : ""}, EF: {currentResult.sm2.fator_facilidade}).
-                </div>
-              </div>
-            )}
-
-            {/* BOTÃO E PAINEL DE EXPLICAÇÃO DA MATHAI ENGINE (IMEDIATO PÓS-SUBMISSÃO) */}
-            {!resolucoesIa[currentQ.id] ? (
-              <div className="flex flex-wrap items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => pedirExplicacaoTreino(currentQ, currentResult.resposta_enviada)}
-                  disabled={loadingResolucaoIa[currentQ.id]}
-                  className="lemmas-gold-cta px-4 py-2 rounded-lg text-xs font-bold shadow-xs flex items-center gap-2 transition-colors disabled:opacity-50"
-                >
-                  {loadingResolucaoIa[currentQ.id] ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>MathAI Engine Analisando Dedução...</span>
-                    </>
-                  ) : (
-                    <>
-                      <BrainCircuit className="w-4 h-4" />
-                      <span>Explicar Questão com MathAI Engine</span>
-                    </>
-                  )}
-                </button>
-                <span className="text-[11px] text-slate-500 dark:text-zinc-400">
-                  Resolução axiomática passo a passo, lemas aplicados e análise do distrator.
-                </span>
-
-                {loadingResolucaoIa[currentQ.id] && (
-                  <div className="w-full p-4 rounded-xl bg-[var(--marker-blue-dim)] border border-[var(--marker-blue-border)] text-xs animate-fadeIn">
-                    <ThoughtLine
-                      working={true}
-                      label="MathAI Engine estruturando demonstração…"
-                      steps={[
-                        "Recuperando teoremas e lemas fundamentais da questão",
-                        "Construindo encadeamento dedutivo passo a passo",
-                        "Formatando fórmulas matemáticas e equações em KaTeX",
-                      ]}
-                      color="var(--marker-blue)"
-                      glyphColor="var(--marker-blue)"
-                      fontSize={12}
-                    />
-                  </div>
-                )}
-              </div>
-            ) : (
-              <div className="p-5 rounded-xl bg-[var(--marker-blue-dim)] border border-[var(--marker-blue-border)] space-y-4 text-xs leading-relaxed animate-fadeIn">
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--marker-blue-border)]">
-                  <div className="flex items-center gap-2">
-                    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-bold tracking-wider uppercase bg-[var(--marker-blue)] text-white dark:text-[#101316]">
-                      <Sparkles className="w-3 h-3" />
-                      [MATHAI ENGINE]
-                    </span>
-                    <span className="font-semibold text-xs text-[var(--marker-blue)]">
-                      Resolução Axiomática & Diagnóstico
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {resolucoesIa[currentQ.id].modelo && (
-                      <span className="text-[10px] px-2 py-0.5 rounded-md bg-[var(--bg-board)] text-[var(--ink-secondary)] border border-[var(--marker-blue-border)] font-mono">
-                        {resolucoesIa[currentQ.id].modelo}
-                      </span>
-                    )}
-                    <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-500/10 border border-emerald-500/25 text-emerald-600 dark:text-emerald-400">
-                      Confiança Alta
-                    </span>
-                  </div>
-                </div>
-
-                {/* DIAGNÓSTICO / PASSO A PASSO COM KATEX */}
-                <div className="text-[var(--ink-primary)] leading-relaxed space-y-2">
-                  <strong className="text-[var(--marker-blue)] block text-xs">
-                    Demonstração Passo a Passo:
-                  </strong>
-                  <div className="text-[13px] md:text-sm leading-relaxed whitespace-pre-line overflow-x-auto">
-                    <MathText text={resolucoesIa[currentQ.id].diagnostico || ""} />
-                  </div>
-                </div>
-
-                {/* LEMA FUNDAMENTAL OU CONCEITO-CHAVE */}
-                {resolucoesIa[currentQ.id].dica_proximo_passo && (
-                  <div className="p-3.5 rounded-xl bg-[var(--bg-board)] border border-[var(--marker-blue-border)] dark:border-[var(--marker-amber-border)] space-y-1">
-                    <strong className="text-[var(--marker-blue)] dark:text-[var(--marker-amber)] flex items-center gap-1.5 text-xs">
-                      <Zap className="w-3.5 h-3.5" />
-                      Lema Fundamental & Princípio Determinante:
-                    </strong>
-                    <div className="text-[var(--ink-secondary)] leading-relaxed text-xs overflow-x-auto">
-                      <MathText text={resolucoesIa[currentQ.id].dica_proximo_passo || ""} />
-                    </div>
-                  </div>
-                )}
-
-                {/* SÍNTESE DO APRENDIZADO (FIXAÇÃO NO SM-2 / ACTIVE RECALL) */}
-                <div className="pt-2 border-t border-[var(--marker-blue-border)] space-y-1.5">
-                  <label className="text-[11px] font-semibold text-[var(--ink-secondary)] flex items-center gap-1.5">
-                    <PenTool className="w-3.5 h-3.5 text-[var(--ink-muted)]" />
-                    <span>Síntese do Aprendizado (Opcional - anote a lição aprendida para fixação na memória):</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={justificativas[currentIndex] || ""}
-                    onChange={(e) => setJustificativas((prev) => ({ ...prev, [currentIndex]: e.target.value }))}
-                    placeholder="Ex: Pegadinha na restrição do denominador; aplicar lema da média harmônica..."
-                    className="w-full px-3 py-2 text-xs rounded-lg bg-[var(--bg-board)] border border-[var(--border-subtle)] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-hidden focus:border-[var(--marker-blue)] dark:focus:border-[var(--marker-amber)] transition-colors"
-                  />
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* MODO TREINO: BOTÃO DE CONFIRMAR RESPOSTA */}
-        {!isSimuladoAtivo && !currentResult && currentQ && answers[currentQ.id] && !hint5Used[currentIndex] && (
-          <div className="pt-2">
-            <button
-              onClick={() => handleSubmitCurrent()}
-              disabled={submitting}
-              className="lemmas-gold-cta px-5 py-2.5 rounded-lg font-bold text-xs shadow-xs flex items-center gap-2 cursor-pointer"
-            >
-              {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
-              <span>Confirmar Dedução & Atualizar SM-2</span>
-            </button>
-          </div>
-        )}
-      </div>
-
-      {!modoFocoAtivo && renderSocraticTutor()}
-
-      {/* BANCADA DE RASCUNHO PARA QUESTÕES OBJETIVAS (QUESTÕES DISCURSIVAS RESOLVEM NA BANCADA INTEGRADA AO CARD) */}
-      {!isDiscursiva && renderBancadaResolucao()}
-
-      {/* NAVEGAÇÃO INFERIOR */}
-      <div className="flex items-center justify-between pt-2">
-        <button
-          onClick={() => setCurrentIndex((prev) => Math.max(0, prev - 1))}
-          disabled={currentIndex === 0}
-          className="px-4 py-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--ink-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--ink-primary)] disabled:opacity-40 text-xs font-semibold flex items-center gap-2 transition-colors"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          <span>Anterior</span>
-        </button>
-
-        {currentIndex < effectiveTotal - 1 ? (
-          <button
-            onClick={() => setCurrentIndex((prev) => Math.min(effectiveTotal - 1, prev + 1))}
-            className="lemmas-gold-cta px-5 py-2 rounded-lg font-bold text-xs flex items-center gap-2 transition-colors shadow-xs"
-          >
-            <span>Próxima Questão</span>
-            <ArrowRight className="w-3.5 h-3.5" />
+    <div className={s.sessao}>
+      <div className={s.topo}>
+        <span className={s.relogio} role="timer" aria-label={isSimuladoAtivo ? "Tempo que falta" : "Tempo de treino"} data-fim={(isSimuladoAtivo && timeLeft < 300) || undefined}>
+          {relogio}
+        </span>
+        <p>
+          {sessionBannerText}, {respondidasCount} de {effectiveTotal.toLocaleString("pt-BR")} {effectiveTotal === 1 ? "respondida" : "respondidas"}
+          {isSimuladoAtivo && ". Dicas e gabarito só depois de entregar."}
+        </p>
+        {isSimuladoAtivo ? (
+          <button type="button" onClick={() => setShowConfirmModal(true)} className="at-botao at-curto">
+            Entregar
           </button>
         ) : (
+          <button type="button" onClick={() => setSessionMode("result")} className="at-contorno at-curto">
+            Concluir treino
+          </button>
+        )}
+      </div>
+
+      {!isSimuladoAtivo && effectiveTotal > 1 && (
+        <Numeros
+          indices={visibleQuestionIndices}
+          atual={currentIndex}
+          total={effectiveTotal}
+          estado={estadoDoNumero}
+          marcada={(i) => bookmarks.has(i)}
+          bloco={windowSize}
+          ir={setCurrentIndex}
+          valor={jumpValue}
+          aoDigitar={setJumpValue}
+          aoIr={() => handleJumpToQuestion()}
+        />
+      )}
+
+      <div className={s.mesa} data-prova={isSimuladoAtivo || undefined}>
+        {isSimuladoAtivo && <div className={s.lateral}>{cartao}</div>}
+
+        <section className={s.questao}>
+          <h1 className="text-2xl">{effectiveTotal > 1 ? `Questão ${currentIndex + 1} de ${effectiveTotal.toLocaleString("pt-BR")}` : nomeDaProva(currentQ)}</h1>
+          <div className={s.fonte}>
+            <span>
+              {effectiveTotal > 1 && `${nomeDaProva(currentQ)}. `}
+              {[currentQ.materia, currentQ.topico].filter((x, i, l) => x && l.indexOf(x) === i).join(", ")}
+              {isDiscursiva && ", discursiva"}.
+            </span>
+            <Dificuldade nivel={currentQ.dificuldade} />
+            {!isSimuladoAtivo && (currentQ.lema_codigo || currentQ.lema_id) && <LemaBadge lemaCodigo={currentQ.lema_codigo} lemaId={currentQ.lema_id} />}
+          </div>
+
+          <div className={s.enunciado}>
+            <MathText text={corpo} />
+          </div>
+          {currentQ.figura_path && !corpo.includes("![") && !comImagens && <Figura key={currentQ.id} caminho={currentQ.figura_path} className={s.figura} />}
+
+          {Object.keys(alternativas).length > 0 && (
+            <div className={s.alternativas} data-imagens={comImagens || undefined} role="group" aria-label="Alternativas">
+              {Object.entries(alternativas).map(([letra, texto]) => {
+                const escolhida = resposta === letra;
+                const certa = letraCerta === letra;
+                return (
+                  <button
+                    key={letra}
+                    type="button"
+                    aria-pressed={escolhida}
+                    data-escolhida={(escolhida && !corrigida) || undefined}
+                    data-errada={(escolhida && corrigida && !certa) || undefined}
+                    data-certa={certa || undefined}
+                    disabled={(!isSimuladoAtivo && currentResult !== undefined) || travada}
+                    onClick={() => handleSelectOption(letra)}
+                  >
+                    <i>{letra}</i>
+                    <MathText text={texto} />
+                    {letraCerta && (certa || escolhida) && <em>{certa ? (escolhida ? "você acertou" : "gabarito") : "sua resposta"}</em>}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {!isAuthenticated && !userLoading && (
+            <p className="at-aviso mt-5">
+              Para responder,{" "}
+              <button type="button" className="underline underline-offset-4" onClick={abrirLogin}>
+                entre ou crie a sua conta
+              </button>
+              . É grátis.
+            </p>
+          )}
+
+          {!isSimuladoAtivo && !isDiscursiva && !currentResult && !travada && (
+            <div className={s.responder}>
+              <button type="button" className="at-botao" onClick={() => handleSubmitCurrent()} disabled={submitting || !resposta}>
+                {submitting ? "Conferindo…" : "Conferir"}
+              </button>
+              {!resposta && <span className="at-apoio">Escolha uma alternativa.</span>}
+            </div>
+          )}
+
+          {travada && <p className="at-aviso mt-5">Você abriu a resolução completa. A questão contou como errada e volta para revisão amanhã.</p>}
+
+          {corrigida && (
+            <div className={s.resultado}>
+              <h3 role="status">
+                <i className={s.ponto} data-ponto={corrigida.acertou ? "cheio" : "vazado"} />
+                {corrigida.acertou ? "Certa." : "Ainda não."}
+              </h3>
+              <p className="mt-2">
+                {/^[A-E]$/i.test(corrigida.resposta_enviada) && `Você marcou ${corrigida.resposta_enviada}. `}
+                {!corrigida.acertou && (
+                  <>
+                    O gabarito é <MathText text={corrigida.gabarito} />.{" "}
+                  </>
+                )}
+                Esta questão volta para revisão {quandoRevisar(corrigida.sm2)}.
+              </p>
+              {explicacao ? (
+                <Leitura titulo="Explicação" modelo={explicacao.modelo} confianca={explicacao.confianca}>
+                  <Trecho titulo="Passo a passo" texto={explicacao.diagnostico || ""} />
+                  <Trecho titulo="Lema que decide" texto={explicacao.dica_proximo_passo} />
+                  <label className="at-campo">
+                    O que você leva desta questão (opcional)
+                    <input
+                      type="text"
+                      className="at-entrada"
+                      value={justificativas[currentIndex] || ""}
+                      onChange={(e) => setJustificativas((prev) => ({ ...prev, [currentIndex]: e.target.value }))}
+                      placeholder="Ex.: conferir se o denominador pode zerar"
+                    />
+                  </label>
+                </Leitura>
+              ) : (
+                <div className={s.responder}>
+                  <button type="button" className="at-contorno" onClick={() => pedirExplicacaoTreino(currentQ, corrigida.resposta_enviada)} disabled={loadingResolucaoIa[currentQ.id]}>
+                    Pedir a explicação
+                  </button>
+                  {!ultima && (
+                    <button type="button" className="at-texto" onClick={() => setCurrentIndex((prev) => Math.min(effectiveTotal - 1, prev + 1))}>
+                      Próxima questão
+                    </button>
+                  )}
+                </div>
+              )}
+              {loadingResolucaoIa[currentQ.id] && <EscrevendoExplicacao />}
+            </div>
+          )}
+
+          <div className={s.miudos}>
+            {!isSimuladoAtivo && <QuestionDiscussion key={`q-disc-${currentQ.id}`} questionId={currentQ.id} />}
+            <button type="button" className="at-texto" onClick={() => setShowReportModal(true)}>
+              Avisar de um erro
+            </button>
+            <span className="at-apoio">#{currentQ.id}</span>
+          </div>
+        </section>
+
+        {folhaDaConta}
+
+        {!isSimuladoAtivo && (
+          <aside className={s.direcao} id="direcao" aria-label="Direção">
+            <div>
+              <h2 className="flex items-center gap-3 [&_svg]:w-7">
+                <Agulha nivel={travada ? 7.5 : currentHintLevel - 1} />
+                Direção
+              </h2>
+              {!modoFocoAtivo && direcao}
+            </div>
+          </aside>
+        )}
+      </div>
+
+      <div className={s.passos} data-barra>
+        {effectiveTotal > 1 && (
+          <button type="button" className="at-texto" onClick={() => setCurrentIndex((prev) => Math.max(0, prev - 1))} disabled={currentIndex === 0}>
+            Anterior
+          </button>
+        )}
+        {effectiveTotal > 1 && (
+          <button type="button" className="at-texto" aria-pressed={bookmarks.has(currentIndex)} onClick={() => toggleBookmark(currentIndex)}>
+            <span className={s.soMesa}>{bookmarks.has(currentIndex) ? "Marcada para voltar" : "Voltar nesta depois"}</span>
+            <span className={s.soCelular}>{bookmarks.has(currentIndex) ? "Marcada" : "Marcar"}</span>
+          </button>
+        )}
+        {isSimuladoAtivo ? (
+          <button type="button" className={`at-texto ${s.soCelular}`} onClick={() => setMostrarCartao(true)}>
+            Cartão
+          </button>
+        ) : (
+          <a className={`at-texto ${s.soCelular}`} href="#direcao">
+            Direção
+          </a>
+        )}
+        {ultima ? (
           <button
+            type="button"
+            className="at-texto"
             onClick={() => {
               if (isSimuladoAtivo) setShowConfirmModal(true);
               else setSessionMode("result");
             }}
-            className="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-2 transition-colors"
           >
-            <CheckCircle2 className="w-4 h-4" />
-            <span>{isSimuladoAtivo ? "Entregar Simulado" : "Finalizar Treino"}</span>
+            {isSimuladoAtivo ? "Entregar" : "Concluir"}
+          </button>
+        ) : (
+          <button type="button" className="at-texto" onClick={() => setCurrentIndex((prev) => Math.min(effectiveTotal - 1, prev + 1))}>
+            Próxima
           </button>
         )}
       </div>
 
-      {/* MODAL DE CONFIRMAÇÃO DA 5ª DICA SOCRÁTICA (FORA DO MODO FOCO; NO FOCO RENDERIZA DENTRO DO OVERLAY) */}
-      {showHint5ConfirmModal && !modoFocoAtivo && createPortal(renderHint5ConfirmModal(false), document.body)}
+      {mostrarCartao && (
+        <Janela titulo="Cartão-resposta" aoFechar={() => setMostrarCartao(false)} largura={400}>
+          <div className="mt-4">{cartao}</div>
+        </Janela>
+      )}
 
-      {/* MODAL DE CONFIRMAÇÃO DE ENTREGA */}
-            <ConfirmarEntregaModal
-              open={showConfirmModal}
-              onClose={() => setShowConfirmModal(false)}
-              submitting={submitting}
-              onConfirm={async () => {
-                setSubmitting(true);
+      {showConfirmModal && (
+        <ConfirmarEntrega
+          total={effectiveTotal}
+          respondidas={respondidasCount}
+          emBranco={emBrancoCount}
+          enviando={submitting}
+          aoFechar={() => setShowConfirmModal(false)}
+          aoEntregar={entregarSimulado}
+        />
+      )}
 
-                let simuladoId: string | null = null;
-                if (typeof window !== "undefined") {
-                  const stored = sessionStorage.getItem("lemmas_active_simulado");
-                  if (stored) {
-                    try {
-                      const config = JSON.parse(stored);
-                      simuladoId = config.simuladoId || null;
-                    } catch {}
-                  }
-                }
+      <ReportarQuestaoModal isOpen={showReportModal} onClose={() => setShowReportModal(false)} questaoId={currentQ?.id || null} origem="resolver" />
 
-                const questionIds = questions.map((q) => q.id);
-                const tempoGasto = sessionType === "simulado"
-                  ? Math.max(0, totalTimeInitial - timeLeft)
-                  : timeLeft;
-
-                try {
-                  const res = await fetch("/api/simulados/enviar", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                      simuladoId,
-                      questionIds,
-                      respostasDoUsuario: answers,
-                      tempoGastoSegundos: tempoGasto,
-                    }),
-                  });
-
-                  const data = await res.json();
-                  if (res.ok && data && data.resultado?.resultados) {
-                    const newSubmitResults: Record<number, SubmitResult> = {};
-                    data.resultado.resultados.forEach((r: any) => {
-                      const qIndex = questions.findIndex((q) => q.id === r.questao_id);
-                      if (qIndex >= 0) {
-                        newSubmitResults[qIndex] = {
-                          acertou: r.acertou,
-                          gabarito: r.gabarito,
-                          resposta_enviada: r.resposta_enviada,
-                          sm2: r.sm2,
-                        };
-                      }
-                    });
-                    setSubmitResults(newSubmitResults);
-                  } else {
-                    throw new Error(data?.error || "Resposta inválida do backend de simulados");
-                  }
-                } catch (err) {
-                  console.warn("Aviso ao enviar simulado para backend, usando cálculo e persistência local de contingência:", err);
-                  // Popula submitResults localmente a partir de answers e q.gabarito para revisão perfeita
-                  const fallbackResults: Record<number, SubmitResult> = {};
-                  questions.forEach((q, idx) => {
-                    const resp = answers[q.id];
-                    const gabarito = (q.gabarito || "").trim().toUpperCase();
-                    if (resp) {
-                      const acertou = Boolean(gabarito && resp.toUpperCase() === gabarito);
-                      fallbackResults[idx] = {
-                        acertou,
-                        gabarito: gabarito || "(Não informado)",
-                        resposta_enviada: resp,
-                        sm2: {
-                          repeticoes: 1,
-                          fator_facilidade: 2.5,
-                          intervalo_dias: acertou ? 3 : 1,
-                          proxima_revisao_data: new Date(Date.now() + (acertou ? 3 : 1) * 86400000).toISOString(),
-                        },
-                      };
-                    }
-                  });
-                  setSubmitResults(fallbackResults);
-
-                  // Salva no sessionStorage para histórico de contingência
-                  if (typeof window !== "undefined") {
-                    try {
-                      sessionStorage.setItem("lemmas_last_simulado_backup", JSON.stringify({
-                        simuladoId,
-                        questionIds,
-                        answers,
-                        tempoGasto,
-                        timestamp: Date.now(),
-                      }));
-                    } catch {}
-                  }
-                } finally {
-                  setSubmitting(false);
-                  setShowConfirmModal(false);
-                  setSessionMode("result");
-                }
-              }}
-              totalQuestoes={effectiveTotal}
-              respondidasCount={respondidasCount}
-              emBrancoCount={emBrancoCount}
-            />
-
-      {/* MODAL DE AVISO: LOGAR PARA RESPONDER (FORA DO MODO FOCO; NO FOCO RENDERIZA DENTRO DO OVERLAY) */}
-      {!modoFocoAtivo && <AuthPromptModal open={showAuthModal} onClose={() => setShowAuthModal(false)} />}
-
-      {/* MODAL DE REPORTAR INCONSISTÊNCIA NA QUESTÃO */}
-      <ReportarQuestaoModal
-        isOpen={showReportModal}
-        onClose={() => setShowReportModal(false)}
-        questaoId={currentQ?.id || null}
-        origem="resolver"
-      />
-
-      {/* OVERLAY DO MODO FOCO IMERSIVO (MESA DE PROVA OPT-IN) */}
       {modoFocoAtivo && currentQ && (
         <ImmersiveFocusOverlay
           question={currentQ}
           currentIndex={currentIndex}
           totalQuestions={effectiveTotal}
-          selectedAnswer={answers[currentQ.id]}
+          selectedAnswer={resposta}
           onSelectAnswer={(letra) => {
             handleSelectOption(letra);
           }}
@@ -3763,29 +2017,41 @@ function ResolverContent() {
           isEvaluating={loadingDiscursive}
           evaluationResult={discursiveEvaluations[currentQ.id]}
           onConfirmOcr={confirmarLeituraOcr}
-          socraticTutor={renderSocraticTutor(true)}
-          hint5Confirmation={showHint5ConfirmModal ? renderHint5ConfirmModal(true) : null}
-          authPrompt={<AuthPromptModal open={showAuthModal} onClose={() => setShowAuthModal(false)} inline />}
+          onCheck={!isSimuladoAtivo && !isDiscursiva && !currentResult && !travada ? () => handleSubmitCurrent() : undefined}
+          isChecking={submitting}
+          checkResult={corrigida}
+          clock={relogio}
+          clockEnding={isSimuladoAtivo && timeLeft < 300}
+          socraticTutor={isSimuladoAtivo ? undefined : direcao}
+          hintLevel={travada ? 7.5 : currentHintLevel - 1}
           hasBlockingModal={showHint5ConfirmModal || showAuthModal}
           onDismissModal={() => {
             if (showHint5ConfirmModal && !loadingHint) setShowHint5ConfirmModal(false);
             if (showAuthModal) setShowAuthModal(false);
           }}
-          isQuestionLocked={Boolean(hint5Used[currentIndex])}
+          isQuestionLocked={travada || (!isSimuladoAtivo && currentResult !== undefined)}
           onClose={() => setModoFocoAtivo(false)}
         />
       )}
+
+      {/* Depois do modo foco: o dialog nativo abre por cima dele, também em tela cheia */}
+      {showHint5ConfirmModal && (
+        <ConfirmarDesistencia carregando={loadingHint} erro={hintError} aoFechar={() => setShowHint5ConfirmModal(false)} aoDesistir={confirmarEDesbloquearDica5} />
+      )}
+      {pedirLogin}
     </div>
   );
 }
 
 export default function ResolverPage() {
   return (
-    <Suspense fallback={
-      <div className="py-24 flex items-center justify-center text-[var(--ink-muted)]">
-        <Loader2 className="w-8 h-8 animate-spin text-[var(--marker-blue)] dark:text-[var(--marker-amber)]" />
-      </div>
-    }>
+    <Suspense
+      fallback={
+        <p className="at-pagina at-apoio" role="status">
+          Abrindo as questões…
+        </p>
+      }
+    >
       <ResolverContent />
     </Suspense>
   );

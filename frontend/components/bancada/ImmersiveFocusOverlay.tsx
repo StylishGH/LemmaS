@@ -2,16 +2,22 @@
 
 import { createPortal } from "react-dom";
 import React, { useEffect, useState, useRef, useCallback } from "react";
-import {
-  X,
-  Maximize2,
-  Minimize2,
-  Sparkles,
-  Compass,
-  Lightbulb,
-} from "lucide-react";
-import { useTheme } from "@/components/theme-provider";
-import { ThemeToggle } from "@/components/ThemeToggle";
+import { BotaoNoite } from "@/components/atlas/BotaoNoite";
+import { Agulha } from "@/components/atlas/resolver/Direcao";
+import FloatingQuestionHUD, {
+  QuestionData,
+  DiscursiveEvaluationData,
+} from "./FloatingQuestionHUD";
+import type { CanvasDocument } from "@/lib/canvas-document";
+import SpenSmartCanvas, { Stroke } from "@/components/lousa/SpenSmartCanvas";
+import GeometricCompassBoard from "@/components/math/GeometricCompassBoard";
+import f from "./foco.module.css";
+
+const Icone = ({ d }: { d: string }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d={d} />
+  </svg>
+);
 
 // Bloqueia scroll da página enquanto o modo foco estiver ativo
 function useLockBodyScroll() {
@@ -21,14 +27,6 @@ function useLockBodyScroll() {
     return () => { document.body.style.overflow = prev; };
   }, []);
 }
-import FloatingQuestionHUD, {
-  QuestionData,
-  DiscursiveEvaluationData,
-} from "./FloatingQuestionHUD";
-import type { CanvasDocument } from "@/lib/canvas-document";
-import SpenSmartCanvas, { Stroke } from "@/components/lousa/SpenSmartCanvas";
-import GeometricCompassBoard from "@/components/math/GeometricCompassBoard";
-
 export type BancadaEngine = "spen-dual" | "geometria";
 
 export interface ImmersiveFocusOverlayProps {
@@ -54,9 +52,16 @@ export interface ImmersiveFocusOverlayProps {
   isEvaluating: boolean;
   evaluationResult?: DiscursiveEvaluationData;
   onConfirmOcr?: (text: string) => Promise<void>;
-  socraticTutor: React.ReactNode;
-  hint5Confirmation?: React.ReactNode;
-  authPrompt?: React.ReactNode;
+  /** Sem dicas (no simulado), o botão não aparece. */
+  socraticTutor?: React.ReactNode;
+  /** Quanto a agulha da Direção já girou. */
+  hintLevel?: number;
+  // Questão de marcar, no treino
+  onCheck?: () => void;
+  isChecking?: boolean;
+  checkResult?: { acertou: boolean; gabarito: string };
+  clock?: string;
+  clockEnding?: boolean;
   hasBlockingModal?: boolean;
   onDismissModal?: () => void;
   isQuestionLocked?: boolean;
@@ -83,21 +88,21 @@ export default function ImmersiveFocusOverlay({
   evaluationResult,
   onConfirmOcr,
   socraticTutor,
-  hint5Confirmation,
-  authPrompt,
+  hintLevel = 0,
+  onCheck,
+  isChecking,
+  checkResult,
+  clock,
+  clockEnding,
   hasBlockingModal = false,
   onDismissModal,
   isQuestionLocked = false,
   onClose,
 }: ImmersiveFocusOverlayProps) {
-  const { isLight } = useTheme();
   const [showTutor, setShowTutor] = useState(false);
   const [isNativeFullscreen, setIsNativeFullscreen] = useState(false);
   const [isBottomSheetLayout, setIsBottomSheetLayout] = useState(false);
-  const [isTabletLandscapeLayout, setIsTabletLandscapeLayout] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
-  const mainRef = useRef<HTMLElement>(null);
-  const [hudTop, setHudTop] = useState(12);
   const spenExportRef = useRef<(() => string | null) | null>(null);
 
   // Bug fix: bloqueia scroll da página por baixo do overlay
@@ -108,20 +113,10 @@ export default function ImmersiveFocusOverlay({
     const bottomSheetQuery = window.matchMedia(
       "(max-width: 767px), (max-width: 1023px) and (orientation: portrait), (max-height: 599px)"
     );
-    const tabletLandscapeQuery = window.matchMedia(
-      "(min-width: 768px) and (max-width: 1279px) and (min-height: 600px) and (orientation: landscape)"
-    );
-    const update = () => {
-      setIsBottomSheetLayout(bottomSheetQuery.matches);
-      setIsTabletLandscapeLayout(tabletLandscapeQuery.matches);
-    };
+    const update = () => setIsBottomSheetLayout(bottomSheetQuery.matches);
     update();
     bottomSheetQuery.addEventListener("change", update);
-    tabletLandscapeQuery.addEventListener("change", update);
-    return () => {
-      bottomSheetQuery.removeEventListener("change", update);
-      tabletLandscapeQuery.removeEventListener("change", update);
-    };
+    return () => bottomSheetQuery.removeEventListener("change", update);
   }, []);
 
   // Fecha o modo imersivo via tecla Escape; navega com ← →
@@ -134,6 +129,8 @@ export default function ImmersiveFocusOverlay({
         if (hasBlockingModal) {
           e.preventDefault();
           onDismissModal?.();
+        } else if (showTutor) {
+          setShowTutor(false);
         } else if (!document.fullscreenElement) {
           onClose();
         }
@@ -147,7 +144,7 @@ export default function ImmersiveFocusOverlay({
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [onClose, onNext, onPrev, hasBlockingModal, onDismissModal]);
+  }, [onClose, onNext, onPrev, hasBlockingModal, onDismissModal, showTutor]);
 
   useEffect(() => {
     const updateFullscreen = () => setIsNativeFullscreen(Boolean(document.fullscreenElement));
@@ -155,26 +152,6 @@ export default function ImmersiveFocusOverlay({
     document.addEventListener("fullscreenchange", updateFullscreen);
     return () => document.removeEventListener("fullscreenchange", updateFullscreen);
   }, []);
-
-  // O painel começa abaixo das ferramentas, inclusive quando elas quebram linha.
-  useEffect(() => {
-    const main = mainRef.current;
-    if (!main) return;
-    const viewport = main.querySelector("canvas")?.parentElement?.parentElement;
-    const toolbar = viewport?.previousElementSibling as HTMLElement | null;
-    const updateTop = () => {
-      const top = activeEngine === "spen-dual" && viewport
-        ? Math.max(12, Math.round(viewport.getBoundingClientRect().top - main.getBoundingClientRect().top + 8))
-        : 12;
-      setHudTop(top);
-    };
-    updateTop();
-    const observer = new ResizeObserver(updateTop);
-    observer.observe(main);
-    if (viewport) observer.observe(viewport);
-    if (toolbar) observer.observe(toolbar);
-    return () => observer.disconnect();
-  }, [activeEngine, currentIndex]);
 
   // Alterna tela cheia nativa do browser para tablets/iPads
   const toggleNativeFullscreen = useCallback(() => {
@@ -200,217 +177,127 @@ export default function ImmersiveFocusOverlay({
     }
   };
 
+  // Enquanto a caneta está encostada, o que flutua some. Vai por atributo para não renderizar no meio do traço.
+  const inicioTraco = useRef<[number, number] | null>(null);
+  const soltarTraco = () => {
+    inicioTraco.current = null;
+    containerRef.current?.removeAttribute("data-desenhando");
+  };
+
   return createPortal(
     <div
       ref={containerRef}
-      className={`fixed inset-0 z-[200] flex flex-col select-none animate-fadeIn transition-colors ${
-        isLight
-          ? "bg-[#f8f7f2] text-slate-900"
-          : "bg-[#07060f] text-[#f5f0df]"
-      }`}
+      className={f.foco}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Modo foco"
+      onPointerDownCapture={(e) => {
+        if (e.target instanceof HTMLCanvasElement && !(e.target.closest("[data-geometria]"))) inicioTraco.current = [e.clientX, e.clientY];
+      }}
+      onPointerMoveCapture={(e) => {
+        const p = inicioTraco.current;
+        if (p && Math.hypot(e.clientX - p[0], e.clientY - p[1]) > 4) containerRef.current?.setAttribute("data-desenhando", "");
+      }}
+      onPointerUpCapture={soltarTraco}
+      onPointerCancelCapture={soltarTraco}
     >
-      {/* BARRA SUPERIOR DO MODO FOCO IMERSIVO */}
-      <header className={`flex flex-wrap items-center justify-between gap-1.5 sm:gap-3 px-2 sm:px-4 py-1.5 sm:py-2 border-b shrink-0 z-40 shadow-lg transition-colors ${
-        isLight
-          ? "bg-white border-slate-200"
-          : "bg-[#0e0c1b] border-amber-500/25"
-      }`}>
-        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-          <div className={`hidden xl:flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-xs font-serif-math font-bold tracking-wider ${
-            isLight
-              ? "bg-amber-500/10 border-amber-500/25 text-amber-700"
-              : "bg-amber-500/15 border-amber-500/30 text-[#d9b452]"
-          }`}>
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Modo Foco Imersivo</span>
-          </div>
-
-          {/* SELETOR DE MOTOR DE BANCADA */}
-          <div className={`flex items-center gap-1 p-1 rounded-xl border text-xs ${
-            isLight ? "bg-slate-100 border-slate-200" : "bg-black/40 border-white/10"
-          }`}>
-            <button
-              type="button"
-              onClick={() => onChangeEngine("spen-dual")}
-              className={`px-2.5 py-1 rounded-lg font-semibold transition cursor-pointer flex items-center gap-1.5 ${
-                activeEngine === "spen-dual"
-                  ? "bg-amber-400 text-black shadow-xs font-bold"
-                  : isLight ? "text-slate-500 hover:text-slate-900" : "text-zinc-400 hover:text-white"
-              }`}
-            >
-              <span>⚡ Lousa Digital</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onChangeEngine("geometria")}
-              className={`px-2.5 py-1 rounded-lg font-semibold transition cursor-pointer flex items-center gap-1.5 ${
-                activeEngine === "geometria"
-                  ? "bg-amber-400 text-black shadow-xs font-bold"
-                  : isLight ? "text-slate-500 hover:text-slate-900" : "text-zinc-400 hover:text-white"
-              }`}
-            >
-              <Compass className="w-3.5 h-3.5" />
-              <span>GeoGebra</span>
-            </button>
-          </div>
-        </div>
-
-        {/* CONTROLES DE FECHAMENTO E TELA CHEIA */}
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setShowTutor(value => !value)}
-            aria-expanded={showTutor}
-            aria-controls="focus-socratic-tutor"
-            className="px-3 py-2 rounded-xl border border-amber-500/40 text-amber-700 dark:text-amber-300 bg-amber-500/10 text-xs font-semibold flex items-center gap-2"
-          >
-            <Lightbulb className="w-4 h-4" />
-            <span className="sm:hidden">Dicas</span><span className="hidden sm:inline">Dicas socráticas</span>
-          </button>
-          {/* Toggle de Tema dentro do modo foco */}
-          <ThemeToggle compact />
-
-          <button
-            type="button"
-            onClick={toggleNativeFullscreen}
-            className={`p-2 rounded-xl border text-xs transition cursor-pointer hidden sm:flex items-center gap-1.5 ${
-              isLight
-                ? "bg-slate-100 border-slate-300 text-slate-600 hover:text-slate-900 hover:border-slate-400"
-                : "bg-zinc-900 border-zinc-700/80 text-zinc-300 hover:text-white hover:border-zinc-500"
-            }`}
-            title={isNativeFullscreen ? "Sair da Tela Cheia Nativa" : "Tela Cheia Total (Ocultar Abas)"}
-          >
-            {isNativeFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
-            <span className="font-mono text-[11px]">{isNativeFullscreen ? "Restaurar" : "Expandir"}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-500 font-sans font-semibold text-xs flex items-center gap-1.5 transition cursor-pointer"
-            title="Sair do Modo Foco (Esc)"
-          >
-            <X className="w-3.5 h-3.5" />
-            <span className="sm:hidden">Sair</span><span className="hidden sm:inline">Sair do Modo Foco</span>
-          </button>
-        </div>
-      </header>
-
-      {/* ÁREA CENTRAL EXPANDIDA COM BANCADA E HUD SOBREPOSTO */}
-      <main ref={mainRef} className={`relative flex-1 w-full overflow-hidden transition-colors ${
-        isLight ? "bg-[#f8f7f2]" : "bg-[#07060f]"
-      }`}>
-        {/* BANCADA ATIVA — ocupa todo o espaço restante abaixo do header */}
-        <div
-          className="absolute inset-0 p-2 sm:p-3 overflow-hidden transition-[right] duration-200"
-          style={{
-            right: showTutor && isTabletLandscapeLayout ? "calc(min(40vw, 400px) + 24px)" : 0,
-          }}
-        >
-          {activeEngine === "spen-dual" && (
-            <div className="w-full h-full flex flex-col">
-              <SpenSmartCanvas
-                key={`spen-focus-q${currentIndex}-${question.id}`}
-                documentState={lousaDocument}
-                onStrokesChange={onLousaStrokesChange}
-                onEvaluateOcr={async (b64) => {
-                  await onEvaluateDiscursive("lousa", { imagemBase64: b64 });
-                }}
-                isEvaluating={isEvaluating}
-                canvasHeightClass="flex-1 min-h-0"
-                hideFooterEvaluate={true}
-                showZoomControls={true}
-                initialPages={2}
-                exportCanvasRef={spenExportRef}
-              />
-            </div>
-          )}
-
-          {activeEngine === "geometria" && (
-            <div className="w-full h-full flex flex-col">
-              <GeometricCompassBoard
-                key={`geo-focus-q${currentIndex}-${question.id}`}
-                initialCommands={geometricCommands}
-                onCommandsChange={onGeometricCommandsChange}
-                className="w-full h-full"
-                isFocusMode={true}
-              />
-            </div>
-          )}
-        </div>
-
-        {showTutor && (
-          <aside
-            id="focus-socratic-tutor"
-            aria-label="Dicas socráticas no Modo Foco"
-            style={
-              isTabletLandscapeLayout
-                ? { top: hudTop, right: 12, bottom: 12, left: "auto", width: "min(40vw, 400px)" }
-                : isBottomSheetLayout
-                  ? {
-                      top: `max(${hudTop}px, calc(100% - min(55dvh, 520px) - 8px))`,
-                      right: 8,
-                      bottom: 8,
-                      left: 8,
-                      width: "auto",
-                      maxHeight: "min(55dvh, 520px)",
-                    }
-                  : { top: hudTop }
-            }
-            className={`absolute z-[60] min-w-0 max-w-[calc(100%-16px)] overflow-x-hidden overflow-y-auto overscroll-contain rounded-2xl border border-amber-500/30 bg-white dark:bg-[#141222] shadow-2xl select-text ${
-              isTabletLandscapeLayout || isBottomSheetLayout
-                ? ""
-                : "inset-x-2 md:left-auto md:right-3 bottom-2 sm:bottom-3 w-auto md:w-[400px] lg:w-[440px] xl:w-[500px]"
-            }`}
-          >
-            <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-amber-500/20 bg-white dark:bg-[#141222] px-4 py-3">
-              <strong className="text-sm truncate">Dicas socráticas · Questão {currentIndex + 1}</strong>
-              <button type="button" onClick={() => setShowTutor(false)} aria-label="Fechar dicas socráticas" className="p-2 rounded-lg hover:bg-amber-500/10 shrink-0">
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="w-full min-w-0 max-w-full overflow-x-hidden p-2.5 sm:p-3">{socraticTutor}</div>
-          </aside>
+      <div className={f.tela} data-geometria={activeEngine === "geometria" || undefined}>
+        {activeEngine === "spen-dual" && (
+          <SpenSmartCanvas
+            key={`spen-focus-q${currentIndex}-${question.id}`}
+            documentState={lousaDocument}
+            onStrokesChange={onLousaStrokesChange}
+            onEvaluateOcr={async (b64) => {
+              await onEvaluateDiscursive("lousa", { imagemBase64: b64 });
+            }}
+            isEvaluating={isEvaluating}
+            canvasHeightClass="flex-1 min-h-0"
+            hideFooterEvaluate={true}
+            showZoomControls={true}
+            initialPages={2}
+            exportCanvasRef={spenExportRef}
+            floatingToolbar
+          />
         )}
 
-        {/* HUD FLUTUANTE DA QUESTÃO */}
-        <div
-          className="absolute inset-x-0 bottom-0 pointer-events-none"
-          style={{
-            top: hudTop,
-            right: showTutor && isTabletLandscapeLayout
-              ? "calc(min(40vw, 400px) + 24px)"
-              : 0,
-            bottom: showTutor && isBottomSheetLayout
-              ? "calc(min(55dvh, 520px) + 16px)"
-              : 0,
-          }}
-        >
-          <FloatingQuestionHUD
-            question={question}
-            currentIndex={currentIndex}
-            totalQuestions={totalQuestions}
-            selectedAnswer={selectedAnswer}
-            onSelectAnswer={onSelectAnswer}
-            onNext={onNext}
-            onPrev={onPrev}
-            onEvaluate={handleEvaluateFromHUD}
-            isEvaluating={isEvaluating}
-            evaluationResult={evaluationResult}
-            onConfirmOcr={onConfirmOcr}
-            onCloseFocusMode={onClose}
-            dockSide={showTutor ? "left" : "right"}
-            compact={showTutor}
-            minimizeWhenCompact={isBottomSheetLayout}
-            isLocked={isQuestionLocked}
+        {activeEngine === "geometria" && (
+          <GeometricCompassBoard
+            key={`geo-focus-q${currentIndex}-${question.id}`}
+            initialCommands={geometricCommands}
+            onCommandsChange={onGeometricCommandsChange}
+            className="border-0"
+            isFocusMode={true}
           />
-        </div>
-      </main>
+        )}
+      </div>
 
-      {/* MODAIS BLOQUEANTES DENTRO DO CONTAINER (COMPATÍVEL COM TELA CHEIA NATIVA TOP-LAYER) */}
-      {hint5Confirmation}
-      {authPrompt}
+      <div className={`${f.topo} ${f.solto}`}>
+        <button type="button" className={f.sair} onClick={onClose} title="Sair do modo foco (Esc)" aria-label="Sair do modo foco">
+          <Icone d="M6 6l12 12M18 6L6 18" />
+          <span>Sair</span>
+        </button>
+        <div className={`at-seg ${f.motor}`} role="group" aria-label="Onde resolver">
+          <button type="button" aria-label="Lousa" aria-pressed={activeEngine === "spen-dual"} onClick={() => onChangeEngine("spen-dual")}>
+            <span>Lousa</span>
+            <Icone d="M4 20l1.200-4.800L16.500 3.900a1.800 1.800 0 0 1 2.600 0l1 1a1.800 1.800 0 0 1 0 2.600L8.800 18.800z" />
+          </button>
+          <button type="button" aria-label="Geometria" aria-pressed={activeEngine === "geometria"} onClick={() => onChangeEngine("geometria")}>
+            <span>Geometria</span>
+            <Icone d="M12 3v3M12 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM11 10L6 21M13 10l5 11M7.500 16.500c3 1.600 6 1.600 9 0" />
+          </button>
+        </div>
+        {clock ? (
+          <span className={f.relogio} role="timer" data-fim={clockEnding || undefined}>
+            {clock}
+          </span>
+        ) : (
+          <span className="ml-auto" />
+        )}
+        <button type="button" className={`at-ic ${f.cheia}`} onClick={toggleNativeFullscreen} aria-label={isNativeFullscreen ? "Sair da tela cheia" : "Tela cheia"} title={isNativeFullscreen ? "Sair da tela cheia" : "Tela cheia"}>
+          <Icone d={isNativeFullscreen ? "M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" : "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"} />
+        </button>
+        <BotaoNoite />
+        {socraticTutor && (
+          <button type="button" className={f.abrirDirecao} onClick={() => setShowTutor((value) => !value)} aria-expanded={showTutor} aria-controls="focus-socratic-tutor">
+            <Agulha nivel={hintLevel} />
+            Direção
+          </button>
+        )}
+      </div>
+
+      <div className={`${f.area} ${f.solto}`} data-folha={showTutor || undefined}>
+        <FloatingQuestionHUD
+          question={question}
+          currentIndex={currentIndex}
+          totalQuestions={totalQuestions}
+          selectedAnswer={selectedAnswer}
+          onSelectAnswer={onSelectAnswer}
+          onNext={onNext}
+          onPrev={onPrev}
+          onEvaluate={handleEvaluateFromHUD}
+          isEvaluating={isEvaluating}
+          evaluationResult={evaluationResult}
+          onConfirmOcr={onConfirmOcr}
+          onCheck={onCheck}
+          isChecking={isChecking}
+          checkResult={checkResult}
+          compact={showTutor}
+          minimizeWhenCompact={isBottomSheetLayout}
+          isLocked={isQuestionLocked}
+        />
+      </div>
+
+      {showTutor && socraticTutor && (
+        <aside id="focus-socratic-tutor" aria-label="Direção" className={`${f.direcao} ${f.painel} ${f.solto}`}>
+          <header>
+            <h2>Direção</h2>
+            <button type="button" className="at-ic" onClick={() => setShowTutor(false)} aria-label="Fechar as dicas">
+              <Icone d="M6 6l12 12M18 6L6 18" />
+            </button>
+          </header>
+          {socraticTutor}
+        </aside>
+      )}
     </div>,
     document.body
   );

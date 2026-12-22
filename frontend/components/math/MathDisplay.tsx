@@ -18,7 +18,7 @@ export function MathDisplay({
   children, 
   displayMode = false, 
   className = "",
-  errorColor = "text-red-500"
+  errorColor = "text-traco-texto"
 }: MathDisplayProps) {
   const rendered = useMemo<{ html: string; error: string | null }>(() => {
     const sanitizedInput = cleanLatexForKatex(children);
@@ -57,7 +57,7 @@ export function MathDisplay({
 
   if (rendered.error) {
     return (
-      <span className={`${className} ${errorColor} text-xs font-mono`} title={rendered.error}>
+      <span className={`${className} ${errorColor} text-sm`} title={rendered.error}>
         [LaTeX: {children}]
       </span>
     );
@@ -91,7 +91,7 @@ function FormattedInlineLine({ content }: { content: string }) {
   const h3Match = content.match(/^###\s+(.+)$/);
   if (h3Match) {
     return (
-      <span className="block font-serif-math font-bold text-amber-900 dark:text-[#f5f0df] text-sm mt-3.5 mb-1 tracking-tight border-b border-amber-500/15 pb-1">
+      <span className="block font-semibold mt-4 mb-1">
         {h3Match[1]}
       </span>
     );
@@ -100,7 +100,7 @@ function FormattedInlineLine({ content }: { content: string }) {
   const h2Match = content.match(/^##\s+(.+)$/);
   if (h2Match) {
     return (
-      <span className="block font-serif-math font-bold text-slate-900 dark:text-[#f5f0df] text-base mt-4 mb-1.5 tracking-tight">
+      <span className="block font-semibold mt-4 mb-1.5">
         {h2Match[1]}
       </span>
     );
@@ -109,7 +109,7 @@ function FormattedInlineLine({ content }: { content: string }) {
   const h1Match = content.match(/^#\s+(.+)$/);
   if (h1Match) {
     return (
-      <span className="block font-serif-math font-bold text-slate-900 dark:text-[#f5f0df] text-lg mt-5 mb-2 tracking-tight">
+      <span className="block font-semibold mt-5 mb-2">
         {h1Match[1]}
       </span>
     );
@@ -124,7 +124,7 @@ function FormattedInlineLine({ content }: { content: string }) {
           return (
             <code
               key={`c-${i}`}
-              className="px-1.5 py-0.5 mx-0.5 rounded bg-[var(--bg-elevated)] text-[var(--marker-amber)] font-mono text-[11px] border border-[var(--border-subtle)]"
+              className="mx-0.5 bg-leve px-1.5 py-0.5 font-mono text-[0.9em]"
             >
               {part.slice(1, -1)}
             </code>
@@ -137,7 +137,7 @@ function FormattedInlineLine({ content }: { content: string }) {
             {boldParts.map((sub, j) => {
               if (sub.startsWith("**") && sub.endsWith("**") && sub.length >= 4) {
                 return (
-                  <strong key={`b-${j}`} className="font-bold text-slate-900 dark:text-[#f5f0df]">
+                  <strong key={`b-${j}`} className="font-semibold">
                     {sub.slice(2, -2)}
                   </strong>
                 );
@@ -149,7 +149,7 @@ function FormattedInlineLine({ content }: { content: string }) {
                   {italicParts.map((it, k) => {
                     if (it.startsWith("*") && it.endsWith("*") && it.length >= 2 && !it.startsWith("**")) {
                       return (
-                        <em key={`i-${k}`} className="italic text-slate-800 dark:text-zinc-200">
+                        <em key={`i-${k}`} className="italic">
                           {it.slice(1, -1)}
                         </em>
                       );
@@ -188,7 +188,7 @@ function FormattedTextChunk({ content }: { content: string }) {
               <img
                 src={resolveFigureUrl(rawUrl)}
                 alt={alt || "Figura matemática da questão"}
-                className="question-diagram-invertible max-h-80 max-w-full mx-auto rounded-xl object-contain p-2 bg-white dark:bg-transparent border border-slate-200 dark:border-white/10 shadow-xs"
+                className="question-diagram-invertible mx-auto max-h-80 max-w-full object-contain"
                 loading="lazy"
                 onError={(e) => {
                   const target = e.currentTarget;
@@ -205,7 +205,7 @@ function FormattedTextChunk({ content }: { content: string }) {
                 }}
               />
               {alt && !alt.toLowerCase().startsWith("figura") && (
-                <span className="block text-xs text-slate-500 dark:text-zinc-400 mt-1 italic font-sans">
+                <span className="mt-1 block text-sm text-apoio">
                   {alt}
                 </span>
               )}

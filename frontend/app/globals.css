@@ -460,6 +460,12 @@
     color: var(--tinta);
     border: 2px solid var(--tinta);
   }
+  .at-janela[data-lateral] {
+    height: 100dvh;
+    max-height: none;
+    margin-right: 0;
+    border-width: 0 0 0 2px;
+  }
   .at-janela::backdrop {
     background: rgb(11 14 19 / 0.72);
   }
@@ -583,8 +589,15 @@
     background: var(--tinta);
     color: var(--fundo);
   }
+  /* Com a barra da questão na tela, o botão mora dentro dela */
+  body:has([data-barra]) .at-feedback {
+    bottom: 6px;
+  }
 
   @media (max-width: 860px) {
+    body:has([data-barra]) .at-feedback {
+      display: none;
+    }
     .at-cabecalho > div {
       gap: 4px 10px;
     }

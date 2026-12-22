@@ -2,7 +2,6 @@
 "use client";
 
 import React, { useRef, useState, useEffect, useCallback } from "react";
-import { Undo2, Redo2, Trash2, ZoomIn, ZoomOut, LocateFixed, Shapes, ChevronUp, ChevronDown, Plus } from "lucide-react";
 import { useTheme } from "@/components/theme-provider";
 
 import {
@@ -11,6 +10,7 @@ import {
   type CanvasDocument, type Point, type Stroke, type ToolType,
 } from "@/lib/canvas-document";
 import { buildSnappedLine, recognizeAndSnapShape, type RecognizedShapeKind } from "@/lib/canvas-shapes";
+import l from "./lousa.module.css";
 export type { Point, Stroke, ToolType } from "@/lib/canvas-document";
 
 export interface SpenSmartCanvasProps {
@@ -24,28 +24,40 @@ export interface SpenSmartCanvasProps {
   exportCanvasRef?: React.MutableRefObject<(() => string | null) | null>;
   showZoomControls?: boolean;
   initialPages?: number;
+  /** Conferir é a ação principal da tela (questão discursiva). */
+  primaryEvaluate?: boolean;
+  /** No modo foco as ferramentas flutuam embaixo e a lousa ocupa a tela. */
+  floatingToolbar?: boolean;
 }
 
 const MAX_CANVAS_LOGICAL_HEIGHT = 7200;
 const AUTO_EXPAND_EDGE_MARGIN = 140;
 
+// Mesma ordem nas duas: ao trocar o tema, cada traço vira a cor de mesmo lugar.
 const COLORS_DARK = [
-  { name: "Amarelo Ouro", hex: "#EAB308" },
-  { name: "Branco Giz", hex: "#F8FAFC" },
-  { name: "Azul Ciano", hex: "#38BDF8" },
-  { name: "Rosa Coral", hex: "#F43F5E" },
-  { name: "Verde Esmeralda", hex: "#10B981" },
+  { name: "Giz branco", hex: "#EEF1F4" },
+  { name: "Vermelho", hex: "#FF6A48" },
+  { name: "Azul", hex: "#7FB0FF" },
+  { name: "Verde", hex: "#4CD59A" },
+  { name: "Roxo", hex: "#C99BFF" },
 ];
 
 const COLORS_LIGHT = [
-  { name: "Preto Carvão", hex: "#1A1A1A" },
-  { name: "Azul Escuro", hex: "#1D4ED8" },
-  { name: "Vermelho", hex: "#DC2626" },
-  { name: "Verde", hex: "#16A34A" },
-  { name: "Roxo", hex: "#7C3AED" },
+  { name: "Preto", hex: "#0B0E13" },
+  { name: "Vermelho", hex: "#D62B06" },
+  { name: "Azul", hex: "#1D4ED8" },
+  { name: "Verde", hex: "#0B7A4B" },
+  { name: "Roxo", hex: "#8A3FC4" },
 ];
 
 const WIDTHS = [2, 4, 8, 14];
+const NOMES_ESPESSURA = ["fina", "média", "grossa", "muito grossa"];
+
+const Icone = ({ d, largura = 2 }: { d: string; largura?: number }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={largura} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d={d} />
+  </svg>
+);
 
 interface InkPresenter {
   updateInkTrailStartPoint(event: PointerEvent, style: { color: string; diameter: number }): void;
@@ -71,6 +83,8 @@ export const SpenSmartCanvas: React.FC<SpenSmartCanvasProps> = ({
   exportCanvasRef,
   showZoomControls = false,
   initialPages = 1,
+  primaryEvaluate = false,
+  floatingToolbar = false,
 }) => {
   const { isLight } = useTheme();
   const COLORS = isLight ? COLORS_LIGHT : COLORS_DARK;
@@ -110,6 +124,7 @@ export const SpenSmartCanvas: React.FC<SpenSmartCanvasProps> = ({
   const [activeWidth, setActiveWidth] = useState<number>(documentState?.settings.width ?? 2);
   const [stylusMode, setStylusMode] = useState<boolean>(documentState?.settings.stylusMode ?? false);
   const [autoShape, setAutoShape] = useState<boolean>(true);
+  const [mais, setMais] = useState(false);
   const [shapeBadge, setShapeBadge] = useState<string | null>(null);
   const [zoom, setZoom] = useState(documentState?.settings.zoom ?? 1);
   const [pageCount, setPageCount] = useState<number>(resolvedInitialPages);
@@ -855,7 +870,7 @@ export const SpenSmartCanvas: React.FC<SpenSmartCanvasProps> = ({
     exportCanvas.height = Math.ceil(height * scale);
     const ctx = exportCanvas.getContext("2d");
     if (!ctx) return null;
-    ctx.fillStyle = isLight ? "#FFFFFF" : "#0B0914";
+    ctx.fillStyle = isLight ? "#FFFFFF" : "#0B0E13";
     ctx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
     ctx.scale(scale, scale);
     for (const stroke of strokesRef.current) drawFullStroke(ctx, stroke);
@@ -877,12 +892,79 @@ export const SpenSmartCanvas: React.FC<SpenSmartCanvasProps> = ({
     }
   };
 
+  const trocarFerramenta = (tool: ToolType) => {
+    setActiveTool(tool);
+    setMais(false);
+  };
+
+  const cores = COLORS.map((c, index) => (
+    <button
+      key={c.hex}
+      type="button"
+      className={l.cor}
+      style={{ "--x": c.hex } as React.CSSProperties}
+      aria-label={c.name}
+      title={c.name}
+      aria-pressed={colorIndex === index}
+      onClick={() => {
+        setColorIndex(index);
+        if (activeTool === "stroke-eraser") setActiveTool("pen");
+      }}
+    >
+      <i />
+    </button>
+  ));
+
+  const espessuras = WIDTHS.map((w, i) => (
+    <button
+      key={w}
+      type="button"
+      className={l.traco}
+      style={{ "--s": `${[4, 7, 11, 16][i]}px` } as React.CSSProperties}
+      aria-label={`Espessura ${NOMES_ESPESSURA[i]}`}
+      title={`Espessura ${NOMES_ESPESSURA[i]}`}
+      aria-pressed={activeWidth === w}
+      onClick={() => setActiveWidth(w)}
+    >
+      <i />
+    </button>
+  ));
+
+  const paginas = (
+    <>
+      <button type="button" className="at-ic" onClick={() => scrollByPage(-1)} disabled={currentPage <= 1} title="Subir uma página" aria-label="Subir uma página">
+        <Icone d="M6 15l6-6 6 6" />
+      </button>
+      <span title="Página da lousa">
+        {currentPage} de {pageCount}
+      </span>
+      <button type="button" className="at-ic" onClick={() => scrollByPage(1)} disabled={currentPage >= pageCount} title="Descer uma página" aria-label="Descer uma página">
+        <Icone d="M6 9l6 6 6-6" />
+      </button>
+      <button
+        type="button"
+        className="at-ic"
+        onClick={handleAddPage}
+        disabled={pageCount >= maxAllowedPages}
+        title={pageCount >= maxAllowedPages ? "A lousa chegou ao tamanho máximo" : "Nova página"}
+        aria-label="Nova página"
+      >
+        <Icone d="M6 3h8l5 5v13H6zM12.500 10.500v7M9 14h7" />
+      </button>
+    </>
+  );
+
   return (
     <div
       tabIndex={0}
       aria-label="Lousa de rascunho"
       onKeyDown={e => {
         if (e.target instanceof HTMLElement && e.target.closest("input, textarea, [contenteditable='true']")) return;
+        if (e.key === "Escape" && mais) {
+          e.preventDefault();
+          setMais(false);
+          return;
+        }
         if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
         if (e.key.toLowerCase() === "z") {
           e.preventDefault();
@@ -892,272 +974,99 @@ export const SpenSmartCanvas: React.FC<SpenSmartCanvasProps> = ({
           handleRedo();
         }
       }}
-      className={`rounded-xl border p-2 sm:p-4 shadow-xl flex flex-col h-full min-h-0 transition-colors ${
-        isLight
-          ? "border-slate-300 bg-white"
-          : "border-amber-500/20 bg-[#0D0B18]"
-      }`}
+      className={l.lousa}
+      data-solta={floatingToolbar || undefined}
     >
-      {/* Barra de Ferramentas */}
-      <div
-        className={`mb-2 sm:mb-3 flex flex-wrap items-center justify-between gap-1.5 sm:gap-3 border-b pb-2 sm:pb-3 select-none ${
-          isLight ? "border-slate-200" : "border-white/10"
-        }`}
-      >
-        <div className="flex w-full min-w-0 items-center gap-2 overflow-x-auto py-1 sm:w-auto sm:flex-wrap sm:overflow-visible [&>*]:shrink-0">
-          <button
-            type="button"
-            onClick={() => setActiveTool("pen")}
-            className={`rounded-lg px-3 py-1.5 text-sm font-medium transition cursor-pointer ${
-              activeTool === "pen"
-                ? "bg-amber-400 text-black font-bold"
-                : isLight
-                ? "bg-slate-100 text-slate-700 hover:bg-slate-200"
-                : "bg-white/5 text-gray-300 hover:bg-white/10"
-            }`}
-          >
-            Caneta
+      <div className={l.barra} role="toolbar" aria-label="Ferramentas da lousa">
+        <div className={l.grupo} role="group" aria-label="Ferramenta">
+          <button type="button" className="at-ic" title="Caneta" aria-label="Caneta" aria-pressed={activeTool === "pen"} onClick={() => trocarFerramenta("pen")}>
+            <Icone d="M4 20l1.200-4.800L16.500 3.900a1.800 1.800 0 0 1 2.600 0l1 1a1.800 1.800 0 0 1 0 2.600L8.800 18.800z" />
           </button>
-          <button
-            type="button"
-            onClick={() => setActiveTool("highlighter")}
-            className={`rounded-lg px-3 py-1.5 text-sm font-medium transition cursor-pointer ${
-              activeTool === "highlighter"
-                ? "bg-amber-400 text-black font-bold"
-                : isLight
-                ? "bg-slate-100 text-slate-700 hover:bg-slate-200"
-                : "bg-white/5 text-gray-300 hover:bg-white/10"
-            }`}
-          >
-            Marcador
+          <button type="button" className="at-ic" title="Marcador" aria-label="Marcador" aria-pressed={activeTool === "highlighter"} onClick={() => trocarFerramenta("highlighter")}>
+            <Icone d="M9 14l-2 4h5l2-2M9 14l7.500-9.500 4 3.300L14 16zM4 21.500h16" />
           </button>
-          <button
-            type="button"
-            onClick={() => setActiveTool("stroke-eraser")}
-            className={`rounded-lg px-3 py-1.5 text-sm font-medium transition cursor-pointer ${
-              activeTool === "stroke-eraser"
-                ? "bg-amber-400 text-black font-bold"
-                : isLight
-                ? "bg-slate-100 text-slate-700 hover:bg-slate-200"
-                : "bg-white/5 text-gray-300 hover:bg-white/10"
-            }`}
-          >
-            Borracha
+          <button type="button" className="at-ic" title="Borracha" aria-label="Borracha" aria-pressed={activeTool === "stroke-eraser"} onClick={() => trocarFerramenta("stroke-eraser")}>
+            <Icone d="M8.500 19.500L3.800 14.800a1.500 1.500 0 0 1 0-2.100l8.500-8.500a1.500 1.500 0 0 1 2.100 0l5.500 5.500a1.500 1.500 0 0 1 0 2.100l-7.700 7.700zM8 8.500l7.500 7.500M8.500 19.500H20" />
           </button>
-
-          <div
-            className={`ml-2 flex items-center gap-1.5 rounded-full px-2.5 py-1 ${
-              isLight ? "bg-slate-100" : "bg-white/5"
-            }`}
-          >
-            {COLORS.map((c, index) => (
-              <button
-                key={c.hex}
-                type="button"
-                onClick={() => setColorIndex(index)}
-                className={`h-5 w-5 rounded-full transition-transform cursor-pointer ${
-                  activeColor === c.hex
-                    ? `scale-125 ${isLight ? "ring-2 ring-slate-400" : "ring-2 ring-white"}`
-                    : "opacity-75 hover:opacity-100"
-                }`}
-                style={{ backgroundColor: c.hex }}
-                title={c.name}
-              />
-            ))}
-          </div>
-
-          <div className="ml-2 flex items-center gap-1 text-xs">
-            {WIDTHS.map((w) => (
-              <button
-                key={w}
-                type="button"
-                onClick={() => setActiveWidth(w)}
-                className={`rounded px-2 py-1 cursor-pointer transition ${
-                  activeWidth === w
-                    ? "bg-amber-500/20 font-bold text-amber-600 dark:text-amber-300"
-                    : isLight
-                    ? "text-slate-500 hover:text-slate-900 hover:bg-slate-100"
-                    : "text-gray-400 hover:text-white hover:bg-white/5"
-                }`}
-              >
-                {w}px
-              </button>
-            ))}
-          </div>
         </div>
 
-        <div className="flex w-full min-w-0 items-center gap-2 overflow-x-auto py-1 sm:w-auto sm:flex-wrap sm:overflow-visible [&>*]:shrink-0">
-          <div
-            className={`flex items-center gap-1 rounded-lg border px-1 py-0.5 ${
-              isLight ? "border-slate-200 bg-slate-50 text-slate-700" : "border-white/10 bg-white/5 text-zinc-200"
-            }`}
-            aria-label="Páginas e rolagem da lousa"
-          >
-            <button
-              type="button"
-              onClick={() => scrollByPage(-1)}
-              disabled={currentPage <= 1}
-              className="rounded p-1 hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-30 cursor-pointer"
-              title="Subir uma página"
-              aria-label="Subir uma página"
-            >
-              <ChevronUp className="h-3.5 w-3.5" />
-            </button>
-            <span className="px-1 text-[11px] font-mono tabular-nums" title="Página atual da lousa">
-              Pág. {currentPage}/{pageCount}
-            </span>
-            <button
-              type="button"
-              onClick={() => scrollByPage(1)}
-              disabled={currentPage >= pageCount}
-              className="rounded p-1 hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-30 cursor-pointer"
-              title="Descer uma página"
-              aria-label="Descer uma página"
-            >
-              <ChevronDown className="h-3.5 w-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={handleAddPage}
-              disabled={pageCount >= maxAllowedPages}
-              className={`ml-0.5 inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-semibold transition cursor-pointer disabled:opacity-30 ${
-                isLight
-                  ? "bg-amber-500/15 text-amber-800 hover:bg-amber-500/25"
-                  : "bg-amber-500/20 text-amber-300 hover:bg-amber-500/30"
-              }`}
-              title={
-                pageCount >= maxAllowedPages
-                  ? "Limite máximo de páginas atingido"
-                  : "Adicionar nova página embaixo (+ espaço)"
-              }
-            >
-              <Plus className="h-3 w-3" />
-              <span>Página</span>
-            </button>
-          </div>
+        <div className={`${l.grupo} ${l.larga460}`} role="group" aria-label="Cor">
+          {cores}
+        </div>
+        <div className={`${l.grupo} ${l.larga640}`} role="group" aria-label="Espessura">
+          {espessuras}
+        </div>
 
-          {showZoomControls && (
-            <div className={`flex items-center gap-1 rounded-lg border px-1 ${isLight ? "border-slate-200 bg-slate-50" : "border-white/10 bg-white/5"}`} aria-label="Controles de zoom da lousa">
-              <button type="button" onClick={() => setZoom(value => Math.max(0.5, Math.round((value - 0.1) * 10) / 10))} disabled={zoom <= 0.5} className="rounded p-1.5 disabled:opacity-30" title="Diminuir zoom"><ZoomOut className="h-4 w-4" /></button>
-              <span className="min-w-12 text-center text-xs tabular-nums">{Math.round(zoom * 100)}%</span>
-              <button type="button" onClick={() => setZoom(value => Math.min(2, Math.round((value + 0.1) * 10) / 10))} disabled={zoom >= 2} className="rounded p-1.5 disabled:opacity-30" title="Aumentar zoom"><ZoomIn className="h-4 w-4" /></button>
-              <button type="button" onClick={() => { setZoom(1); if (viewportRef.current) { viewportRef.current.scrollLeft = 0; viewportRef.current.scrollTop = 0; } }} className="rounded p-1.5" title="Centralizar lousa"><LocateFixed className="h-4 w-4" /></button>
+        <div className={l.grupo}>
+          <button type="button" className="at-ic" onClick={handleUndo} disabled={!historyState.undo} title="Desfazer" aria-label="Desfazer">
+            <Icone d="M8 5L4 9l4 4M4 9h10a5 5 0 0 1 0 10h-3" />
+          </button>
+          <button type="button" className="at-ic" onClick={handleRedo} disabled={!historyState.redo} title="Refazer" aria-label="Refazer">
+            <Icone d="M16 5l4 4-4 4M20 9H10a5 5 0 0 0 0 10h3" />
+          </button>
+        </div>
+
+        <div className={`${l.grupo} ${l.larga860}`} role="group" aria-label="Páginas da lousa">
+          {paginas}
+        </div>
+
+        <div className={l.mais}>
+          <button type="button" className="at-ic" aria-expanded={mais} aria-label="Mais opções da lousa" title="Mais opções" onClick={() => setMais((v) => !v)}>
+            <span className={`${l.larga460} at-ic`}>
+              <Icone d="M5 12h.01M12 12h.01M19 12h.01" largura={3.5} />
+            </span>
+            <i className={l.estreita460} style={{ "--x": activeColor } as React.CSSProperties} />
+          </button>
+          {mais && (
+            <div className={l.caixa}>
+              <div className={`${l.grupo} ${l.estreita460}`} role="group" aria-label="Cor">
+                {cores}
+              </div>
+              <div className={`${l.grupo} ${l.estreita640}`} role="group" aria-label="Espessura">
+                {espessuras}
+              </div>
+              <div className={`${l.grupo} ${l.estreita860}`} role="group" aria-label="Páginas da lousa">
+                {paginas}
+              </div>
+              {showZoomControls && (
+                <div className={l.grupo} role="group" aria-label="Zoom da lousa">
+                  <button type="button" className="at-ic" onClick={() => setZoom(value => Math.max(0.5, Math.round((value - 0.1) * 10) / 10))} disabled={zoom <= 0.5} title="Diminuir zoom" aria-label="Diminuir zoom">
+                    <Icone d="M5 12h14" />
+                  </button>
+                  <span>{Math.round(zoom * 100)}%</span>
+                  <button type="button" className="at-ic" onClick={() => setZoom(value => Math.min(2, Math.round((value + 0.1) * 10) / 10))} disabled={zoom >= 2} title="Aumentar zoom" aria-label="Aumentar zoom">
+                    <Icone d="M5 12h14M12 5v14" />
+                  </button>
+                  <button type="button" className="at-texto ml-3" title="Centralizar lousa" onClick={() => { setZoom(1); if (viewportRef.current) { viewportRef.current.scrollLeft = 0; viewportRef.current.scrollTop = 0; } }}>
+                    Voltar ao início
+                  </button>
+                </div>
+              )}
+              <button type="button" className="at-opcao" aria-pressed={autoShape} onClick={() => setAutoShape((prev) => !prev)}>
+                Acertar reta e círculo quando eu segurar o fim do traço
+              </button>
+              <button type="button" className="at-opcao" aria-pressed={stylusMode} onClick={() => setStylusMode((prev) => !prev)}>
+                Só a caneta escreve, a mão não risca
+              </button>
+              <button
+                type="button"
+                className="at-texto"
+                title="Limpar Lousa"
+                disabled={strokeCount === 0}
+                onClick={() => {
+                  handleClear();
+                  setMais(false);
+                }}
+              >
+                Limpar a lousa
+              </button>
             </div>
           )}
-          {shapeBadge && (
-            <span
-              role="status"
-              aria-live="polite"
-              className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
-                isLight
-                  ? "border-amber-400/50 bg-amber-50 text-amber-800"
-                  : "border-amber-400/40 bg-amber-500/15 text-amber-300"
-              }`}
-            >
-              <Shapes className="h-3 w-3" />
-              <span>{shapeBadge}</span>
-            </span>
-          )}
-          <button
-            type="button"
-            onClick={() => setAutoShape((prev) => !prev)}
-            title="Completar figuras geométricas ao segurar a ponta no final do traço"
-            aria-pressed={autoShape}
-            className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-xs font-medium transition cursor-pointer ${
-              autoShape
-                ? "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300 font-semibold"
-                : isLight
-                ? "border-slate-300 bg-slate-100 text-slate-500 hover:text-slate-900"
-                : "border-white/10 bg-white/5 text-gray-400 hover:text-white"
-            }`}
-          >
-            <Shapes className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Formas</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setStylusMode((prev) => !prev)}
-            className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition cursor-pointer ${
-              stylusMode
-                ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-bold"
-                : isLight
-                ? "border-slate-300 bg-slate-100 text-slate-500 hover:text-slate-900"
-                : "border-white/10 bg-white/5 text-gray-400 hover:text-white"
-            }`}
-          >
-            {stylusMode ? "✏️ S-Pen: Rejeição de Palma ATIVA" : "👆 Toque + Caneta"}
-          </button>
-
-          <button
-            type="button"
-            onClick={handleUndo}
-            disabled={!historyState.undo}
-            className={`rounded p-1.5 disabled:opacity-30 transition cursor-pointer ${
-              isLight
-                ? "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-                : "text-gray-400 hover:bg-white/10 hover:text-white"
-            }`}
-            title="Desfazer"
-          >
-            <Undo2 className="w-4 h-4" />
-          </button>
-
-          <button
-            type="button"
-            onClick={handleRedo}
-            disabled={!historyState.redo}
-            className={`rounded p-1.5 disabled:opacity-30 transition cursor-pointer ${
-              isLight
-                ? "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-                : "text-gray-400 hover:bg-white/10 hover:text-white"
-            }`}
-            title="Refazer"
-          >
-            <Redo2 className="w-4 h-4" />
-          </button>
-
-          <button
-            type="button"
-            onClick={handleClear}
-            disabled={strokeCount === 0}
-            className="rounded p-1.5 text-rose-500 hover:bg-rose-500/10 disabled:opacity-30 transition cursor-pointer"
-            title="Limpar Lousa"
-          >
-            <Trash2 className="w-4 h-4" />
-          </button>
         </div>
       </div>
 
-      {/* Container Dual-Canvas com touch-action: none estrito e isolamento de camada GPU */}
-      <div
-        ref={viewportRef}
-        onScroll={handleViewportScroll}
-        style={{
-          touchAction: "none",
-          contain: "paint layout",
-          isolation: "isolate",
-        }}
-        className={`relative w-full overflow-auto rounded-lg border transition-colors select-none ${
-          isLight
-            ? "border-slate-200 bg-white"
-            : "border-white/10 bg-[#08070F]"
-        } ${canvasHeightClass}`}
-      >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-0 flex items-center justify-center overflow-hidden select-none"
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/images/lemmas-watermark.png"
-            alt=""
-            draggable={false}
-            className={`h-auto w-[min(65%,400px)] rounded-2xl object-contain transition-opacity ${
-              isLight ? "opacity-[0.14]" : "opacity-[0.12]"
-            }`}
-          />
-        </div>
+      {/* Duas camadas de canvas, com touch-action: none estrito e isolamento de camada GPU */}
+      <div ref={viewportRef} onScroll={handleViewportScroll} className={`${l.quadro} ${canvasHeightClass}`}>
         <div style={{ width: baseSize.width * zoom || "100%", height: baseSize.height * zoom || "100%" }} aria-hidden="true" />
         <div
           ref={containerRef}
@@ -1167,89 +1076,64 @@ export const SpenSmartCanvas: React.FC<SpenSmartCanvasProps> = ({
             width: baseSize.width || "100%",
             height: baseSize.height || "100%",
           }}
-          className={`absolute left-0 top-0 z-10 min-h-full min-w-full ${
-            isLight
-              ? "bg-[radial-gradient(#00000018_1px,transparent_1px)] [background-size:20px_20px]"
-              : "bg-[radial-gradient(#ffffff15_1px,transparent_1px)] [background-size:20px_20px]"
-          }`}
+          className={l.pontos}
         >
-        {pageHeight > 0 && pageCount > 1 && (
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
-            {Array.from({ length: pageCount - 1 }, (_, i) => {
+          {pageHeight > 0 &&
+            Array.from({ length: pageCount - 1 }, (_, i) => {
               const dividerTop = (i + 1) * pageHeight;
               if (dividerTop >= (baseSize.height || Infinity)) return null;
               return (
-                <div
-                  key={dividerTop}
-                  style={{ top: dividerTop }}
-                  className={`absolute inset-x-0 border-t border-dashed ${
-                    isLight ? "border-slate-300/80" : "border-white/15"
-                  }`}
-                >
-                  <span
-                    className={`absolute right-3 -top-2.5 rounded px-1.5 py-0.5 text-[10px] font-mono ${
-                      isLight
-                        ? "bg-slate-100/90 text-slate-500 border border-slate-200"
-                        : "bg-[#12101f]/90 text-zinc-400 border border-white/10"
-                    }`}
-                  >
-                    Página {i + 2}
-                  </span>
+                <div key={dividerTop} style={{ top: dividerTop }} className={l.pagina} aria-hidden="true">
+                  <span>Página {i + 2}</span>
                 </div>
               );
             })}
-          </div>
-        )}
-        <canvas
-          ref={baseCanvasRef}
-          style={{
-            touchAction: "none",
-            willChange: "transform",
-            transform: "translateZ(0)",
-          }}
-          className="pointer-events-none absolute inset-0 h-full w-full"
-        />
-        <canvas
-          ref={inkCanvasRef}
-          onContextMenu={(e) => e.preventDefault()}
-          style={{
-            touchAction: "none",
-            willChange: "transform",
-            transform: "translateZ(0)",
-            WebkitUserSelect: "none",
-            userSelect: "none",
-          }}
-          aria-label="Área de desenho"
-          onPointerDown={() => viewportRef.current?.parentElement?.focus({ preventScroll: true })}
-          className="absolute inset-0 h-full w-full cursor-crosshair"
-        />
+          <canvas
+            ref={baseCanvasRef}
+            style={{
+              touchAction: "none",
+              willChange: "transform",
+              transform: "translateZ(0)",
+            }}
+            className="pointer-events-none absolute inset-0 h-full w-full"
+          />
+          <canvas
+            ref={inkCanvasRef}
+            onContextMenu={(e) => e.preventDefault()}
+            style={{
+              touchAction: "none",
+              willChange: "transform",
+              transform: "translateZ(0)",
+              WebkitUserSelect: "none",
+              userSelect: "none",
+            }}
+            aria-label="Área de desenho"
+            onPointerDown={() => {
+              viewportRef.current?.parentElement?.focus({ preventScroll: true });
+              setMais(false);
+            }}
+            className="absolute inset-0 h-full w-full cursor-crosshair"
+          />
         </div>
       </div>
 
+      {strokeCount === 0 && (
+        <p className={l.convite} data-convite>
+          <span>Comece por qualquer canto. A lousa abre espaço quando você escreve.</span>
+        </p>
+      )}
+      {shapeBadge && (
+        <p className={l.forma} role="status">
+          {shapeBadge}
+        </p>
+      )}
+
       {!hideFooterEvaluate && (
-        <div
-          className={`mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3 ${
-            isLight
-              ? "border-amber-500/30 bg-amber-50 text-slate-700"
-              : "border-amber-500/20 bg-amber-500/5 text-gray-300"
-          }`}
-        >
-          <div className="text-xs">
-            <strong className={isLight ? "text-amber-700" : "text-amber-300"}>
-              Avaliação do Rascunho da Lousa:
-            </strong>{" "}
-            Submete o desenvolvimento manuscrito para transcrição LaTeX e validação passo a passo.
-          </div>
-          <button
-            type="button"
-            disabled={isEvaluating || strokeCount === 0}
-            onClick={handleExportAndEvaluate}
-            className="rounded-lg bg-amber-400 px-4 py-2 text-sm font-bold text-black transition hover:bg-amber-300 disabled:opacity-50 cursor-pointer shadow-xs"
-          >
-            {isEvaluating
-              ? "Analisando Manuscrito..."
-              : "⚡ Avaliar Rascunho da Lousa com MathAI Engine"}
+        <div className={l.avaliar}>
+          <button type="button" className={primaryEvaluate ? "at-botao" : "at-contorno"} disabled={isEvaluating || strokeCount === 0} onClick={handleExportAndEvaluate}>
+            {isEvaluating ? "Lendo a sua letra…" : "Conferir minha resolução"}
           </button>
+          <p>A MathAI Engine lê a sua letra e confere a conta passo a passo.</p>
         </div>
       )}
     </div>
