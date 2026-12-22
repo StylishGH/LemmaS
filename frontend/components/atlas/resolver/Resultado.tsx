@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRef } from "react";
 import QuestionDiscussion from "@/components/community/QuestionDiscussion";
 import LemaBadge from "@/components/math/LemaBadge";
+import { lemaConferido } from "@/lib/lemas";
 import { MathText } from "@/components/math/MathDisplay";
 import { hasImageAlternatives } from "@/lib/math-parser";
 import { nomeDaProva } from "../banco/FolhaQuestao";
@@ -163,7 +164,7 @@ export function Resultado({ treino, itens, visiveis, minutos, segundos, filtro, 
               <span>
                 {nomeDaProva(aberta.q)}. {[aberta.q.materia, aberta.q.topico].filter((x, i, l) => x && l.indexOf(x) === i).join(", ")}.
               </span>
-              {(aberta.q.lema_codigo || aberta.q.lema_id) && <LemaBadge lemaCodigo={aberta.q.lema_codigo} lemaId={aberta.q.lema_id} variant="compact" />}
+              {lemaConferido(aberta.q) && <LemaBadge lemaCodigo={aberta.q.lema_codigo} lemaId={aberta.q.lema_id} variant="compact" />}
             </div>
             <div className={s.enunciado}>
               <MathText text={aberta.q.enunciado_limpo || aberta.q.enunciado} />

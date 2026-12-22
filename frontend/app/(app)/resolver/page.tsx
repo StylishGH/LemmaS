@@ -15,6 +15,7 @@ import ReportarQuestaoModal from "@/components/ReportarQuestaoModal";
 import { OcrReview } from "@/components/avaliacao/OcrReview";
 import QuestionDiscussion from "@/components/community/QuestionDiscussion";
 import LemaBadge from "@/components/math/LemaBadge";
+import { lemaConferido } from "@/lib/lemas";
 import { Dificuldade, nomeDaProva } from "@/components/atlas/banco/FolhaQuestao";
 import { Figura } from "@/components/atlas/Figura";
 import { Janela } from "@/components/atlas/Janela";
@@ -1802,7 +1803,7 @@ function ResolverContent() {
               {isDiscursiva && ", discursiva"}.
             </span>
             <Dificuldade nivel={currentQ.dificuldade} />
-            {!isSimuladoAtivo && (currentQ.lema_codigo || currentQ.lema_id) && <LemaBadge lemaCodigo={currentQ.lema_codigo} lemaId={currentQ.lema_id} />}
+            {!isSimuladoAtivo && lemaConferido(currentQ) && <LemaBadge lemaCodigo={currentQ.lema_codigo} lemaId={currentQ.lema_id} />}
           </div>
 
           <div className={s.enunciado}>

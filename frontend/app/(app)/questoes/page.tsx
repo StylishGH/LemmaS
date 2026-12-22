@@ -565,16 +565,14 @@ export default function BancoQuestoesPage() {
     if (!folhaNoCelular) return;
     const voltar = () => setFolhaNoCelular(false);
     window.addEventListener("popstate", voltar);
-    document.documentElement.style.overflow = "hidden";
     folhaRef.current?.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
     return () => {
       window.removeEventListener("popstate", voltar);
-      document.documentElement.style.overflow = "";
     };
   }, [folhaNoCelular]);
 
   // ============================================================
-  // Filtros na frase
+  // Filtros da barra
   // ============================================================
   const semCoringa = (lista: string[]) => lista.filter((v) => v !== VAL_TODAS && v !== VAL_TODOS);
   const juntar = (nomes: string[]) =>
@@ -599,9 +597,9 @@ export default function BancoQuestoesPage() {
   const assuntos: Assunto[] = [
     {
       id: "prova",
-      ligacao: "de",
-      vazio: "qualquer prova",
-      escolhido: juntar(semCoringa(bancaFiltro)) || (categoriaBancaFiltro !== "Todas" ? (nomeCategoria || categoriaBancaFiltro).toLowerCase() : null),
+      nome: "Prova",
+      vazio: "Todas",
+      escolhido: juntar(semCoringa(bancaFiltro)) || (categoriaBancaFiltro !== "Todas" ? nomeCategoria || categoriaBancaFiltro : null),
       grupos: [{ opcoes: comNome(bancasOrdenadas), escolhidas: bancaFiltro, alternar: handleSelectBanca, procurar: "Procurar uma prova" }],
       topo: (
         <div className="at-seg" role="group" aria-label="Tipo de prova">
@@ -628,8 +626,8 @@ export default function BancoQuestoesPage() {
     },
     {
       id: "assunto",
-      ligacao: "sobre",
-      vazio: "qualquer assunto",
+      nome: "Assunto",
+      vazio: "Todos",
       escolhido: juntar([subtopicoFiltro, topicoFiltro, materiaFiltro].map(semCoringa).find((l) => l.length) || []),
       grupos: [
         { titulo: "Matéria", opcoes: comNome(materiasDisponiveis), escolhidas: materiaFiltro, alternar: handleSelectMateria },
@@ -645,15 +643,16 @@ export default function BancoQuestoesPage() {
     },
     {
       id: "dificuldade",
-      ligacao: "com",
-      vazio: "qualquer dificuldade",
-      escolhido: numDificuldades > 0 ? `dificuldade ${juntar(rotulos(dificuldadesDisponiveis, semCoringa(dificuldadeFiltro)))?.toLowerCase()}` : null,
+      nome: "Dificuldade",
+      vazio: "Todas",
+      escolhido: numDificuldades > 0 ? juntar(rotulos(dificuldadesDisponiveis, semCoringa(dificuldadeFiltro))) : null,
       grupos: [{ opcoes: comRotulo(dificuldadesDisponiveis), escolhidas: dificuldadeFiltro, alternar: handleSelectDificuldade }],
       limpar: () => handleSelectDificuldade(VAL_TODAS),
     },
     {
       id: "mais",
-      vazio: "Mais filtros",
+      nome: "Ano, formato e fase",
+      vazio: "Todos",
       escolhido: juntar(maisFiltros),
       grupos: [
         { titulo: `Ano, de ${anoMin} a ${anoMax}`, opcoes: anosVisiveis, escolhidas: anoFiltro, alternar: handleSelectAno },
@@ -675,53 +674,56 @@ export default function BancoQuestoesPage() {
 
   return (
     <>
-      <h1 className="sr-only">Banco de questões</h1>
-      <Filtros frase="Quero questões" assuntos={assuntos}>
-        <input
-          type="search"
-          className={`at-entrada ${f.busca}`}
-          value={busca}
-          onChange={(e) => {
-            setBusca(e.target.value);
-            setPage(1);
-          }}
-          placeholder="Buscar no enunciado ou #número"
-          aria-label="Buscar no enunciado, no assunto ou pelo número da questão"
-          autoComplete="off"
-        />
-        <div className={f.resultado}>
-          <p aria-live="polite">
-            {loading && !questoes.length ? "Procurando questões." : loadError ? "" : <b>{plural(total)}</b>}
-            {busca.trim() !== "" && <span className="at-apoio"> Busca: &ldquo;{busca.trim()}&rdquo;</span>}
-          </p>
-          {lemaFiltro && (
-            <button type="button" className="at-texto" onClick={() => setLemaFiltro(null)}>
-              Soltar o lema {lemaFiltro}
+      <div className={f.cabeca}>
+        <h1>Banco de questões</h1>
+        {questoes.length > 0 && escolhidas.length === 0 && (
+          <div className={f.lote}>
+            <button type="button" className="at-contorno at-curto" onClick={handleTreinarListaEstudo}>
+              Treinar todas
             </button>
-          )}
-          {temFiltro && (
-            <button type="button" className="at-texto" onClick={limparFiltros}>
-              Limpar filtros
+            <button type="button" className="at-contorno at-curto" onClick={() => setModalSimuladoAberto(true)}>
+              Montar simulado
             </button>
-          )}
-          {questoes.length > 0 && (
-            <div className={f.lote}>
-              <button type="button" className="at-texto" onClick={alternarPagina}>
-                {paginaToda ? "Tirar a página da trilha" : "Pôr a página na trilha"}
-              </button>
-              {escolhidas.length === 0 && (
-                <>
-                  <button type="button" className="at-texto" onClick={handleTreinarListaEstudo}>
-                    Treinar todas
-                  </button>
-                  <button type="button" className="at-contorno at-curto" onClick={() => setModalSimuladoAberto(true)}>
-                    Montar simulado
-                  </button>
-                </>
-              )}
-            </div>
-          )}
-        </div>
+          </div>
+        )}
+      </div>
+      <Filtros
+        assuntos={assuntos}
+        busca={
+          <input
+            type="search"
+            className="at-entrada"
+            value={busca}
+            onChange={(e) => {
+              setBusca(e.target.value);
+              setPage(1);
+            }}
+            placeholder="Buscar no enunciado ou #número"
+            aria-label="Buscar no enunciado, no assunto ou pelo número da questão"
+            autoComplete="off"
+          />
+        }
+      />
+      <div className={f.resultado}>
+        <p aria-live="polite">
+          {loading && !questoes.length ? "Procurando questões." : loadError ? "" : <b>{plural(total)}</b>}
+          {busca.trim() !== "" && <span className="at-apoio"> Busca: &ldquo;{busca.trim()}&rdquo;</span>}
+        </p>
+        {lemaFiltro && (
+          <button type="button" className="at-texto" onClick={() => setLemaFiltro(null)}>
+            Soltar o lema {lemaFiltro}
+          </button>
+        )}
+        {temFiltro && (
+          <button type="button" className="at-texto" onClick={limparFiltros}>
+            Limpar filtros
+          </button>
+        )}
+        {questoes.length > 0 && (
+          <button type="button" className="at-texto" onClick={alternarPagina}>
+            {paginaToda ? "Desmarcar a página" : "Selecionar a página"}
+          </button>
+        )}
         {perfilAtivoDescricao && (
           <p className={f.plano}>
             Todo o acervo, com prioridade para o seu plano: <strong>{perfilAtivoDescricao}</strong>.{" "}
@@ -737,7 +739,7 @@ export default function BancoQuestoesPage() {
             </button>
           </p>
         )}
-      </Filtros>
+      </div>
 
       {loadError ? (
         <div className={f.vazio} role="alert">
@@ -771,20 +773,20 @@ export default function BancoQuestoesPage() {
                       type="checkbox"
                       checked={selectedIds.has(q.id)}
                       onChange={() => alternarNaTrilha(q)}
-                      aria-label={`Pôr na trilha: ${nomeDaProva(q)}, ${q.topico || q.materia}`}
+                      aria-label={`Selecionar ${nomeDaProva(q)}, ${q.topico || q.materia}`}
                     />
                     <i />
                   </label>
                   <button type="button" aria-current={q === aberta || undefined} onClick={() => abrir(q)}>
-                    <span className={`at-corte ${f.trecho}`}>
-                      <Enunciado texto={resumirEnunciado(q.enunciado)} />
-                    </span>
                     <span className={f.miolo}>
                       <span>
-                        {nomeDaProva(q)}, {q.topico || q.materia}
-                        {q.figura_path ? ", com figura" : ""}
+                        <b>{nomeDaProva(q)}</b>
+                        <span>{q.topico || q.materia}</span>
                       </span>
                       <Dificuldade nivel={q.dificuldade} />
+                    </span>
+                    <span className={`at-corte ${f.trecho}`}>
+                      <Enunciado texto={resumirEnunciado(q.enunciado)} />
                     </span>
                   </button>
                 </li>
@@ -823,7 +825,7 @@ export default function BancoQuestoesPage() {
                     <button type="button" className={`at-texto ${f.volta}`} onClick={() => window.history.back()}>
                       Voltar à lista
                     </button>
-                    <span>{posicao ? `${posicao.toLocaleString("pt-BR")} de ${total.toLocaleString("pt-BR")}` : "Da sua trilha"}</span>
+                    <span>{posicao ? `${posicao.toLocaleString("pt-BR")} de ${total.toLocaleString("pt-BR")}` : "Da sua seleção"}</span>
                     <button type="button" className="at-ic" aria-label="Questão anterior" disabled={posicao === 1} onClick={() => andar(-1)}>
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <path d="M15 5l-7 7 7 7" />

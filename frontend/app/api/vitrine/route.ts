@@ -1,10 +1,9 @@
 import { NextResponse } from "next/server";
 import { getQuestionMetadataIndex, getUiMateriaName } from "@/lib/question-filters";
 import { createClient } from "@/lib/supabase-server";
+import { lemasComNome } from "@/lib/lemas";
 import type { DadosVitrine, LemaVitrine } from "@/components/landing/dados";
 
-/** "Lema Tático de Triângulos: Configuração Canônica #148": entrada numerada, sem conteúdo para mostrar. */
-const NUMERADO = /#\d+/;
 const PAGINA = 1000;
 
 /**
@@ -17,7 +16,7 @@ export async function GET() {
     const lerLemas = (de: number) =>
       supabase
         .from("lemmas")
-        .select("titulo, materia, gatilho_reconhecimento, formula_latex, intuicao_prova")
+        .select("codigo, titulo, materia, topico, gatilho_reconhecimento, formula_latex, intuicao_prova")
         .order("id", { ascending: true })
         .range(de, de + PAGINA - 1);
 
@@ -37,10 +36,7 @@ export async function GET() {
       provas[prova][materia] = (provas[prova][materia] || 0) + 1;
     }
 
-    const lemas: LemaVitrine[] = paginas
-      .flatMap((p) => p.data || [])
-      .filter((l) => l.titulo && l.formula_latex && !NUMERADO.test(l.titulo))
-      .map((l) => [l.titulo, l.materia, l.gatilho_reconhecimento || "", l.formula_latex, l.intuicao_prova || ""]);
+    const lemas: LemaVitrine[] = lemasComNome(paginas.flatMap((p) => p.data || [])).map((l) => [l.titulo, l.materia, l.quando, l.formula, l.porque]);
 
     const corpo: DadosVitrine = { total: indice.rows.length, provas, lemas };
     return NextResponse.json(corpo, {

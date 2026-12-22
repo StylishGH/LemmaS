@@ -296,9 +296,38 @@
   .at-seg > :hover {
     background: var(--leve);
   }
-  .at-seg > :is([aria-pressed="true"], [aria-selected="true"], [aria-checked="true"], :has(:checked)) {
+  .at-seg > :is([aria-pressed="true"], [aria-selected="true"], [aria-checked="true"], [aria-current], :has(:checked)) {
     background: var(--tinta);
     color: var(--fundo);
+  }
+  .at-vistas {
+    width: max-content;
+    max-width: 100%;
+  }
+  .at-vistas > * {
+    flex: 1 0 auto;
+    min-width: 108px;
+  }
+  @media (max-width: 520px) {
+    .at-vistas {
+      width: 100%;
+    }
+    .at-vistas > * {
+      flex: 1 1 auto;
+      min-width: 0;
+      padding: 0 8px;
+    }
+    /* Quatro partes não cabem em uma linha: viram duas de duas */
+    .at-vistas:has(> :nth-child(4)) {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+    .at-vistas:has(> :nth-child(4)) > :nth-child(odd) {
+      border-left: 0;
+    }
+    .at-vistas > :nth-child(n + 3):not(:nth-child(3):last-child) {
+      border-top: 2px solid var(--tinta);
+    }
   }
   .at-seg input {
     position: absolute;

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { lemasComNome } from "@/lib/lemas";
 import { createClient } from "@/lib/supabase-server";
 import fs from "fs";
 import path from "path";
@@ -114,6 +115,13 @@ export async function GET(request: NextRequest) {
 
   const supabase = await createClient();
   await populateCache(supabase);
+
+  // Catálogo da página de lemas: só os que têm nome e conteúdo próprio
+  if (searchParams.has("nomeados")) {
+    const lemas = lemasComNome(cachedLemmasList || []);
+    if (lemas.length === 0) return NextResponse.json({ error: "Não deu para ler os lemas agora." }, { status: 503 });
+    return NextResponse.json({ lemas }, { headers: { "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400" } });
+  }
 
   // 1. Busca por código específico (ex: "LEMA-0008" ou "LEMA-8" ou "8")
   if (codigo) {

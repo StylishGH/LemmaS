@@ -17,7 +17,7 @@ interface Props {
   aoSimular: () => void;
 }
 
-/** As questões escolhidas, ligadas na ordem em que entraram. */
+/** As questões selecionadas, ligadas na ordem em que entraram. */
 export function Trilha({ questoes, atual, aoAbrir, aoTirar, aoLimpar, aoTreinar, aoSimular }: Props) {
   const fio = useRef<HTMLDivElement>(null);
   const n = questoes.length;
@@ -27,9 +27,9 @@ export function Trilha({ questoes, atual, aoAbrir, aoTirar, aoLimpar, aoTreinar,
   }, [n]);
 
   return (
-    <section className={s.trilha} aria-label="Sua trilha">
+    <section className={s.trilha} aria-label="Sua seleção">
       <div className={s.trilhaNome}>
-        <h2>Sua trilha</h2>
+        <h2>Sua seleção</h2>
         <p className="at-apoio" aria-live="polite">
           {n} {n === 1 ? "questão" : "questões"}
         </p>
@@ -51,7 +51,7 @@ export function Trilha({ questoes, atual, aoAbrir, aoTirar, aoLimpar, aoTreinar,
               />
               <div>
                 <span>{nomeDaProva(q)}</span>
-                <button type="button" aria-label={`Tirar ${nomeDaProva(q)} da trilha`} onClick={() => aoTirar(q.id)}>
+                <button type="button" aria-label={`Tirar ${nomeDaProva(q)} da seleção`} onClick={() => aoTirar(q.id)}>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
                     <path d="M6 6l12 12M18 6L6 18" />
                   </svg>
@@ -66,7 +66,7 @@ export function Trilha({ questoes, atual, aoAbrir, aoTirar, aoLimpar, aoTreinar,
           Limpar
         </button>
         <button type="button" className="at-contorno at-curto" onClick={aoSimular}>
-          Simulado
+          Montar simulado
         </button>
         <button type="button" className="at-botao at-curto" onClick={aoTreinar}>
           Treinar

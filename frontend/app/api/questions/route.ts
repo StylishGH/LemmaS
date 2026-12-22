@@ -15,7 +15,7 @@ import {
 } from "@/lib/question-filters";
 
 const QUESTION_SELECT_COLUMNS =
-  "id, materia, topico, subtopico, dificuldade, banca, ano, enunciado, figura_path, tipo, edicao, etapa, tipo_material, pais, categoria_banca, tipo_prova, fase_nivel, gabarito, solucao, estrategias_esperadas, lema_id, lema_codigo";
+  "id, materia, topico, subtopico, dificuldade, banca, ano, enunciado, figura_path, tipo, edicao, etapa, tipo_material, pais, categoria_banca, tipo_prova, fase_nivel, gabarito, solucao, estrategias_esperadas, lema_id, lema_codigo, lema_provenance";
 
 const SEARCH_CHUNK_SIZE = 1000;
 const SEARCH_CHUNK_CONCURRENCY = 6;

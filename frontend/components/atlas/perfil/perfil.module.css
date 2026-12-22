@@ -1,13 +1,19 @@
 .topo {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 16px 24px;
+  margin: 28px 0 26px;
+}
+.topo p {
+  max-width: 70ch;
+  margin-top: 6px;
+}
+.pessoa {
+  display: flex;
+  gap: 24px;
   align-items: center;
-  padding-bottom: 26px;
-  border-bottom: 2px solid var(--tinta);
+  margin-bottom: 30px;
 }
 .foto {
   display: grid;
+  flex: none;
   place-items: center;
   width: 92px;
   height: 92px;
@@ -26,42 +32,72 @@
   height: 100%;
   object-fit: cover;
 }
-.abas {
-  width: 240px;
-}
 
-.estudo {
+.campos {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(300px, 400px);
-  gap: 40px clamp(32px, 5vw, 80px);
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: 22px 32px;
   align-items: start;
-  padding-top: 30px;
+  max-width: 1080px;
 }
-.estudo > div > :global(.at-frase) {
-  max-width: 34em;
+.meta {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
 }
-.previa {
-  position: sticky;
-  top: 24px;
-  padding: 26px 28px 28px;
-  background: var(--folha);
-  border-top: 4px solid var(--traco);
+.meta > * + * {
+  border-left: 0;
 }
-
 .parte {
-  margin-top: 52px;
+  margin-top: 44px;
 }
-.cabeca {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 20px;
-  align-items: baseline;
+.parte legend {
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
 }
 .duas {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
   gap: 0 32px;
+  max-width: 1080px;
   margin-top: 10px;
+}
+
+/* Matérias de um lado, provas do outro */
+.ferramentas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  align-items: center;
+}
+.ferramentas input {
+  max-width: 440px;
+}
+.colunas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 clamp(36px, 5vw, 84px);
+  align-items: start;
+  margin-top: 34px;
+}
+.faixa:first-of-type {
+  margin-top: 16px;
+}
+
+/* Jeito das dicas e o exemplo do lado */
+.dicas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 460px);
+  gap: 32px clamp(32px, 5vw, 80px);
+  align-items: start;
+}
+.dicas fieldset {
+  border-bottom: 1px solid var(--linha);
+}
+.previa {
+  padding: 26px 28px 28px;
+  background: var(--folha);
+  border-top: 4px solid var(--traco);
 }
 .faixa {
   margin-top: 34px;
@@ -112,16 +148,7 @@
 }
 .materia label > span:not(.quantas) {
   flex: 1;
-  max-width: 62ch;
 }
-.materia label b,
-.materia label b + span {
-  display: block;
-}
-.materia label b {
-  font-weight: 500;
-}
-.materia label b + span,
 .quantas {
   color: var(--apoio);
 }
@@ -152,17 +179,6 @@
   padding: 2px 0;
 }
 
-.conta {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
-  gap: 22px 32px;
-  align-items: start;
-  max-width: 900px;
-  padding-top: 30px;
-}
-.conta[data-junto] {
-  padding-top: 16px;
-}
 .linhas {
   max-width: 900px;
   margin-top: 44px;
@@ -197,46 +213,19 @@
   background: var(--folha);
 }
 
-@media (max-width: 1100px) {
-  .estudo {
+@media (max-width: 1000px) {
+  .colunas,
+  .dicas {
     grid-template-columns: minmax(0, 1fr);
-    gap: 0;
   }
-  /* Sem coluna do lado, a dica de exemplo vem logo depois da frase que muda ela */
-  .estudo > div {
-    display: contents;
-  }
-  .estudo > div > :global(.at-frase),
-  .estudo > div > :global(.at-frase) + p {
-    order: -2;
-  }
-  .previa {
-    position: static;
-    order: -1;
-    margin-top: 30px;
+  .colunas > section + section {
+    margin-top: 44px;
   }
 }
 @media (max-width: 860px) {
-  .topo {
-    grid-template-columns: auto minmax(0, 1fr);
-  }
   .foto {
     width: 72px;
     height: 72px;
-  }
-  .abas {
-    grid-column: 1 / -1;
-    width: 100%;
-  }
-  .materia label {
-    flex-wrap: wrap;
-  }
-  .materia label > span:not(.quantas) {
-    flex-basis: 70%;
-  }
-  .quantas {
-    width: 100%;
-    padding-left: 32px;
   }
   .salvar {
     justify-content: space-between;

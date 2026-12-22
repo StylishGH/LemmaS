@@ -2,6 +2,9 @@
   padding: 30px var(--respiro) 56px;
 }
 
+.pagina > nav + .topo {
+  margin-top: 30px;
+}
 .topo {
   display: flex;
   flex-wrap: wrap;
@@ -248,12 +251,24 @@
   pointer-events: none;
 }
 
-/* Erros e últimas respostas */
+/* Fila de hoje, acertos, erros e últimas respostas */
+.bloco {
+  margin-top: 44px;
+}
+.resto {
+  padding: 12px 0;
+  border-top: 1px solid var(--linha);
+  color: var(--apoio);
+}
+.espera {
+  color: var(--apoio);
+  white-space: nowrap;
+}
 .duas {
   display: grid;
-  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 44px clamp(36px, 5vw, 84px);
-  margin-top: 52px;
+  margin-top: 44px;
 }
 .duas h2 + p {
   margin-top: 6px;
@@ -276,8 +291,16 @@
 .erros > :global(.at-contorno) {
   margin-top: 20px;
 }
-.erros .nota {
-  margin-top: 16px;
+.barra i[data-trilho] {
+  background: var(--leve);
+  border-radius: 0;
+}
+.barra i[data-trilho] i {
+  display: block;
+  height: 100%;
+}
+.nota {
+  margin-top: 18px;
   color: var(--apoio);
 }
 .respostas {
@@ -285,7 +308,7 @@
 }
 .respostas a {
   display: grid;
-  grid-template-columns: 96px minmax(0, 1fr) 84px;
+  grid-template-columns: 116px minmax(0, 1fr) auto;
   gap: 4px 18px;
   align-items: center;
   min-height: 49px;
@@ -312,6 +335,9 @@
 /* Questões novas */
 .novas {
   margin-top: 56px;
+}
+.novas h2 + p {
+  margin-top: 6px;
 }
 .novas ul {
   display: grid;

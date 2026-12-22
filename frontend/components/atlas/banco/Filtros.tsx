@@ -20,9 +20,9 @@ export interface Grupo {
 
 export interface Assunto {
   id: string;
-  /** Palavra antes da escolha na frase: "de", "sobre", "com". */
-  ligacao?: string;
-  /** O que aparece na frase quando nada foi escolhido. */
+  /** Nome do campo: "Prova", "Assunto". */
+  nome: string;
+  /** O que aparece no campo quando nada foi escolhido. */
   vazio: string;
   escolhido: string | null;
   grupos: Grupo[];
@@ -71,8 +71,8 @@ function ListaDeOpcoes({ grupo }: { grupo: Grupo }) {
   );
 }
 
-/** "Quero questões de ITA sobre Geometria com qualquer dificuldade": cada escolha abre uma lista marcável. */
-export function Filtros({ frase, assuntos, children }: { frase: string; assuntos: Assunto[]; children: ReactNode }) {
+/** Busca e filtros em uma barra só. Cada campo mostra a escolha atual e abre uma lista marcável. */
+export function Filtros({ busca, assuntos }: { busca: ReactNode; assuntos: Assunto[] }) {
   const [aberto, setAberto] = useState<string | null>(null);
   const ref = useRef<HTMLDivElement>(null);
   const atual = assuntos.find((a) => a.id === aberto);
@@ -96,48 +96,45 @@ export function Filtros({ frase, assuntos, children }: { frase: string; assuntos
   }, [aberto]);
 
   return (
-    <div className={s.filtros} role="search" aria-label="Filtrar questões">
-      <div ref={ref} className={s.frase}>
-        <div className="at-frase">
-          {frase}{" "}
-          {assuntos.map((a) => (
-            <span key={a.id}>
-              {a.ligacao}{" "}
-              <button
-                type="button"
-                data-filtro={a.id}
-                data-escolhido={a.escolhido ? "" : undefined}
-                aria-expanded={aberto === a.id}
-                aria-controls="painel-de-filtro"
-                onClick={() => setAberto(aberto === a.id ? null : a.id)}
-              >
-                {a.escolhido || a.vazio}
-              </button>{" "}
-            </span>
-          ))}
-        </div>
-        {atual && (
-          <div key={atual.id} id="painel-de-filtro" className={s.painel}>
-            {atual.topo}
-            <div className={s.grupos}>
-              {atual.grupos.map((g, i) => (
-                <ListaDeOpcoes key={g.titulo || i} grupo={g} />
-              ))}
-            </div>
-            <div className={s.painelPe}>
-              <button type="button" className="at-botao at-curto" onClick={() => setAberto(null)}>
-                Pronto
-              </button>
-              {atual.escolhido && (
-                <button type="button" className="at-texto" onClick={atual.limpar}>
-                  Limpar esta parte
-                </button>
-              )}
-            </div>
-          </div>
-        )}
+    <div ref={ref} className={s.filtros} role="search" aria-label="Filtrar questões">
+      <div className={s.barra}>
+        <div className={s.campoBusca}>{busca}</div>
+        {assuntos.map((a) => (
+          <button
+            key={a.id}
+            type="button"
+            className={s.campo}
+            data-filtro={a.id}
+            data-escolhido={a.escolhido ? "" : undefined}
+            aria-expanded={aberto === a.id}
+            aria-controls="painel-de-filtro"
+            onClick={() => setAberto(aberto === a.id ? null : a.id)}
+          >
+            <span>{a.nome}</span>
+            <b>{a.escolhido || a.vazio}</b>
+          </button>
+        ))}
       </div>
-      {children}
+      {atual && (
+        <div key={atual.id} id="painel-de-filtro" className={s.painel}>
+          {atual.topo}
+          <div className={s.grupos}>
+            {atual.grupos.map((g, i) => (
+              <ListaDeOpcoes key={g.titulo || i} grupo={g} />
+            ))}
+          </div>
+          <div className={s.painelPe}>
+            <button type="button" className="at-botao at-curto" onClick={() => setAberto(null)}>
+              Pronto
+            </button>
+            {atual.escolhido && (
+              <button type="button" className="at-texto" onClick={atual.limpar}>
+                Limpar esta parte
+              </button>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

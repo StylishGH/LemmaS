@@ -30,6 +30,7 @@ export interface Question {
   estrategias_esperadas?: string | string[] | null;
   lema_id?: number | null;
   lema_codigo?: string | null;
+  lema_provenance?: string | null;
 }
 
 export const ehDiscursiva = (q: Question) => q.tipo?.toLowerCase() === "discursiva" || !!q.gabarito?.toLowerCase().includes("discursiv");
@@ -112,7 +113,7 @@ export function FolhaQuestao({ q, topo, naTrilha, aoAlternarTrilha, aoReportar }
           Resolver
         </Link>
         <button type="button" className="at-texto" aria-pressed={naTrilha} onClick={aoAlternarTrilha}>
-          {naTrilha ? "Tirar da trilha" : "Pôr na trilha"}
+          {naTrilha ? "Desmarcar" : "Selecionar"}
         </button>
       </div>
     </>

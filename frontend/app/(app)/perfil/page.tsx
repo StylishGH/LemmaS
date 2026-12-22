@@ -19,6 +19,14 @@ const mostrarSePedido = (el: HTMLElement | null) => {
   if (el && window.location.hash === ANCORA_APELIDO) el.scrollIntoView({ block: "center" });
 };
 
+const ABAS = [
+  { id: "objetivo", nome: "Objetivo", titulo: "Para que você estuda", texto: "O painel e o banco usam isto para escolher o que mostrar primeiro." },
+  { id: "plano", nome: "Matérias e provas", titulo: "O que entra no seu plano", texto: "Marque só o que você quer estudar. A ordem segue o seu objetivo e o que cada matéria pede antes." },
+  { id: "dicas", nome: "Dicas", titulo: "Como a IA te ajuda", texto: "O jeito muda a explicação. A resposta continua sendo sua." },
+  { id: "conta", nome: "Conta", titulo: "Sua conta", texto: "" },
+] as const;
+type Aba = (typeof ABAS)[number]["id"];
+
 const MINUTOS = Array.from({ length: 12 }, (_, i) => (i + 1) * 15);
 const METAS = Array.from({ length: 10 }, (_, i) => (i + 1) * 5);
 /** Mantém na lista o valor que já veio do banco, mesmo fora das opções. */
@@ -64,7 +72,7 @@ function compressAvatar(file: File, maxSize = 256): Promise<string> {
         } else {
           if (height > maxSize) {
             width = Math.round((width * maxSize) / height);
-            width = maxSize;
+            height = maxSize;
           }
         }
         const canvas = document.createElement("canvas");
@@ -120,8 +128,9 @@ function calcularFocoSugerido(
 export default function PerfilPage() {
   const { profile, loading, saveProfile, logout } = useUserProfile();
   const hash = useSyncExternalStore(semAssinatura, () => window.location.hash, () => "");
-  const [abaEscolhida, setAbaEscolhida] = useState<"estudo" | "conta" | null>(null);
-  const aba = abaEscolhida ?? (hash === ANCORA_APELIDO ? "conta" : "estudo");
+  const [abaEscolhida, setAbaEscolhida] = useState<Aba | null>(null);
+  const aba = abaEscolhida ?? (hash === ANCORA_APELIDO ? "conta" : "objetivo");
+  const { titulo, texto } = ABAS.find((a) => a.id === aba)!;
   const [nome, setNome] = useState(profile.nome);
   const [email, setEmail] = useState(profile.email);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -377,133 +386,153 @@ export default function PerfilPage() {
 
   return (
     <div className="at-pagina">
+      <div className="at-seg at-vistas" role="group" aria-label="Partes do perfil">
+        {ABAS.map((a) => (
+          <button key={a.id} type="button" aria-pressed={aba === a.id} onClick={() => setAbaEscolhida(a.id)}>
+            {a.nome}
+          </button>
+        ))}
+      </div>
       <header className={s.topo}>
-        <button type="button" className={s.foto} onClick={() => fileInputRef.current?.click()} disabled={salvandoFoto} aria-label="Trocar a foto do perfil">
-          {currentFoto && !imgError ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={currentFoto} alt="" onError={() => setImgError(true)} />
-          ) : (
-            userInitials
-          )}
-        </button>
-        <input ref={fileInputRef} type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={handleUploadFoto} className="hidden" />
-        <div>
-          <h1 className="at-titulo">{nome || "Estudante"}</h1>
-          <p className="at-apoio">
-            {email || "Sem e-mail cadastrado"}
-            {!profile.emailVerificado && ", ainda não confirmado"}
-            {profile.streakDias > 0 && `. ${profile.streakDias} ${profile.streakDias === 1 ? "dia seguido" : "dias seguidos"} estudando`}
-          </p>
-          <div className="flex flex-wrap items-center gap-x-5">
-            <button type="button" className="at-texto" onClick={() => fileInputRef.current?.click()} disabled={salvandoFoto}>
-              {salvandoFoto ? "Salvando a foto…" : currentFoto ? "Trocar foto" : "Pôr uma foto"}
-            </button>
-            {currentFoto && (
-              <button type="button" className="at-texto" onClick={() => setTirarFoto(true)} disabled={salvandoFoto}>
-                Tirar foto
-              </button>
-            )}
-            {fotoFeedback && <span role="status">{fotoFeedback}</span>}
-          </div>
-        </div>
-        <div className={`at-seg ${s.abas}`} role="group" aria-label="Partes do perfil">
-          <button type="button" aria-pressed={aba === "estudo"} onClick={() => setAbaEscolhida("estudo")}>
-            Estudo
-          </button>
-          <button type="button" aria-pressed={aba === "conta"} onClick={() => setAbaEscolhida("conta")}>
-            Conta
-          </button>
-        </div>
+        <h1 className="at-titulo">{titulo}</h1>
+        {texto && <p className="at-apoio">{texto}</p>}
       </header>
 
+      {aba === "conta" && (
+        <div className={s.pessoa}>
+          <button type="button" className={s.foto} onClick={() => fileInputRef.current?.click()} disabled={salvandoFoto} aria-label="Trocar a foto do perfil">
+            {currentFoto && !imgError ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={currentFoto} alt="" onError={() => setImgError(true)} />
+            ) : (
+              userInitials
+            )}
+          </button>
+          <input ref={fileInputRef} type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={handleUploadFoto} className="hidden" />
+          <div>
+            <p>
+              <b>{nome || "Estudante"}</b>
+            </p>
+            <p className="at-apoio">
+              {email || "Sem e-mail cadastrado"}
+              {!profile.emailVerificado && ", ainda não confirmado"}
+            </p>
+            <div className="flex flex-wrap items-center gap-x-5">
+              <button type="button" className="at-texto" onClick={() => fileInputRef.current?.click()} disabled={salvandoFoto}>
+                {salvandoFoto ? "Salvando a foto…" : currentFoto ? "Trocar foto" : "Pôr uma foto"}
+              </button>
+              {currentFoto && (
+                <button type="button" className="at-texto" onClick={() => setTirarFoto(true)} disabled={salvandoFoto}>
+                  Tirar foto
+                </button>
+              )}
+              {fotoFeedback && <span role="status">{fotoFeedback}</span>}
+            </div>
+          </div>
+        </div>
+      )}
+
       <form onSubmit={handleSalvar} onChange={() => setMudou(true)}>
-        {aba === "estudo" ? (
-          <div className={s.estudo}>
-            <div>
-              <p className="at-frase">
-                Estudo para{" "}
-                <select aria-label="Objetivo principal" value={objetivoPrincipal ?? ""} onChange={(e) => handleDefinirObjetivoPrincipal(e.target.value)}>
-                  {objetivoPrincipal === null && <option value="">escolher</option>}
+        {aba === "objetivo" && (
+          <>
+            <div className={s.campos}>
+              <label className="at-campo">
+                Objetivo principal
+                <select className="at-entrada" value={objetivoPrincipal ?? ""} onChange={(e) => handleDefinirObjetivoPrincipal(e.target.value)}>
+                  {objetivoPrincipal === null && <option value="">Escolher</option>}
                   {TRILHAS_MOTIVACOES.map((t) => (
                     <option key={t.id} value={t.id}>
-                      {OBJETIVO[t.id] ?? t.titulo}
+                      {maiuscula(OBJETIVO[t.id] ?? t.titulo)}
                     </option>
                   ))}
                 </select>
-                , com uma ajuda{" "}
-                <select aria-label="Jeito das dicas" value={pedagogicalPreference} onChange={(e) => setPedagogicalPreference(e.target.value as Jeito)}>
-                  {JEITOS.map((j) => (
-                    <option key={j.id} value={j.id}>
-                      {j.frase}
-                    </option>
-                  ))}
-                </select>
-                . Tenho{" "}
-                <select aria-label="Tempo por dia" value={disponibilidadeMinutos} onChange={(e) => setDisponibilidadeMinutos(Number(e.target.value))}>
+              </label>
+              <label className="at-campo">
+                Tempo por dia
+                <select className="at-entrada" value={disponibilidadeMinutos} onChange={(e) => setDisponibilidadeMinutos(Number(e.target.value))}>
                   {comValor(MINUTOS, disponibilidadeMinutos).map((m) => (
                     <option key={m} value={m}>
                       {m} minutos
                     </option>
                   ))}
-                </select>{" "}
-                por dia e quero fazer{" "}
-                <select aria-label="Meta por dia" value={metaQuestoesDia} onChange={(e) => setMetaQuestoesDia(Number(e.target.value))}>
-                  {comValor(METAS, metaQuestoesDia).map((m) => (
-                    <option key={m} value={m}>
-                      {m}
-                    </option>
-                  ))}
-                </select>{" "}
-                <select aria-label="Tipo de meta" value={metaTipo} onChange={(e) => setMetaTipo(e.target.value as "questoes" | "sessoes")}>
-                  <option value="questoes">questões</option>
-                  <option value="sessoes">sessões</option>
                 </select>
-                .
-              </p>
-              <p className="at-apoio mt-3">
-                Dá uns {tempoMedioEstimado.toLocaleString("pt-BR")} {tempoMedioEstimado === 1 ? "minuto" : "minutos"} por {metaTipo === "questoes" ? "questão" : "sessão"}.
-              </p>
-
-              <section className={s.parte}>
-                <h2>Também me interessa</h2>
-                <div className={s.duas}>
-                  {TRILHAS_MOTIVACOES.filter((t) => t.id !== objetivoPrincipal).map((t) => (
-                    <label key={t.id} className="at-opcao">
-                      <input type="checkbox" checked={objetivosSecundarios.includes(t.id)} onChange={() => handleToggleObjetivoSecundario(t.id)} />
-                      {maiuscula(OBJETIVO[t.id] ?? t.titulo)}
-                    </label>
-                  ))}
+              </label>
+              <div className="at-campo">
+                <span id="meta-por-dia">Meta por dia</span>
+                <div className={s.meta} role="group" aria-labelledby="meta-por-dia">
+                  <select className="at-entrada" aria-label="Quantidade" value={metaQuestoesDia} onChange={(e) => setMetaQuestoesDia(Number(e.target.value))}>
+                    {comValor(METAS, metaQuestoesDia).map((m) => (
+                      <option key={m} value={m}>
+                        {m}
+                      </option>
+                    ))}
+                  </select>
+                  <select className="at-entrada" aria-label="Tipo de meta" value={metaTipo} onChange={(e) => setMetaTipo(e.target.value as "questoes" | "sessoes")}>
+                    <option value="questoes">questões</option>
+                    <option value="sessoes">sessões</option>
+                  </select>
                 </div>
-              </section>
-
-              <Plano
-                materias={recomendacoesConceituais}
-                provas={recomendacoesBancas}
-                materiasMarcadas={selectedConceituais}
-                provasMarcadas={selectedBancas}
-                aoMarcarMateria={toggleConceitoSelecionado}
-                aoMarcarProva={toggleBancaSelecionada}
-                aoLimpar={() => {
-                  setSelectedBancas([]);
-                  setSelectedConceituais([]);
-                  setMudou(true);
-                }}
-              />
-
-              <section className={s.parte}>
-                <h2>Um foco com as suas palavras</h2>
-                <label className="at-campo mt-3 max-w-xl">
-                  Concurso ou prova que não está na lista (opcional)
-                  <input type="text" className="at-entrada" value={focoCustomizado} onChange={(e) => setFocoCustomizado(e.target.value)} placeholder="Ex.: professor da SEEDUC, PROFMAT" />
-                </label>
-                <p className="at-apoio mt-2">Vai junto quando você pede uma dica. Do jeito que está: {focoFinal}.</p>
-              </section>
+                <span className="at-apoio font-normal">
+                  Dá uns {tempoMedioEstimado.toLocaleString("pt-BR")} {tempoMedioEstimado === 1 ? "minuto" : "minutos"} por {metaTipo === "questoes" ? "questão" : "sessão"}.
+                </span>
+              </div>
             </div>
+            <fieldset className={s.parte}>
+              <legend>Também me interessa</legend>
+              <div className={s.duas}>
+                {TRILHAS_MOTIVACOES.filter((t) => t.id !== objetivoPrincipal).map((t) => (
+                  <label key={t.id} className="at-opcao">
+                    <input type="checkbox" checked={objetivosSecundarios.includes(t.id)} onChange={() => handleToggleObjetivoSecundario(t.id)} />
+                    {maiuscula(OBJETIVO[t.id] ?? t.titulo)}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          </>
+        )}
 
-            <aside className={s.previa} aria-live="polite">
-              <h2>Uma dica {JEITOS.find((j) => j.id === pedagogicalPreference)!.frase}</h2>
-              <p className="at-apoio mt-1">Exemplo escrito por nós. As suas são feitas na hora, para a questão aberta.</p>
-              <p className="mt-5 font-medium">
+        {aba === "plano" && (
+          <>
+            <Plano
+              materias={recomendacoesConceituais}
+              provas={recomendacoesBancas}
+              materiasMarcadas={selectedConceituais}
+              provasMarcadas={selectedBancas}
+              aoMarcarMateria={toggleConceitoSelecionado}
+              aoMarcarProva={toggleBancaSelecionada}
+              aoLimpar={() => {
+                setSelectedBancas([]);
+                setSelectedConceituais([]);
+                setMudou(true);
+              }}
+            />
+            <div className={s.parte}>
+              <label className="at-campo max-w-xl">
+                Concurso ou prova que não está na lista (opcional)
+                <input type="text" className="at-entrada" value={focoCustomizado} onChange={(e) => setFocoCustomizado(e.target.value)} placeholder="Ex.: professor da SEEDUC, PROFMAT" />
+              </label>
+              <p className="at-apoio mt-2">Vai junto quando você pede uma dica. Do jeito que está: {focoFinal}.</p>
+            </div>
+          </>
+        )}
+
+        {aba === "dicas" && (
+          <div className={s.dicas}>
+            <fieldset>
+              <legend className="sr-only">Jeito das dicas</legend>
+              {JEITOS.map((j) => (
+                <label key={j.id} className="at-opcao">
+                  <input type="radio" name="jeito" checked={pedagogicalPreference === j.id} onChange={() => setPedagogicalPreference(j.id)} />
+                  <span>
+                    <b className="block">{j.nome}</b>
+                    <span className="at-apoio">{j.explica}</span>
+                  </span>
+                </label>
+              ))}
+            </fieldset>
+            <section className={s.previa} aria-live="polite">
+              <h2>Como fica uma dica</h2>
+              <p className="mt-4 font-medium">
                 <MathText text="Quantas diagonais tem um polígono de $n$ lados?" />
               </p>
               <ol className="at-rota mt-4">
@@ -511,11 +540,13 @@ export default function PerfilPage() {
                   <MathText text={JEITOS.find((j) => j.id === pedagogicalPreference)!.dica} />
                 </li>
               </ol>
-              <p>{JEITOS.find((j) => j.id === pedagogicalPreference)!.explica}</p>
-            </aside>
+              <p className="at-apoio">Exemplo escrito por nós. As suas são feitas na hora, para a questão aberta.</p>
+            </section>
           </div>
-        ) : (
-          <div className={s.conta}>
+        )}
+
+        {aba === "conta" && (
+          <div className={s.campos}>
             <label className="at-campo">
               Nome completo
               <input type="text" className="at-entrada" value={nome} onChange={(e) => setNome(e.target.value)} autoComplete="name" />

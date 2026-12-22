@@ -10,6 +10,7 @@ import { useUserProfile } from "@/lib/use-user";
 const LINKS = [
   { href: "/", nome: "Painel" },
   { href: "/questoes", nome: "Questões" },
+  { href: "/lemas", nome: "Lemas" },
   { href: "/resolver", nome: "Simulado" },
   { href: "/opinioes", nome: "Segunda opinião" },
 ];

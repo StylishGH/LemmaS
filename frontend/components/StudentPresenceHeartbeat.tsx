@@ -26,7 +26,8 @@ export function StudentPresenceHeartbeat() {
 
   // 1. RASTREAMENTO DO FUNIL DE CONVERSÃO E ABANDONO (Anônimo e Autenticado)
   useEffect(() => {
-    if (!funnelStage || typeof window === "undefined") return;
+    // Só o site publicado conta visita: teste local não pode sujar o funil.
+    if (!funnelStage || process.env.NODE_ENV !== "production") return;
 
     // Garante ou recupera session_id efêmero em sessionStorage (conforme LGPD)
     let sessionId = "";
