@@ -1,0 +1,90 @@
+.documento {
+  flex: 1;
+  width: 100%;
+  max-width: 1160px;
+  margin-inline: auto;
+  padding: clamp(40px, 6vw, 88px) var(--respiro) clamp(64px, 8vw, 120px);
+  font-size: 18px;
+}
+.resumo {
+  max-width: 60ch;
+  margin-top: 20px;
+  color: var(--apoio);
+}
+.corpo {
+  margin-top: clamp(40px, 5vw, 72px);
+}
+/* Título à esquerda, texto à direita */
+.corpo > section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr);
+  gap: 16px clamp(28px, 5vw, 72px);
+  padding-block: 32px;
+  border-top: 1px solid var(--linha);
+}
+.corpo h2 {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-wrap: pretty;
+}
+.corpo h2 span {
+  color: var(--traco-texto);
+}
+.corpo > section > :not(h2) {
+  grid-column: 2;
+  max-width: 64ch;
+}
+.corpo h3,
+.corpo strong {
+  font-weight: 600;
+}
+.corpo ul {
+  display: grid;
+  gap: 10px;
+}
+.corpo li {
+  position: relative;
+  padding-left: 24px;
+}
+.corpo li::before {
+  content: "";
+  position: absolute;
+  top: 0.55em;
+  left: 0;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--traco);
+}
+.corpo :is(p, li, dd) a {
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+.corpo :is(p, li, dd) a:hover {
+  color: var(--traco-texto);
+}
+.corpo dl {
+  display: grid;
+  gap: 18px;
+}
+.corpo dt {
+  font-weight: 600;
+}
+.corpo figure {
+  max-width: none !important;
+}
+.corpo img {
+  width: 100%;
+  height: auto;
+  border: 2px solid var(--tinta);
+}
+@media (max-width: 820px) {
+  .corpo > section {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .corpo > section > :not(h2) {
+    grid-column: 1;
+  }
+}

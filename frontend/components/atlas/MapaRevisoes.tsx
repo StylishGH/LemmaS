@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { getFallbackFigureUrl, resolveFigureUrl } from "@/lib/image-url";
 import { COLUNAS, desenharMapa, haQuanto, quandoVolta, tempoPorExtenso, type DadosPainel, type Ponto } from "@/lib/painel";
 import { Enunciado } from "./Enunciado";
+import { Figura } from "./Figura";
 import s from "./painel.module.css";
 
 interface Props {
@@ -183,12 +183,4 @@ function historia(p: Ponto): string {
   if (p.respondidaHa === null) return p.certa ? "Certa na última vez." : "Errada na última vez.";
   const tempo = p.segundos ? ` em ${tempoPorExtenso(p.segundos)}` : "";
   return `${p.certa ? "Certa" : "Errada"}${tempo}, ${haQuanto(p.respondidaHa)}. ${p.vezes > 1 ? `Você já respondeu ${p.vezes} vezes.` : "Foi a primeira vez."}`;
-}
-
-function Figura({ caminho }: { caminho: string }) {
-  const [tentativa, setTentativa] = useState(0);
-  const src = [resolveFigureUrl(caminho), getFallbackFigureUrl(caminho)][tentativa];
-  if (!src) return null;
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img src={src} alt="Figura da questão" onError={() => setTentativa(tentativa + 1)} />;
 }

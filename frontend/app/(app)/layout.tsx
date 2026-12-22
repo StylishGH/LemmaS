@@ -17,7 +17,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <EmailVerificationBanner />
       <main>{children}</main>
       <footer className="at-rodape">
-        <Link className="at-texto" href="/landing">Sobre o LemmaS</Link>
+        <Link className="at-texto" href="/sobre">Como é feito</Link>
         <Link className="at-texto" href="/termos">Termos</Link>
         <Link className="at-texto" href="/privacidade">Privacidade</Link>
       </footer>

@@ -1,0 +1,896 @@
+/* A landing usa a escala maior: texto de 18px e títulos grandes. */
+.pagina {
+  --titulo: clamp(2.3rem, 5vw, 4.7rem);
+  position: relative;
+  font-size: 18px;
+  overflow-x: clip;
+}
+.pagina h1,
+.pagina h2 {
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  text-wrap: balance;
+}
+.pagina h2 {
+  font-size: var(--titulo);
+}
+.pagina p {
+  max-width: 58ch;
+  text-wrap: pretty;
+}
+.pagina section {
+  padding: clamp(72px, 9vw, 136px) max(var(--respiro), calc((100% - 1320px) / 2));
+  scroll-margin-top: 0;
+}
+.pagina :is(input[type="radio"]) {
+  position: absolute;
+  opacity: 0;
+}
+
+/* Topo */
+.topo {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 80px;
+  padding-inline: max(var(--respiro), calc((100% - 1320px) / 2));
+  font-size: 16px;
+}
+.topo > a:first-child {
+  font-size: 30px;
+}
+.topo nav {
+  display: flex;
+  gap: 10px;
+}
+.topo nav a,
+.entrar {
+  padding: 10px;
+  background: var(--fundo);
+  white-space: nowrap;
+}
+.topo nav a:hover,
+.entrar:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+.entrar {
+  font-weight: 600;
+}
+.topo > button {
+  background: var(--fundo);
+}
+
+/* Abertura: o mapa de lemas */
+.pagina .heroi {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-height: max(100svh, 800px);
+  padding-block: clamp(110px, 15svh, 160px) 40px;
+  overflow: clip;
+  pointer-events: none;
+}
+.heroi > *,
+.chamada,
+.pergunta {
+  pointer-events: auto;
+}
+.carta {
+  --d: min(max(100svh, 800px), 66vw, 1080px);
+  position: absolute;
+  top: 50%;
+  right: -14px;
+  width: var(--d);
+  height: var(--d);
+  translate: 0 -50%;
+}
+.carta canvas {
+  width: 100%;
+  height: 100%;
+}
+.carta canvas:focus-visible {
+  outline: 3px solid var(--traco);
+  outline-offset: -6px;
+  border-radius: 50%;
+}
+.no {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  translate: -50% -50%;
+}
+.no::before {
+  content: "";
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--traco);
+  box-shadow: 0 0 0 7px var(--fundo);
+  transition: transform 180ms var(--curva);
+}
+.no:hover::before {
+  transform: scale(1.3);
+}
+.no[data-proximo]::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 2px solid var(--traco);
+  border-radius: 50%;
+  animation: anel 1.6s var(--curva) 4;
+}
+@keyframes anel {
+  from {
+    transform: scale(0.6);
+  }
+  to {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+}
+.no[data-aberto]::before {
+  background: var(--fundo);
+  border: 4px solid var(--traco);
+}
+.no span {
+  position: absolute;
+  left: 50px;
+  top: 50%;
+  width: max-content;
+  max-width: 190px;
+  padding: 3px 7px;
+  background: var(--fundo);
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: left;
+  translate: 0 -50%;
+}
+.no[data-esquerda] span {
+  left: auto;
+  right: 50px;
+  text-align: right;
+}
+.dica {
+  position: absolute;
+  z-index: 3;
+  max-width: 260px;
+  padding: 12px 16px;
+  background: var(--tinta);
+  color: var(--fundo);
+  font-size: 16px;
+  line-height: 1.3;
+  pointer-events: none;
+  translate: -50% calc(-100% - 14px);
+}
+.heroi .heroiTexto {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  grid-row: 1 / -1;
+  pointer-events: none;
+}
+.heroiTexto > * {
+  width: fit-content;
+}
+.pagina .chamada h1 {
+  margin-bottom: 26px;
+  font-size: clamp(3.4rem, 7.9vw, 7.7rem);
+  line-height: 0.92;
+}
+.chamada h1 span {
+  display: block;
+}
+.pagina .chamada p {
+  max-width: 34ch;
+  margin-bottom: 26px;
+}
+.pergunta {
+  align-self: end;
+  max-width: 410px;
+  margin-top: 40px;
+  padding-top: 18px;
+  border-top: 2px solid var(--tinta);
+  background: var(--fundo);
+}
+.pergunta output {
+  display: block;
+  min-height: 3.1em;
+  margin-top: 8px;
+  color: var(--traco-texto);
+  font-weight: 500;
+}
+.pergunta form {
+  display: flex;
+  margin: 12px 0 4px;
+}
+.pergunta input {
+  flex: 1;
+  min-width: 0;
+  height: 52px;
+  padding: 0 14px;
+  border: 2px solid var(--tinta);
+  background: var(--folha);
+}
+.pergunta form button {
+  padding: 0 24px;
+  background: var(--traco);
+  color: #0b0e13;
+  font-weight: 600;
+}
+.ficha {
+  position: absolute;
+  z-index: 4;
+  display: grid;
+  gap: 14px;
+  width: 360px;
+  padding: 22px 24px 14px;
+  border: 2px solid var(--tinta);
+  background: var(--folha);
+  font-size: 16px;
+}
+.pagina .ficha h2 {
+  padding-right: 36px;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+.ficha h2:focus {
+  outline: 0;
+}
+.ficha b {
+  display: block;
+  font-weight: 600;
+}
+.ficha .fechar {
+  position: absolute;
+  top: 8px;
+  right: 6px;
+}
+.fichaLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+}
+.formula {
+  padding-block: 14px;
+  border-block: 1px solid var(--linha);
+  font-size: 18px;
+}
+.formulaDentro {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.formulaDentro :global(.katex-display),
+.formulaDentro :global(.katex-display > .katex) {
+  margin: 0;
+  text-align: left;
+}
+
+/* Banco por prova e assunto */
+.banco {
+  background: var(--folha);
+}
+.pagina .bancoNota {
+  max-width: 70ch;
+  margin-top: 22px;
+}
+.duas {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: clamp(32px, 5vw, 80px);
+  margin-top: clamp(28px, 3vw, 40px);
+}
+.matriz {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 16px;
+}
+.matriz th {
+  font-weight: 400;
+  text-align: left;
+  white-space: nowrap;
+}
+.matriz th[data-aceso] {
+  font-weight: 600;
+}
+.matriz thead th {
+  height: 150px;
+  padding: 0;
+  vertical-align: bottom;
+}
+.matriz thead span {
+  display: block;
+  margin: 0 auto 10px;
+  line-height: 1.1;
+  writing-mode: vertical-rl;
+  rotate: 180deg;
+}
+.matriz tr > :first-child {
+  width: 122px;
+}
+.matriz td {
+  height: 33px;
+  padding: 0;
+}
+.matriz tbody tr {
+  border-top: 1px solid var(--leve);
+}
+.matriz tr[data-olimpiada] {
+  border-top: 2px solid var(--tinta);
+}
+.matriz button {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 33px;
+}
+.matriz i {
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  background: var(--tinta);
+  transition:
+    transform 160ms var(--curva),
+    background-color 160ms var(--curva);
+}
+.matriz [data-olimpiada] i {
+  border: 3px solid var(--tinta);
+  background: none;
+}
+.matriz button:hover i {
+  background: var(--traco);
+  transform: scale(1.25);
+}
+.matriz button[aria-pressed="true"] {
+  background: var(--traco);
+}
+.matriz button[aria-pressed="true"] i {
+  background: #0b0e13;
+}
+.matrizLegenda {
+  min-height: 1.5em;
+  margin-top: 14px;
+  font-weight: 500;
+}
+.matrizCelular {
+  display: none;
+}
+.questao {
+  display: grid;
+  align-content: start;
+  gap: 20px;
+  min-height: 480px;
+  padding-top: 22px;
+  border-top: 2px solid var(--tinta);
+}
+.pagina .questaoTexto {
+  max-width: 62ch;
+  font-weight: 500;
+  white-space: pre-line;
+}
+.questao img {
+  width: auto;
+  max-width: 100%;
+  max-height: 230px;
+}
+.questao ol {
+  display: grid;
+  gap: 8px;
+}
+.questao li {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+}
+.questao li b {
+  color: var(--traco-texto);
+  font-weight: 600;
+}
+
+/* Rotas */
+.rotasTopo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px clamp(28px, 5vw, 72px);
+  margin-top: clamp(24px, 3vw, 40px);
+}
+.escolhas {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: start;
+  gap: 4px 20px;
+}
+.escolhas legend {
+  color: var(--apoio);
+  font-size: 16px;
+}
+.escolhas label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  border-bottom: 3px solid transparent;
+}
+.escolhas label:hover {
+  color: var(--traco-texto);
+}
+.escolhas label:has(:checked) {
+  border-color: var(--traco);
+  font-weight: 600;
+}
+.pagina label:has(:focus-visible) {
+  outline: 3px solid var(--traco);
+  outline-offset: 2px;
+}
+.jeitos {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 40px;
+  border-top: 2px solid var(--tinta);
+}
+.jeitos label {
+  position: relative;
+  padding: 20px 24px 0 0;
+  color: var(--apoio);
+}
+.jeitos b {
+  display: block;
+  color: var(--tinta);
+  font-weight: 600;
+}
+.jeitos label:has(:checked) {
+  color: var(--tinta);
+}
+.jeitos label:has(:checked)::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  right: 24px;
+  left: 0;
+  height: 10px;
+  background: var(--traco);
+}
+.trajeto {
+  position: relative;
+  margin-top: 36px;
+}
+.trajeto svg {
+  width: 100%;
+  overflow: visible;
+}
+.poeira {
+  fill: var(--linha);
+}
+.outraRota,
+.rotaAtual {
+  fill: none;
+  stroke: var(--linha);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.rotaAtual {
+  stroke: var(--traco);
+  stroke-width: 5;
+  stroke-dasharray: 1;
+  animation: tracar 900ms var(--curva);
+}
+@keyframes tracar {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.saida {
+  fill: var(--tinta);
+}
+.parada {
+  fill: var(--traco);
+}
+.chegada {
+  fill: var(--fundo);
+  stroke: var(--traco);
+  stroke-width: 7;
+}
+.destino {
+  position: absolute;
+  top: 33%;
+  right: 0;
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: right;
+}
+.destino :global(.katex) {
+  font-size: 1.7em;
+}
+.passos {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  gap: 0 2.65%;
+  margin: 8px 10% 0 8%;
+}
+.passos li {
+  animation: subir 420ms var(--curva) calc(var(--i) * 160ms) both;
+}
+@keyframes subir {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.passos b {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+.passos .passoFinal {
+  display: none;
+}
+.pagina .rotasPe {
+  max-width: none;
+  margin-top: 36px;
+  color: var(--apoio);
+}
+.rotasPe b {
+  color: var(--tinta);
+  font-weight: 500;
+}
+.rotasPe a {
+  color: var(--tinta);
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+
+/* Índice de lemas: sempre escuro */
+.indice {
+  --claro: #c6ccd5;
+  background: #0b0e13;
+  color: #fff;
+}
+:global(.dark) .indice {
+  background: #141922;
+}
+.indiceTopo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 28px;
+}
+.busca {
+  display: grid;
+  gap: 2px;
+  width: min(360px, 100%);
+  color: var(--claro);
+  font-size: 16px;
+}
+.busca input {
+  width: 100%;
+  height: 50px;
+  border-bottom: 2px solid #fff;
+  background: none;
+  color: #fff;
+  font-size: 18px;
+}
+.busca input::placeholder {
+  color: #aeb6c1;
+}
+.busca input:focus-visible {
+  outline: 0;
+  border-color: var(--traco);
+}
+.pagina .busca:has(:focus-visible) {
+  outline: 0;
+}
+.indice .duas {
+  grid-template-columns: 1.1fr 1fr;
+  margin-top: clamp(36px, 5vw, 64px);
+}
+.materias {
+  display: grid;
+}
+.materias label {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 7px 0;
+  border-bottom: 1px solid #39404b;
+  color: #aeb6c1;
+  font-size: clamp(1.125rem, 2.4vw, 2.2rem);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1.5;
+}
+.materias label:hover,
+.materias label:has(:checked) {
+  color: #fff;
+}
+.materias label:has(:checked) span:first-child::before {
+  content: "";
+  display: inline-block;
+  width: 0.5em;
+  height: 0.5em;
+  margin-right: 0.4em;
+  border-radius: 50%;
+  background: var(--traco);
+}
+.indice dl {
+  display: grid;
+  align-content: start;
+  gap: 26px;
+}
+.indice dt {
+  font-weight: 600;
+}
+.indice dt button {
+  font-weight: 600;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: #6b7480;
+  text-underline-offset: 0.22em;
+}
+.indice dt button:hover {
+  text-decoration-color: var(--traco);
+}
+.indice dd {
+  margin-top: 4px;
+  color: var(--claro);
+}
+
+/* A bússola */
+.bussola {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(28px, 6vw, 96px);
+  align-items: center;
+  background: #f5320a;
+  color: #0b0e13;
+  overflow: clip;
+}
+.bussola p {
+  margin-top: 26px;
+  font-weight: 500;
+}
+.bussola p + p {
+  margin-top: 16px;
+}
+.bussola a {
+  margin-top: 30px;
+  background: #0b0e13;
+  color: #fff;
+}
+.bussola a:hover {
+  background: #fff;
+  color: #0b0e13;
+}
+.bussola svg {
+  width: min(100%, 520px);
+  justify-self: center;
+  overflow: visible;
+}
+.agulha {
+  transform-origin: 0 0;
+  transition: transform 200ms var(--curva);
+}
+
+/* Dúvidas e rodapé */
+.duvidas {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: clamp(28px, 6vw, 96px);
+}
+.duvidas details {
+  border-top: 1px solid var(--linha);
+}
+.duvidas details:last-child {
+  border-bottom: 1px solid var(--linha);
+}
+.duvidas summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding-block: 18px;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+.duvidas summary::-webkit-details-marker {
+  display: none;
+}
+.duvidas summary::after {
+  content: "";
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 3px solid var(--traco);
+  border-radius: 50%;
+}
+.duvidas [open] summary::after {
+  background: var(--traco);
+}
+.duvidas details p {
+  padding-bottom: 22px;
+}
+.rodape {
+  padding-inline: max(var(--respiro), calc((100% - 1320px) / 2));
+  border-top: 1px solid var(--linha);
+}
+.rodape > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 32px;
+  padding-block: clamp(80px, 10vw, 150px) clamp(44px, 6vw, 80px);
+}
+.rodape nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 28px;
+  padding-block: 16px;
+  font-size: 16px;
+}
+.rodape nav > * {
+  padding-block: 10px;
+}
+.rodape nav span {
+  margin-right: auto;
+}
+.rodape nav a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+
+@media (max-width: 1000px) {
+  .pagina .heroi {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: 0;
+  }
+  .heroi .heroiTexto {
+    display: contents;
+  }
+  .chamada {
+    order: 1;
+    margin-inline: var(--respiro);
+    padding-top: 104px;
+    position: relative;
+    z-index: 2;
+  }
+  .carta {
+    --d: min(112vw, 760px);
+    position: relative;
+    top: auto;
+    right: auto;
+    order: 2;
+    flex: none;
+    align-self: center;
+    margin-top: 24px;
+    translate: none;
+  }
+  .ficha {
+    position: relative;
+    order: 2;
+    width: auto;
+    margin: 20px var(--respiro) 0;
+  }
+  .pergunta {
+    order: 3;
+    align-self: stretch;
+    width: auto;
+    max-width: none;
+    margin: 24px var(--respiro) 56px;
+  }
+  .duas,
+  .indice .duas,
+  .rotasTopo,
+  .bussola,
+  .duvidas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .questao {
+    min-height: 0;
+  }
+}
+@media (max-width: 820px) {
+  .topo nav {
+    display: none;
+  }
+  .topo > a:first-child {
+    font-size: 27px;
+  }
+}
+@media (max-width: 760px) {
+  .trajeto,
+  .matriz,
+  .matrizLegenda,
+  .bancoNota {
+    display: none;
+  }
+  .matrizCelular {
+    display: grid;
+    gap: 16px;
+  }
+  .passos {
+    grid-template-columns: minmax(0, 1fr);
+    margin: 36px 0 0;
+  }
+  .passos li {
+    position: relative;
+    padding: 0 0 24px 36px;
+  }
+  .passos li::before {
+    content: "";
+    position: absolute;
+    top: 6px;
+    left: 0;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--traco);
+  }
+  .passos li:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    top: 24px;
+    bottom: -4px;
+    left: 6px;
+    border-left: 4px solid var(--traco);
+  }
+  .passos .passoFinal {
+    display: block;
+  }
+  .passos .passoFinal::before {
+    background: var(--fundo);
+    box-shadow: inset 0 0 0 4px var(--traco);
+  }
+}
+@media (max-width: 560px) {
+  .jeitos {
+    grid-template-columns: 1fr;
+  }
+  .jeitos label {
+    padding: 16px 0 16px 18px;
+  }
+  .jeitos label:has(:checked)::before {
+    top: 16px;
+    right: auto;
+    bottom: 16px;
+    width: 6px;
+    height: auto;
+  }
+  .no span {
+    max-width: 118px;
+    font-size: 16px;
+  }
+  .rodape nav span {
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .no::before,
+  .matriz i,
+  .agulha {
+    transition: none;
+  }
+  .no::after,
+  .rotaAtual,
+  .passos li {
+    animation: none !important;
+  }
+}
