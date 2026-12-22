@@ -9,6 +9,7 @@ import { DEFAULT_SUPABASE_URL, getSafeAnonKey } from "@/lib/supabase";
  * Suporta:
  * 1. Fluxo OAuth / PKCE via 'code' (exchangeCodeForSession).
  * 2. Confirmação de e-mail / Magic Link via 'token_hash' e 'type' (verifyOtp).
+ * 3. Botão do Google na própria página ('entrou=1'): a sessão já existe nos cookies, falta só o cadastro.
  * Atualiza o status 'verificado = 1' na tabela 'usuarios' e grava cookies SSR.
  */
 function safeRedirectPath(rawNext: string | null): string {
@@ -34,7 +35,9 @@ export async function GET(request: Request) {
   const type = searchParams.get("type") as EmailOtpType | null;
   const next = safeRedirectPath(searchParams.get("next"));
 
-  if (code || (token_hash && type)) {
+  const entrou = searchParams.get("entrou") === "1";
+
+  if (code || (token_hash && type) || entrou) {
     try {
       const cookieStore = await cookies();
       const supabaseUrl = (process.env.NEXT_PUBLIC_SUPABASE_URL || DEFAULT_SUPABASE_URL).trim();
@@ -67,6 +70,8 @@ export async function GET(request: Request) {
           type,
         });
         authError = error;
+      } else {
+        authError = (await supabase.auth.getUser()).error;
       }
 
       if (!authError) {
@@ -154,16 +159,20 @@ export async function GET(request: Request) {
   // Se NÃO houver code (por exemplo, Implicit Flow onde tokens vêm via fragment hash '#access_token=...'):
   // Retorna uma página HTML leve para o navegador repassar os tokens ou detectar erro sem poluir a URL
   const html = `<!DOCTYPE html>
-<html>
+<html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <title>LEMMAS · Autenticando...</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Entrando | LemmaS</title>
+  <style>
+    body { display: grid; place-content: center; gap: 20px; min-height: 100vh; margin: 0; background: #0b0e13; color: #eef1f4; font: 18px/1.5 Jost, system-ui, sans-serif; }
+    svg { width: 48px; }
+    p { margin: 0; }
+  </style>
 </head>
-<body style="background:#101316;color:#eceff4;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;font-family:system-ui,-apple-system,sans-serif;">
-  <div style="text-align:center;">
-    <p style="font-size:16px;color:#fde047;font-weight:600;">Autenticando na Plataforma LEMMAS...</p>
-    <p style="font-size:13px;color:#9aa5b4;">Concluindo credenciais seguras...</p>
-  </div>
+<body>
+  <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#eef1f4" d="M0 0h12v36h36v12H0z"/><circle cx="37" cy="11" r="11" fill="#ff5a36"/></svg>
+  <p role="status">Entrando na sua conta…</p>
   <script>
     if (window.location.hash && window.location.hash.includes('access_token')) {
       // Se há access_token no fragment hash, repassa para o login/onboarding processar via Supabase JS
