@@ -219,7 +219,7 @@ function FormattedTextChunk({ content }: { content: string }) {
           <span key={`txt-${imgIdx}`}>
             {lines.map((l, lIdx) => (
               <span key={`line-${lIdx}`}>
-                {lIdx > 0 && "\n"}
+                {lIdx > 0 && !/^#{1,3}\s/.test(lines[lIdx - 1]) && "\n"}
                 <FormattedInlineLine content={l} />
               </span>
             ))}

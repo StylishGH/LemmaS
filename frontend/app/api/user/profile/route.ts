@@ -263,6 +263,12 @@ export async function POST(req: NextRequest) {
     if (body.disponibilidadeMinutos !== undefined) {
       mergedMotivos.disponibilidade_minutos = body.disponibilidadeMinutos;
     }
+    if (typeof body.metaQuestoesDia === "number" && body.metaQuestoesDia > 0) {
+      mergedMotivos.meta_questoes_dia = body.metaQuestoesDia;
+    }
+    if (typeof body.semestre === "string") {
+      mergedMotivos.semestre = body.semestre.slice(0, 40);
+    }
     if (body.metaTipo !== undefined) {
       mergedMotivos.meta_tipo = body.metaTipo;
     }

@@ -1,0 +1,51 @@
+.resposta {
+  margin-top: 56px;
+  border-top: 2px solid var(--tinta);
+}
+.resposta[aria-busy="true"] {
+  opacity: 0.45;
+}
+.origem {
+  display: grid;
+  gap: 4px;
+  max-width: 65ch;
+  padding: 20px 0 28px;
+}
+.origem p:first-child {
+  color: var(--apoio);
+}
+.lados {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.lados article {
+  min-width: 0;
+  padding: 26px clamp(20px, 3vw, 44px) 34px;
+  background: var(--folha);
+  border-top: 4px solid var(--tinta);
+}
+.lados article + article {
+  border-top-color: var(--traco);
+  box-shadow: inset 1px 0 var(--linha);
+}
+.texto {
+  max-width: 62ch;
+  margin-top: 14px;
+  overflow-x: auto;
+}
+.sintese {
+  padding-top: 30px;
+}
+
+@media (max-width: 860px) {
+  .lados {
+    grid-template-columns: minmax(0, 1fr);
+    margin-inline: calc(-1 * var(--respiro));
+  }
+  .lados article {
+    padding-inline: var(--respiro);
+  }
+  .lados article + article {
+    box-shadow: none;
+  }
+}

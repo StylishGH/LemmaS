@@ -464,6 +464,10 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
               objetivoPrincipal: objetivoPrincipalSalvo,
               objetivosSecundarios: objetivosSecundariosSalvos,
               disponibilidadeMinutos: disponibilidadeSalva,
+              metaQuestoesDia: typeof parsedMotivosObj.meta_questoes_dia === "number"
+                ? parsedMotivosObj.meta_questoes_dia
+                : loadedProfile.metaQuestoesDia,
+              semestre: typeof parsedMotivosObj.semestre === "string" ? parsedMotivosObj.semestre : loadedProfile.semestre,
               metaTipo: metaTipoSalva,
               conteudosSelecionados: conteudosSelecionadosSalvos,
               conteudosRecomendados: conteudosRecomendadosSalvos,
@@ -633,6 +637,8 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
             objetivoPrincipal: next.objetivoPrincipal,
             objetivosSecundarios: next.objetivosSecundarios,
             disponibilidadeMinutos: next.disponibilidadeMinutos,
+            metaQuestoesDia: next.metaQuestoesDia,
+            semestre: next.semestre,
             metaTipo: next.metaTipo,
             conteudosSelecionados: next.conteudosSelecionados,
             conteudosRecomendados: next.conteudosRecomendados,
@@ -693,6 +699,12 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
         }
         if (next.disponibilidadeMinutos !== undefined) {
           parsed.disponibilidade_minutos = next.disponibilidadeMinutos;
+        }
+        if (next.metaQuestoesDia) {
+          parsed.meta_questoes_dia = next.metaQuestoesDia;
+        }
+        if (next.semestre) {
+          parsed.semestre = next.semestre;
         }
         if (next.metaTipo !== undefined) {
           parsed.meta_tipo = next.metaTipo;
