@@ -145,6 +145,4 @@ test('opinioes compare CTA and questoes UI minor guards are intact', () => {
   assert.match(questoes, /Busca: &ldquo;\{busca\.trim\(\)\}&rdquo;/);
   assert.match(questoes, /catalogTotal > 0[\s\S]*Ver todas as questões/);
   assert.doesNotMatch(questoes, /Ver todas as \{total > 0 \? total\.toLocaleString\("pt-BR"\) : "—"\}/);
-  assert.match(questoes, /truncate max-w-\[160px\] sm:max-w-\[200px\]/);
-  assert.match(questoes, /truncate max-w-\[160px\] sm:max-w-\[210px\]/);
 });
