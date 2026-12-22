@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { useTheme } from "@/components/theme-provider";
+import { BotaoNoite } from "@/components/atlas/BotaoNoite";
+import { Marca } from "@/components/atlas/Marca";
 import { useUserProfile } from "@/lib/use-user";
 
 const LINKS = [
@@ -16,7 +17,6 @@ const LINKS = [
 export function Cabecalho() {
   const pathname = usePathname();
   const { isAuthenticated, loading } = useUserProfile();
-  const { isLight, toggleTheme } = useTheme();
   const [aberto, setAberto] = useState(false);
   const caixa = useRef<HTMLElement>(null);
   const botaoMenu = useRef<HTMLButtonElement>(null);
@@ -40,14 +40,12 @@ export function Cabecalho() {
   }, [aberto]);
 
   const atual = (href: string) => (href === "/" ? pathname === "/" || pathname === "/dashboard" : pathname.startsWith(href));
-  const conta = isAuthenticated || loading ? { href: "/perfil", nome: "Perfil" } : { href: "/login", nome: "Entrar" };
+  const conta = isAuthenticated || loading ? { href: "/perfil", nome: "Perfil" } : { href: "/login?tab=signin", nome: "Entrar" };
 
   return (
     <header className="at-cabecalho" ref={caixa}>
       <div>
-        <Link className="at-marca" href="/" aria-label="LemmaS, painel">
-          Lem<i aria-hidden="true" />maS
-        </Link>
+        <Marca />
         <button
           ref={botaoMenu}
           type="button"
@@ -65,11 +63,7 @@ export function Cabecalho() {
             </Link>
           ))}
         </nav>
-        <button type="button" className="at-noite" aria-label="Modo noite" aria-pressed={!isLight} onClick={toggleTheme}>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M20 14.5A8.5 8.5 0 1 1 9.500 4a6.800 6.800 0 0 0 10.500 10.500z" />
-          </svg>
-        </button>
+        <BotaoNoite />
       </div>
     </header>
   );

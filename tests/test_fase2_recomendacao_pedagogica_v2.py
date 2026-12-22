@@ -536,7 +536,7 @@ def test_frontend_pages_integration_with_pedagogical_filters():
     assert "profileStandbyDescricao" in resolver_content
     assert "Foco ativo do seu perfil:" in resolver_content
 
-    with open("frontend/app/(atlas)/page.tsx", "r", encoding="utf-8") as f:
+    with open("frontend/app/(app)/page.tsx", "r", encoding="utf-8") as f:
         dashboard_content = f.read()
     assert "obterFiltrosApiPerfil" in dashboard_content
     assert "escolherNovas" in dashboard_content

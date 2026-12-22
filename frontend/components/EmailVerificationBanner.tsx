@@ -1,14 +1,6 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { 
-  AlertTriangle, 
-  Mail, 
-  RotateCcw, 
-  CheckCircle2, 
-  X, 
-  ShieldAlert
-} from "lucide-react";
 import { useUserProfile } from "@/lib/use-user";
 
 export default function EmailVerificationBanner() {
@@ -85,71 +77,26 @@ export default function EmailVerificationBanner() {
   };
 
   return (
-    <div className="w-full bg-[var(--marker-amber-dim)] border-b border-[var(--marker-amber-border)] text-[var(--ink-primary)] px-4 py-2.5 transition-colors text-xs z-30 relative animate-fadeIn">
-      <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-3">
-        
-        {/* Lado Esquerdo: Mensagem de Alerta */}
-        <div className="flex items-center gap-2.5 text-center md:text-left">
-          <span className="p-1.5 rounded-lg bg-[var(--marker-amber-dim)] border border-[var(--marker-amber-border)] text-[var(--marker-amber)] shrink-0">
-            <ShieldAlert className="w-4 h-4" />
-          </span>
-          <div>
-            <span className="font-bold text-[var(--marker-amber)]">Confirmação de e-mail pendente: </span>
-            <span className="text-[var(--ink-secondary)]">
-              Enviamos um link para <strong>{profile.email}</strong>. Basta abrir seu e-mail e clicar no link para confirmar sua conta.
-            </span>
-          </div>
-        </div>
-
-        {/* Lado Direito: Ações Rápidas */}
-        <div className="flex flex-wrap items-center justify-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={handleReenviar}
-            disabled={loadingReenvio}
-            className="px-3 py-1.5 rounded-lg bg-[var(--marker-amber-dim)] border border-[var(--marker-amber-border)] hover:opacity-90 text-[var(--marker-amber)] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
-            title="Reenviar link de confirmação para sua caixa de entrada"
-          >
-            <Mail className="w-3.5 h-3.5" />
-            <span>{loadingReenvio ? "Reenviando..." : "Reenviar e-mail"}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleAtualizarStatus}
-            disabled={loadingRefresh}
-            className="px-3 py-1.5 rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[var(--ink-primary)] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
-            title="Verificar se o link já foi clicado"
-          >
-            <RotateCcw className={`w-3.5 h-3.5 ${loadingRefresh ? "animate-spin" : ""}`} />
-            <span>Já cliquei no link</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleDispensar}
-            className="p-1 rounded-md text-[var(--ink-muted)] hover:text-[var(--ink-primary)] transition-colors cursor-pointer ml-1"
-            title="Lembrar mais tarde nesta sessão"
-            aria-label="Fechar aviso"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+    <section aria-label="Confirmação de e-mail" className="border-b border-linha bg-leve">
+      <div className="flex flex-wrap items-center gap-x-7 gap-y-1 px-(--respiro) py-2">
+        <p className="min-w-0 flex-[1_1_420px]">
+          <b>Falta confirmar seu e-mail.</b> Mandamos um link para <span className="break-all">{profile.email}</span>.
+        </p>
+        <button type="button" onClick={handleAtualizarStatus} disabled={loadingRefresh} className="at-texto">
+          {loadingRefresh ? "Conferindo" : "Já cliquei no link"}
+        </button>
+        <button type="button" onClick={handleReenviar} disabled={loadingReenvio} className="at-texto">
+          {loadingReenvio ? "Reenviando" : "Mandar de novo"}
+        </button>
+        <button type="button" onClick={handleDispensar} className="at-texto">
+          Agora não
+        </button>
+        {(mensagemSucesso || mensagemErro) && (
+          <p role="status" className={`w-full pb-1 ${mensagemErro ? "text-traco-texto" : ""}`}>
+            {mensagemErro || mensagemSucesso}
+          </p>
+        )}
       </div>
-
-      {/* Feedback Rápido de Erro ou Sucesso */}
-      {mensagemSucesso && (
-        <div className="max-w-7xl mx-auto mt-2 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
-          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-          <span>{mensagemSucesso}</span>
-        </div>
-      )}
-      {mensagemErro && (
-        <div className="max-w-7xl mx-auto mt-2 text-[11px] font-semibold text-rose-600 dark:text-rose-400 flex items-center gap-1">
-          <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-          <span>{mensagemErro}</span>
-        </div>
-      )}
-    </div>
+    </section>
   );
 }

@@ -1,28 +1,52 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import Link from "next/link";
+import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import {
-  Sparkles,
-  Eye,
-  EyeOff,
-  CheckCircle2,
-  XCircle,
-  ArrowRight,
-  Loader2,
-  AlertCircle,
-  Lock,
-  Mail,
-  User,
-  KeyRound,
-  RotateCcw,
-  ShieldCheck,
-} from "lucide-react";
+import { Entrada } from "@/components/atlas/Entrada";
+import { Enunciado } from "@/components/atlas/Enunciado";
+import s from "@/components/atlas/entrada.module.css";
+import { LegalConsentCheckbox } from "@/components/LegalConsentCheckbox";
 import { createClient } from "@/lib/supabase";
 import { validarRequisitosSenha } from "@/lib/validation";
-import { LegalConsentCheckbox } from "@/components/LegalConsentCheckbox";
-import "./Signup.css";
+
+/* Questão 713 do banco. As perguntas são o tom da ajuda, a resposta não aparece. */
+const EXEMPLO = {
+  enunciado: "Ao somar o número de diagonais e o número de lados de um dodecágono obtém-se",
+  fonte: "EEAR 2017",
+  dicas: [
+    "Parado em um vértice, para quantos outros dá para traçar uma diagonal?",
+    "São 12 vértices. O que acontece se você só multiplicar?",
+    "Quantas vezes cada diagonal entrou na conta?",
+  ],
+};
+
+function Previa({ titulo }: { titulo: string }) {
+  return (
+    <div>
+      <h2>{titulo}</h2>
+      <p className={s.questao}>
+        <Enunciado texto={EXEMPLO.enunciado} />
+      </p>
+      <ol className="at-rota">
+        {EXEMPLO.dicas.map((d) => (
+          <li key={d}>{d}</li>
+        ))}
+      </ol>
+      <p className="at-apoio">{EXEMPLO.fonte}. A resposta fica com você.</p>
+    </div>
+  );
+}
+
+function SimboloGoogle() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path fill="#4285F4" d="M22.560 12.250c0-.780-.070-1.530-.200-2.250H12v4.260h5.920c-.260 1.370-1.040 2.530-2.210 3.310v2.770h3.570c2.080-1.920 3.280-4.740 3.280-8.090z" />
+      <path fill="#34A853" d="M12 23c2.970 0 5.460-.980 7.280-2.660l-3.570-2.770c-.980.660-2.230 1.060-3.710 1.060-2.860 0-5.290-1.930-6.160-4.530H2.180v2.840C3.990 20.530 7.700 23 12 23z" />
+      <path fill="#FBBC05" d="M5.840 14.090c-.220-.660-.350-1.360-.350-2.090s.130-1.430.350-2.090V7.070H2.180C1.430 8.550 1 10.220 1 12s.430 3.450 1.180 4.930l2.850-2.220.810-.620z" />
+      <path fill="#EA4335" d="M12 5.380c1.620 0 3.060.560 4.210 1.640l3.150-3.150C17.450 2.090 14.970 1 12 1 7.700 1 3.990 3.470 2.180 7.070l3.660 2.840c.870-2.600 3.300-4.530 6.160-4.530z" />
+    </svg>
+  );
+}
 
 export function AuthCard() {
   const supabase = createClient();
@@ -53,9 +77,8 @@ export function AuthCard() {
   const [erro, setErro] = useState<string | null>(null);
   const [mensagemSucesso, setMensagemSucesso] = useState<string | null>(null);
 
-  // Estados de Verificação de Código e Link
+  // Estados da confirmação por link
   const [aguardandoCodigo, setAguardandoCodigo] = useState(false);
-  const [codigoOtp, setCodigoOtp] = useState("");
   const [reenviando, setReenviando] = useState(false);
   const [checandoLink, setChecandoLink] = useState(false);
 
@@ -87,7 +110,7 @@ export function AuthCard() {
               .eq("email", user.email);
           } catch {}
 
-          setMensagemSucesso("E-mail confirmado com sucesso! Redirecionando...");
+          setMensagemSucesso("E-mail confirmado. Abrindo o próximo passo.");
           setTimeout(() => {
             router.push("/onboarding");
           }, 800);
@@ -111,75 +134,18 @@ export function AuthCard() {
             .eq("email", user.email);
         } catch {}
 
-        setMensagemSucesso("E-mail confirmado com sucesso! Redirecionando...");
+        setMensagemSucesso("E-mail confirmado. Abrindo o próximo passo.");
         setTimeout(() => {
           router.push("/onboarding");
         }, 800);
         return;
       }
 
-      setErro("A confirmação ainda não foi detectada. Verifique se clicou no link recebido no seu e-mail.");
+      setErro("Ainda não vimos a confirmação. Clique no link do e-mail e tente de novo.");
     } catch {
-      setErro("Não foi possível verificar o status agora. Tente novamente em instantes.");
+      setErro("Não deu para conferir agora. Tente de novo em instantes.");
     } finally {
       setChecandoLink(false);
-    }
-  };
-
-  const handleVerificarOtp = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setErro(null);
-    setMensagemSucesso(null);
-
-    const tokenLimpo = codigoOtp.trim();
-    if (!tokenLimpo || tokenLimpo.length < 6) {
-      setErro("Por favor, digite o código de 6 dígitos recebido no seu e-mail.");
-      return;
-    }
-
-    setLoading(true);
-    try {
-      // 1. Tenta validar como confirmação de cadastro (type: 'signup')
-      let res = await supabase.auth.verifyOtp({
-        email: email.trim(),
-        token: tokenLimpo,
-        type: "signup",
-      });
-
-      // 2. Fallback para token geral de email se o primeiro falhar
-      if (res.error) {
-        res = await supabase.auth.verifyOtp({
-          email: email.trim(),
-          token: tokenLimpo,
-          type: "email",
-        });
-      }
-
-      if (res.error) throw res.error;
-
-      // Sincroniza verificado = 1 na tabela usuarios do Postgres
-      try {
-        await supabase
-          .from("usuarios")
-          .update({ verificado: 1 })
-          .eq("email", email.trim());
-      } catch (dbErr) {
-        console.warn("Aviso ao atualizar verificado=1:", dbErr);
-      }
-
-      if (typeof window !== "undefined") {
-        if (nome.trim()) localStorage.setItem("lemmas_user_name", nome.trim());
-        localStorage.setItem("lemmas_user_email", email.trim());
-      }
-
-      setMensagemSucesso("E-mail verificado com sucesso! Redirecionando para o onboarding...");
-      setTimeout(() => {
-        router.push("/onboarding");
-      }, 800);
-    } catch (err: any) {
-      setErro(err?.message || "Código inválido ou expirado. Verifique os dígitos e tente novamente.");
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -200,9 +166,9 @@ export function AuthCard() {
         },
       });
       if (error) throw error;
-      setMensagemSucesso("Novo e-mail com link e código de confirmação enviado! Cheque sua caixa de entrada e spam.");
+      setMensagemSucesso("Mandamos outro e-mail. Olhe também o spam.");
     } catch (err: any) {
-      setErro(err?.message || "Não foi possível reenviar o e-mail agora. Tente novamente em instantes.");
+      setErro(err?.message || "Não deu para reenviar agora. Tente de novo em instantes.");
     } finally {
       setReenviando(false);
     }
@@ -213,7 +179,7 @@ export function AuthCard() {
     setErro(null);
     setMensagemSucesso(null);
     if (!email || !email.includes("@")) {
-      setErro("Por favor, informe o e-mail cadastrado na sua conta.");
+      setErro("Digite o e-mail da sua conta, como voce@exemplo.com.");
       return;
     }
     setLoading(true);
@@ -225,9 +191,9 @@ export function AuthCard() {
         redirectTo: redirectUri,
       });
       if (error) throw error;
-      setMensagemSucesso(`Link de redefinição enviado para ${email.trim()}. Verifique sua caixa de entrada (e spam).`);
+      setMensagemSucesso(`Mandamos o link para ${email.trim()}. Olhe também o spam.`);
     } catch (err: any) {
-      setErro(err?.message || "Não foi possível enviar o e-mail agora. Tente novamente.");
+      setErro(err?.message || "Não deu para mandar o e-mail agora. Tente de novo.");
     } finally {
       setLoading(false);
     }
@@ -264,7 +230,7 @@ export function AuthCard() {
     } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === "SIGNED_IN" && session) {
         setErro(null);
-        setMensagemSucesso("Autenticação concluída! Acessando a plataforma...");
+        setMensagemSucesso("Tudo certo. Abrindo o LemmaS.");
         // Evita deadlock assíncrono dentro do callback síncrono do Supabase
         setTimeout(() => {
           redirecionarPosLogin(session);
@@ -297,9 +263,9 @@ export function AuthCard() {
 
     const errorParam = searchParams.get("error");
     if (errorParam === "oauth_exchange_failed") {
-      setErro("Falha ao concluir autenticação com Google. Verifique se o Google Provider está ativado no Supabase ou use email e senha.");
+      setErro("O Google não concluiu a entrada. Tente de novo ou use e-mail e senha.");
     } else if (errorParam) {
-      setErro(`Erro de autenticação: ${errorParam}`);
+      setErro("Não deu para entrar por esse link. Ele pode ter vencido. Entre com e-mail e senha ou peça outro.");
     }
   }, [searchParams]);
 
@@ -308,7 +274,7 @@ export function AuthCard() {
     setLoading(true);
     try {
       const redirectUri = `${window.location.origin}/auth/callback?next=/onboarding`;
-      const { data, error } = await supabase.auth.signInWithOAuth({
+      const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
           redirectTo: redirectUri,
@@ -324,13 +290,13 @@ export function AuthCard() {
           error.message?.toLowerCase().includes("unsupported provider")
         ) {
           throw new Error(
-            "O login com Google precisa ser ativado no painel do Supabase (Authentication > Providers > Google). Insira o Client ID e Client Secret."
+            "A entrada com Google está fora do ar. Use e-mail e senha."
           );
         }
         throw error;
       }
     } catch (err: any) {
-      setErro(err?.message || "Erro ao conectar com Google. Tente novamente.");
+      setErro(err?.message || "Não deu para abrir o Google. Tente de novo.");
       setLoading(false);
     }
   };
@@ -341,21 +307,21 @@ export function AuthCard() {
     setMensagemSucesso(null);
 
     if (!email || !email.includes("@")) {
-      setErro("Por favor, informe um endereço de e-mail válido.");
+      setErro("Digite um e-mail completo, como voce@exemplo.com.");
       return;
     }
 
     if (tab === "signup") {
       if (!nome.trim()) {
-        setErro("Por favor, informe seu nome completo.");
+        setErro("Diga seu nome.");
         return;
       }
       if (!requisitosSenha.valida) {
-        setErro("A senha deve cumprir todos os requisitos mínimos de segurança.");
+        setErro("A senha ainda não cumpre os três requisitos.");
         return;
       }
       if (!concordaTermos) {
-        setErro("Você precisa concordar com os Termos de Serviço e Política de Privacidade para criar uma conta.");
+        setErro("Para criar a conta, é preciso concordar com os Termos e a Política de Privacidade.");
         return;
       }
 
@@ -382,49 +348,48 @@ export function AuthCard() {
 
         // Se o Supabase já devolveu sessão direta (confirmação desligada)
         if (data?.session) {
-          setMensagemSucesso("Conta criada com sucesso! Redirecionando para o onboarding...");
+          setMensagemSucesso("Conta criada. Faltam duas perguntas.");
           setTimeout(() => {
             router.push("/onboarding");
           }, 800);
         } else {
           // Confirmação de e-mail ativa: link e código enviados para a caixa de entrada
           setAguardandoCodigo(true);
-          setMensagemSucesso(`Enviamos um link de confirmação para ${email.trim()}. Clique nele para ativar sua conta ou use o código:`);
         }
       } catch (err: any) {
-        setErro(err?.message || "Erro ao criar conta. Tente novamente.");
+        setErro(err?.message || "Não deu para criar a conta. Tente de novo.");
       } finally {
         setLoading(false);
       }
     } else {
       // Signin tradicional
       if (!senha) {
-        setErro("Por favor, digite sua senha.");
+        setErro("Digite sua senha.");
         return;
       }
 
       setLoading(true);
       try {
-        const { data, error } = await supabase.auth.signInWithPassword({
+        const { error } = await supabase.auth.signInWithPassword({
           email: email.trim(),
           password: senha,
         });
 
         if (error) throw error;
 
-        setMensagemSucesso("Login realizado com sucesso! Redirecionando...");
+        setMensagemSucesso("Entrou. Abrindo o banco de questões.");
         setTimeout(() => {
           router.push("/questoes");
         }, 600);
       } catch (err: any) {
         if (err?.message?.toLowerCase().includes("email not confirmed")) {
-          setErro("Seu e-mail ainda não foi confirmado. Clique no link que enviamos para sua caixa de entrada ou digite o código abaixo.");
+          setErro("Seu e-mail ainda não foi confirmado. Clique no link que mandamos.");
           setAguardandoCodigo(true);
         } else {
           setErro(
             err?.message === "Invalid login credentials"
-              ? "E-mail ou senha incorretos. Verifique suas credenciais."
-              : err?.message || "Falha ao entrar. Tente novamente."
+              ? "E-mail ou senha não conferem."
+              : err?.message || "Não deu para entrar. Tente de novo."
           );
         }
       } finally {
@@ -433,393 +398,171 @@ export function AuthCard() {
     }
   };
 
+  const recados = (
+    <>
+      {erro && (
+        <p role="alert" className="at-aviso" data-erro>
+          {erro}
+        </p>
+      )}
+      {mensagemSucesso && (
+        <p role="status" className="at-aviso">
+          {mensagemSucesso}
+        </p>
+      )}
+    </>
+  );
+
+  if (aguardandoCodigo) {
+    return (
+      <Entrada passo={0} lado={<Previa titulo="Enquanto isso, é assim que a ajuda chega" />}>
+        <h1>Confirme seu e-mail</h1>
+        <p>
+          Mandamos um link para <b className="break-all">{email}</b>. Clique nele e esta tela segue sozinha.
+        </p>
+        <div className={s.campos}>
+          {recados}
+          <button type="button" onClick={handleChecarStatusConfirmacao} disabled={checandoLink} className="at-botao">
+            {checandoLink ? "Conferindo" : "Já cliquei no link"}
+          </button>
+          <div className="flex flex-wrap gap-x-7">
+            <button type="button" onClick={handleReenviarCodigo} disabled={reenviando} className="at-texto">
+              {reenviando ? "Reenviando" : "Mandar de novo"}
+            </button>
+            <button
+              type="button"
+              className="at-texto"
+              onClick={() => {
+                setAguardandoCodigo(false);
+                setErro(null);
+                setMensagemSucesso(null);
+              }}
+            >
+              Corrigir o e-mail
+            </button>
+          </div>
+          <p className="at-apoio">Não achou? Olhe na pasta de spam.</p>
+        </div>
+      </Entrada>
+    );
+  }
+
+  const campoEmail = (
+    <label className="at-campo">
+      E-mail
+      <input
+        className="at-entrada"
+        type="email"
+        autoComplete="email"
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+        placeholder="voce@exemplo.com"
+        required
+      />
+    </label>
+  );
+
+  if (tab === "forgot") {
+    return (
+      <Entrada lado={<Previa titulo="A ajuda é uma pergunta, não a resposta" />}>
+        <h1>Troque sua senha</h1>
+        <p>Mandamos um link para o e-mail da sua conta.</p>
+        <form onSubmit={handleForgotPassword} className={s.campos}>
+          {recados}
+          {campoEmail}
+          <button type="submit" disabled={loading} className="at-botao">
+            {loading ? "Enviando" : "Mandar o link"}
+          </button>
+          <button type="button" onClick={() => alternarTab("signin")} className="at-texto justify-self-start">
+            Voltar para entrar
+          </button>
+        </form>
+      </Entrada>
+    );
+  }
+
+  const criando = tab === "signup";
+  const requisitos: [boolean, string][] = [
+    [requisitosSenha.minimoCaracteres, "8 caracteres ou mais"],
+    [requisitosSenha.temNumero, "um número"],
+    [requisitosSenha.temSimbolo, "um símbolo, como ! ou #"],
+  ];
+
   return (
-    <div className="lemmas-signup-container max-w-md mx-auto">
-      <div className="lemmas-signup-card border border-[var(--border-subtle)] bg-[var(--bg-card)] shadow-xl rounded-2xl p-6 sm:p-8 space-y-6">
-        {/* Badge do LEMMAS */}
-        <div className="lemmas-founder-badge inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[var(--marker-blue-dim)] dark:bg-[var(--marker-amber-dim)] text-[var(--marker-blue)] dark:text-[var(--marker-amber)] border border-[var(--marker-blue-border)] dark:border-[var(--marker-amber-border)]">
-          <Sparkles size={14} /> Plataforma Cognitiva · LEMMAS
+    <Entrada
+      passo={criando ? 0 : undefined}
+      lado={<Previa titulo={criando ? "É assim que a ajuda chega" : "A ajuda é uma pergunta, não a resposta"} />}
+    >
+      <h1>{criando ? "Crie sua conta" : "Entre na sua conta"}</h1>
+      <p>{criando ? "Grátis para começar. Depois são duas perguntas e a primeira questão já abre." : "Suas questões e revisões continuam de onde pararam."}</p>
+
+      <div className={s.campos}>
+        <div className="at-seg" role="group" aria-label="Conta">
+          <button type="button" aria-pressed={criando} onClick={() => alternarTab("signup")}>
+            Criar conta
+          </button>
+          <button type="button" aria-pressed={!criando} onClick={() => alternarTab("signin")}>
+            Já tenho conta
+          </button>
         </div>
 
-        {/* Mensagens de Erro ou Sucesso */}
-        {erro && (
-          <div className="p-3 rounded-xl bg-[var(--marker-red-dim)] border border-[var(--marker-red-border)] text-[var(--marker-red)] text-xs flex items-center gap-2">
-            <AlertCircle size={16} className="shrink-0" />
-            <span>{erro}</span>
+        {recados}
+
+        <button type="button" onClick={handleOAuthGoogle} disabled={loading} className={`at-contorno ${s.google}`}>
+          <SimboloGoogle />
+          Continuar com Google
+        </button>
+        <p className={s.ou}>ou</p>
+
+        <form onSubmit={handleSubmit} className="grid gap-[18px]">
+          {criando && (
+            <label className="at-campo">
+              Nome
+              <input className="at-entrada" type="text" autoComplete="name" value={nome} onChange={(e) => setNome(e.target.value)} required />
+            </label>
+          )}
+          {campoEmail}
+          <div className="at-campo">
+            <div className="flex items-end justify-between gap-4">
+              <label htmlFor="senha">Senha</label>
+              <button type="button" onClick={() => setMostrarSenha(!mostrarSenha)} className="at-texto -my-2" aria-pressed={mostrarSenha}>
+                {mostrarSenha ? "Esconder" : "Mostrar"}
+              </button>
+            </div>
+            <input
+              id="senha"
+              className="at-entrada"
+              type={mostrarSenha ? "text" : "password"}
+              autoComplete={criando ? "new-password" : "current-password"}
+              value={senha}
+              onChange={(e) => setSenha(e.target.value)}
+              aria-describedby={criando ? "senha-requisitos" : undefined}
+              required
+            />
+            {criando && (
+              <ul id="senha-requisitos" className={s.requisitos}>
+                {requisitos.map(([ok, texto]) => (
+                  <li key={texto} data-ok={ok || undefined}>
+                    {texto}
+                    {ok && <span className="sr-only">, feito</span>}
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
-        )}
 
-        {mensagemSucesso && (
-          <div className="p-3 rounded-xl bg-[var(--marker-green-dim)] border border-[var(--marker-green-border)] text-[var(--marker-green)] text-xs flex items-center gap-2">
-            <CheckCircle2 size={16} className="shrink-0" />
-            <span>{mensagemSucesso}</span>
-          </div>
-        )}
+          {criando && <LegalConsentCheckbox defaultChecked={concordaTermos} onConsentChange={setConcordaTermos} />}
 
-        {aguardandoCodigo ? (
-          /* TELA DE CONFIRMAÇÃO POR LINK DE E-MAIL */
-          <div className="space-y-6 animate-fadeIn text-center">
-            <div className="w-16 h-16 rounded-2xl bg-[var(--marker-blue-dim)] dark:bg-[var(--marker-amber-dim)] border border-[var(--marker-blue-border)] dark:border-[var(--marker-amber-border)] text-[var(--marker-blue)] dark:text-[var(--marker-amber)] flex items-center justify-center mx-auto shadow-sm">
-              <Mail size={32} className="animate-pulse" />
-            </div>
-
-            <div className="space-y-2">
-              <h3 className="text-2xl font-serif-math font-bold text-[var(--ink-primary)]">
-                Confirme seu E-mail
-              </h3>
-              <p className="text-xs text-[var(--ink-secondary)]">
-                Enviamos um link de ativação para:
-              </p>
-              <div className="inline-block px-3 py-1.5 rounded-lg bg-[var(--marker-blue-dim)] dark:bg-[var(--marker-amber-dim)] border border-[var(--marker-blue-border)] dark:border-[var(--marker-amber-border)] text-xs font-mono font-bold text-[var(--marker-blue)] dark:text-[var(--marker-amber)] break-all">
-                {email}
-              </div>
-            </div>
-
-            <div className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-xs space-y-2 text-[var(--ink-secondary)] text-left">
-              <p className="font-semibold text-[var(--ink-primary)] flex items-center gap-1.5">
-                <CheckCircle2 size={15} className="text-[var(--marker-green)] shrink-0" />
-                Basta 1 clique para ativar sua conta:
-              </p>
-              <p className="text-[11px] text-[var(--ink-secondary)] leading-relaxed">
-                Abra seu e-mail e clique no botão <strong>Confirm your email</strong>. Sua conta será confirmada na hora e liberará o acesso à plataforma.
-              </p>
-              <p className="text-[10px] text-[var(--ink-muted)] italic pt-1 border-t border-[var(--border-subtle)]">
-                Não encontrou? Dê uma olhada na pasta de Spam ou Lixo Eletrônico.
-              </p>
-            </div>
-
-            <div className="space-y-3">
-              <button
-                type="button"
-                onClick={handleChecarStatusConfirmacao}
-                disabled={checandoLink}
-                className="w-full lemmas-gold-cta py-3 px-4 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md transition-colors hover:scale-[1.01] cursor-pointer disabled:opacity-50"
-              >
-                {checandoLink ? (
-                  <>
-                    <Loader2 size={16} className="animate-spin" /> Verificando ativação...
-                  </>
-                ) : (
-                  <>
-                    Já cliquei no link do e-mail <ArrowRight size={16} />
-                  </>
-                )}
-              </button>
-
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-2 pt-2 border-t border-[var(--border-subtle)] text-xs">
-                <button
-                  type="button"
-                  onClick={handleReenviarCodigo}
-                  disabled={reenviando}
-                  className="text-[var(--ink-secondary)] hover:text-[var(--marker-blue)] dark:hover:text-[var(--marker-amber)] flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition-colors"
-                >
-                  <RotateCcw size={13} className={reenviando ? "animate-spin" : ""} />
-                  <span>{reenviando ? "Reenviando..." : "Não recebeu? Reenviar e-mail"}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAguardandoCodigo(false);
-                    setErro(null);
-                    setMensagemSucesso(null);
-                  }}
-                  className="text-[var(--marker-blue)] dark:text-[var(--marker-amber)] font-semibold hover:underline cursor-pointer"
-                >
-                  Corrigir e-mail / Voltar
-                </button>
-              </div>
-            </div>
-          </div>
-        ) : (
-          /* FORMULÁRIO PADRÃO COM GOOGLE E EMAIL/SENHA */
-          <>
-            {/* Título e Subtítulo */}
-            <div className="space-y-1">
-              <h2 className="text-2xl font-serif-math font-normal text-[var(--ink-primary)]">
-                {tab === "signup" ? (
-                  <>Criar sua conta no <em className="italic text-[var(--marker-blue)] dark:text-[var(--marker-amber)]">LEMMAS</em></>
-                ) : tab === "forgot" ? (
-                  <>Redefinir sua senha</>
-                ) : (
-                  <>Acessar sua conta no <em className="italic text-[var(--marker-blue)] dark:text-[var(--marker-amber)]">LEMMAS</em></>
-                )}
-              </h2>
-              <p className="text-xs text-[var(--ink-secondary)]">
-                {tab === "signup"
-                  ? "Entre rapidamente e calibre seu plano de estudo socrático."
-                  : tab === "forgot"
-                  ? "Informe o e-mail da sua conta e enviaremos um link para criar uma nova senha."
-                  : "Bem-vindo de volta! Acesse suas listas de estudo e simulados."}
-              </p>
-            </div>
-
-            {/* ── TELA DE RECUPERAÇÃO DE SENHA ── */}
-            {tab === "forgot" ? (
-              <form onSubmit={handleForgotPassword} className="space-y-4">
-                <div className="space-y-1.5">
-                  <label htmlFor="forgot-email" className="text-xs font-bold text-[var(--ink-secondary)] flex items-center gap-1.5">
-                    <Mail size={14} className="text-[var(--marker-blue)] dark:text-[var(--marker-amber)]" /> Endereço de E-mail
-                  </label>
-                  <input
-                    type="email"
-                    id="forgot-email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="seu.email@exemplo.com"
-                    className="w-full px-3.5 py-2.5 text-xs sm:text-sm rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none focus:ring-1 focus:ring-[var(--marker-blue)] dark:focus:ring-[var(--marker-amber)]"
-                    required
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full lemmas-gold-cta py-3 px-4 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md transition-colors hover:scale-[1.01] cursor-pointer disabled:opacity-60"
-                >
-                  {loading ? (
-                    <><Loader2 size={16} className="animate-spin" /> Enviando...</>
-                  ) : (
-                    <><KeyRound size={15} /> Enviar link de redefinição</>
-                  )}
-                </button>
-
-                <div className="text-center text-xs text-[var(--ink-muted)] pt-1 border-t border-[var(--border-subtle)]">
-                  <button
-                    type="button"
-                    onClick={() => alternarTab("signin")}
-                    className="text-[var(--marker-blue)] dark:text-[var(--marker-amber)] font-bold hover:underline cursor-pointer"
-                  >
-                    ← Voltar para o login
-                  </button>
-                </div>
-              </form>
-            ) : (
-            <>
-            {/* Alternância de Abas (Tabs) */}
-            <div className="flex p-1 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-xs font-bold">
-              <button
-                type="button"
-                onClick={() => alternarTab("signup")}
-                className={`flex-1 py-2 rounded-lg transition-colors ${
-                  tab === "signup"
-                    ? "bg-[var(--marker-blue)] text-white dark:bg-[var(--marker-amber)] dark:text-[#101316] shadow-sm"
-                    : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
-                }`}
-              >
-                Cadastrar-se
-              </button>
-              <button
-                type="button"
-                onClick={() => alternarTab("signin")}
-                className={`flex-1 py-2 rounded-lg transition-colors ${
-                  tab === "signin"
-                    ? "bg-[var(--marker-blue)] text-white dark:bg-[var(--marker-amber)] dark:text-[#101316] shadow-sm"
-                    : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
-                }`}
-              >
-                Já tenho conta
-              </button>
-            </div>
-
-            {/* Botão Google OAuth */}
-            <div className="lemmas-oauth-methods">
-              <button
-                type="button"
-                onClick={handleOAuthGoogle}
-                disabled={loading}
-                className="w-full flex items-center justify-center gap-3 py-2.5 px-4 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-subtle)] text-[var(--ink-primary)] font-semibold text-xs sm:text-sm transition-colors shadow-xs cursor-pointer"
-              >
-                <svg width="18" height="18" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
-                  <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
-                  <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
-                  <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
-                </svg>
-                Continuar com Google
-              </button>
-            </div>
-
-            <div className="relative flex items-center justify-center">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-[var(--border-subtle)]" />
-              </div>
-              <span className="relative px-3 bg-[var(--bg-card)] text-[11px] text-[var(--ink-muted)] font-mono">
-                ou credenciais com email
-              </span>
-            </div>
-
-            {/* Formulário Principal */}
-            <form onSubmit={handleSubmit} className="space-y-4">
-              {tab === "signup" && (
-                <div className="space-y-1.5">
-                  <label htmlFor="name" className="text-xs font-bold text-[var(--ink-secondary)] flex items-center gap-1.5">
-                    <User size={14} className="text-[var(--marker-blue)] dark:text-[var(--marker-amber)]" /> Nome Completo
-                  </label>
-                  <input
-                    type="text"
-                    id="name"
-                    value={nome}
-                    onChange={(e) => setNome(e.target.value)}
-                    placeholder="Ex: Carlos Eduardo de Oliveira"
-                    className="w-full px-3.5 py-2.5 text-xs sm:text-sm rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none focus:ring-1 focus:ring-[var(--marker-blue)] dark:focus:ring-[var(--marker-amber)]"
-                    required
-                  />
-                </div>
-              )}
-
-              <div className="space-y-1.5">
-                <label htmlFor="email" className="text-xs font-bold text-[var(--ink-secondary)] flex items-center gap-1.5">
-                  <Mail size={14} className="text-[var(--marker-blue)] dark:text-[var(--marker-amber)]" /> Endereço de E-mail
-                </label>
-                <input
-                  type="email"
-                  id="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="seu.email@exemplo.com"
-                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none focus:ring-1 focus:ring-[var(--marker-blue)] dark:focus:ring-[var(--marker-amber)]"
-                  required
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <label htmlFor="password" className="text-xs font-bold text-[var(--ink-secondary)] flex items-center gap-1.5">
-                    <Lock size={14} className="text-[var(--marker-blue)] dark:text-[var(--marker-amber)]" /> Senha de Acesso
-                  </label>
-                  <div className="flex items-center gap-3">
-                    {tab === "signin" && (
-                      <button
-                        type="button"
-                        onClick={() => alternarTab("forgot")}
-                        className="text-[11px] text-[var(--marker-blue)] dark:text-[var(--marker-amber)] hover:underline cursor-pointer"
-                      >
-                        Esqueci minha senha
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => setMostrarSenha(!mostrarSenha)}
-                      className="text-[11px] text-[var(--ink-muted)] hover:text-[var(--marker-blue)] dark:hover:text-[var(--marker-amber)] flex items-center gap-1 transition-colors"
-                    >
-                      {mostrarSenha ? <EyeOff size={13} /> : <Eye size={13} />}
-                      {mostrarSenha ? "Ocultar" : "Mostrar"}
-                    </button>
-                  </div>
-                </div>
-                <input
-                  type={mostrarSenha ? "text" : "password"}
-                  id="password"
-                  value={senha}
-                  onChange={(e) => setSenha(e.target.value)}
-                  placeholder={tab === "signup" ? "Crie uma senha forte" : "Sua senha"}
-                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none focus:ring-1 focus:ring-[var(--marker-blue)] dark:focus:ring-[var(--marker-amber)]"
-                  required
-                />
-
-                {/* Checklist de Requisitos Mínimos (Aba de Cadastro) */}
-                {tab === "signup" && senha.length > 0 && (
-                  <div className="p-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-1 text-[11px]">
-                    <div className="flex items-center gap-1.5">
-                      {requisitosSenha.minimoCaracteres ? (
-                        <CheckCircle2 size={13} className="text-[var(--marker-green)] shrink-0" />
-                      ) : (
-                        <XCircle size={13} className="text-[var(--ink-muted)] shrink-0" />
-                      )}
-                      <span className={requisitosSenha.minimoCaracteres ? "text-[var(--marker-green)] font-semibold" : "text-[var(--ink-muted)]"}>
-                        Mínimo de 8 caracteres
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-1.5">
-                      {requisitosSenha.temNumero ? (
-                        <CheckCircle2 size={13} className="text-[var(--marker-green)] shrink-0" />
-                      ) : (
-                        <XCircle size={13} className="text-[var(--ink-muted)] shrink-0" />
-                      )}
-                      <span className={requisitosSenha.temNumero ? "text-[var(--marker-green)] font-semibold" : "text-[var(--ink-muted)]"}>
-                        Pelo menos 1 número (0-9)
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-1.5">
-                      {requisitosSenha.temSimbolo ? (
-                        <CheckCircle2 size={13} className="text-[var(--marker-green)] shrink-0" />
-                      ) : (
-                        <XCircle size={13} className="text-[var(--ink-muted)] shrink-0" />
-                      )}
-                      <span className={requisitosSenha.temSimbolo ? "text-[var(--marker-green)] font-semibold" : "text-[var(--ink-muted)]"}>
-                        Pelo menos 1 símbolo especial (!@#$%)
-                      </span>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Aceite Legal Obrigatório (Cadastro) */}
-              {tab === "signup" && (
-                <LegalConsentCheckbox
-                  defaultChecked={concordaTermos}
-                  onConsentChange={(aceito) => setConcordaTermos(aceito)}
-                />
-              )}
-
-              {/* Botão de Submissão */}
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full lemmas-gold-cta py-3 px-4 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md transition-colors hover:scale-[1.01] cursor-pointer"
-              >
-                {loading ? (
-                  <>
-                    <Loader2 size={16} className="animate-spin" /> Processando...
-                  </>
-                ) : tab === "signup" ? (
-                  <>
-                    Criar Conta Gratuita <ArrowRight size={16} />
-                  </>
-                ) : (
-                  <>
-                    Entrar na Plataforma <ArrowRight size={16} />
-                  </>
-                )}
-              </button>
-            </form>
-
-            {/* Rodapé Alternador de Estado */}
-            <div className="pt-2 text-center text-xs text-[var(--ink-muted)] border-t border-[var(--border-subtle)]">
-              {tab === "signup" ? (
-                <p>
-                  Já tem uma conta?{" "}
-                  <button
-                    type="button"
-                    onClick={() => alternarTab("signin")}
-                    className="text-[var(--marker-blue)] dark:text-[var(--marker-amber)] font-bold hover:underline cursor-pointer"
-                  >
-                    Entrar
-                  </button>
-                </p>
-              ) : (
-                <p>
-                  Não tem uma conta ainda?{" "}
-                  <button
-                    type="button"
-                    onClick={() => alternarTab("signup")}
-                    className="text-[var(--marker-blue)] dark:text-[var(--marker-amber)] font-bold hover:underline cursor-pointer"
-                  >
-                    Cadastre-se gratuitamente
-                  </button>
-                </p>
-              )}
-            </div>
-            </>
-            )} {/* fim do ternário forgot */}
-          </>
-        )}
+          <button type="submit" disabled={loading} className="at-botao">
+            {loading ? "Um instante" : criando ? "Criar conta" : "Entrar"}
+          </button>
+          {!criando && (
+            <button type="button" onClick={() => alternarTab("forgot")} className="at-texto justify-self-start">
+              Esqueci minha senha
+            </button>
+          )}
+        </form>
       </div>
-    </div>
+    </Entrada>
   );
 }
-
-

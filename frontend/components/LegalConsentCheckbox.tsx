@@ -23,39 +23,25 @@ export const LegalConsentCheckbox = ({
   };
 
   return (
-    <div className="flex items-start gap-2.5 text-xs text-stone-600 dark:text-stone-400 mt-3 select-none">
+    <div className="flex items-start gap-3">
       <input
         type="checkbox"
         id="legal-consent"
-        aria-describedby="legal-consent-description"
         checked={accepted}
         onChange={handleToggle}
-        className="mt-0.5 h-4 w-4 shrink-0 rounded border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-amber-500 focus:ring-amber-500/20 cursor-pointer"
+        className="mt-0.5 size-[22px] shrink-0 accent-tinta"
         required
       />
-      <div id="legal-consent-description" className="leading-relaxed">
-        <label htmlFor="legal-consent" className="cursor-pointer">
-          Li e concordo com os
-        </label>{" "}
-        <Link
-          href="/termos"
-          target="_blank"
-          rel="noreferrer"
-          className="text-amber-700 dark:text-amber-400 font-semibold underline hover:text-amber-800 dark:hover:text-amber-300"
-        >
+      <p>
+        <label htmlFor="legal-consent">Li e concordo com os</label>{" "}
+        <Link href="/termos" target="_blank" rel="noreferrer" className="underline underline-offset-4 hover:text-traco-texto">
           Termos de Serviço
         </Link>{" "}
-        e com a{" "}
-        <Link
-          href="/privacidade"
-          target="_blank"
-          rel="noreferrer"
-          className="text-amber-700 dark:text-amber-400 font-semibold underline hover:text-amber-800 dark:hover:text-amber-300"
-        >
+        e a{" "}
+        <Link href="/privacidade" target="_blank" rel="noreferrer" className="underline underline-offset-4 hover:text-traco-texto">
           Política de Privacidade
-        </Link>{" "}
-        do LEMMAS.
-      </div>
+        </Link>
+      </p>
     </div>
   );
 };
