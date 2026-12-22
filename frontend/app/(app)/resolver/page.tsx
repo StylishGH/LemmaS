@@ -549,6 +549,10 @@ function ResolverContent() {
                 const { corpo, alternativas } = extrairEnunciadoEAlternativas(q.enunciado);
                 return { ...q, enunciado_limpo: corpo, alternativas };
               });
+              // A API devolve por qualidade; a revisão do painel segue a ordem do mapa.
+              if (config.manterOrdem) {
+                parsedList.sort((a: any, b: any) => config.ids.indexOf(a.id) - config.ids.indexOf(b.id));
+              }
               setQuestions(parsedList);
               setTotalCount(parsedList.length);
               setSessionType("treino");

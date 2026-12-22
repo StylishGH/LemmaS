@@ -1,0 +1,285 @@
+/*
+ * Atlas: a cara nova do LemmaS. Tudo fica dentro de .atlas para não vazar
+ * para as telas que ainda usam o quadro.
+ *
+ * Medidas em px de propósito: globals.css muda o tamanho do html por largura
+ * de tela (16 a 20px), e rem aqui cresceria junto.
+ */
+.atlas {
+  --fundo: #eef1f4;
+  --folha: #fff;
+  --tinta: #0b0e13;
+  --apoio: #4e5764;
+  --linha: #c3cad2;
+  --traco: #f5320a;
+  --traco-texto: #c22200;
+  --respiro: clamp(20px, 4vw, 56px);
+  --curva: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Peças antigas usadas aqui dentro (aviso de e-mail, feedback, fórmulas) */
+  --bg-board: var(--fundo);
+  --bg-card: var(--folha);
+  --bg-elevated: var(--fundo);
+  --bg-subtle: var(--linha);
+  --border-subtle: var(--linha);
+  --border-default: var(--linha);
+  --ink-primary: var(--tinta);
+  --ink-secondary: var(--apoio);
+  --ink-muted: var(--apoio);
+
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--fundo);
+  color: var(--tinta);
+  font: 400 16px/1.5 var(--font-jost), ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.dark .atlas {
+  --fundo: #0b0e13;
+  --folha: #141922;
+  --tinta: #eef1f4;
+  --apoio: #a6afbb;
+  --linha: #343c48;
+  --traco: #ff5a36;
+  --traco-texto: #ff8468;
+}
+
+/* Fundo certo também quando a página passa do fim */
+body:has(.atlas) {
+  background: #eef1f4;
+}
+.dark body:has(.atlas) {
+  background: #0b0e13;
+}
+
+.atlas h1,
+.atlas h2 {
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  text-wrap: pretty;
+}
+.atlas h2 {
+  font-size: 24px;
+}
+.atlas b {
+  font-weight: 600;
+}
+.atlas :focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 4px;
+}
+.atlas .katex {
+  font-size: 1.06em;
+}
+
+.at-apoio {
+  color: var(--apoio);
+}
+
+/* Botão cheio: um por tela, para a ação principal */
+.at-botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 0 26px;
+  background: var(--tinta);
+  color: var(--fundo);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 180ms var(--curva), color 180ms var(--curva);
+}
+.at-botao:hover {
+  background: var(--traco);
+  color: #0b0e13;
+}
+
+.at-contorno {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+  padding: 0 22px;
+  border: 2px solid var(--tinta);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 180ms var(--curva), color 180ms var(--curva);
+}
+.at-contorno:hover {
+  background: var(--tinta);
+  color: var(--fundo);
+}
+
+.at-texto {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+  cursor: pointer;
+}
+.at-texto:hover {
+  color: var(--traco-texto);
+}
+
+/* Ponto cheio: certa. Vazado: errada. */
+.at-bola {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--tinta);
+}
+.at-bola[data-errada] {
+  background: none;
+  border: 3px solid var(--tinta);
+}
+
+.at-corte {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--linhas, 5);
+  overflow: hidden;
+}
+
+/* Cabeçalho */
+.at-cabecalho {
+  border-bottom: 1px solid var(--linha);
+}
+.at-cabecalho > div {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px 28px;
+  min-height: 60px;
+  padding: 8px var(--respiro);
+}
+.at-marca {
+  display: inline-flex;
+  align-items: center;
+  margin-right: auto;
+  font-size: 27px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+.at-marca i {
+  width: 2px;
+  height: 0.95em;
+  margin-inline: 4px;
+  background: var(--traco);
+}
+.at-cabecalho nav {
+  display: flex;
+  gap: 28px;
+}
+.at-cabecalho nav a {
+  padding-block: 10px;
+  white-space: nowrap;
+}
+.at-cabecalho nav a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.4em;
+}
+.at-cabecalho nav a[aria-current] {
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--traco);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 0.4em;
+}
+.at-cabecalho .at-menu {
+  display: none;
+  padding-inline: 10px;
+}
+.at-noite {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  cursor: pointer;
+}
+.at-noite:hover {
+  color: var(--traco-texto);
+}
+.at-noite svg {
+  width: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.atlas > main {
+  flex: 1;
+  width: 100%;
+}
+
+/* O botão de feedback flutua no canto: o rodapé termina antes dele */
+.at-rodape {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 26px;
+  margin: 0 var(--respiro);
+  padding: 10px 0 84px;
+  border-top: 1px solid var(--linha);
+  color: var(--apoio);
+}
+.at-feedback {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 18px;
+  background: var(--folha);
+  color: var(--tinta);
+  border: 2px solid var(--tinta);
+  font-weight: 600;
+  cursor: pointer;
+}
+.at-feedback:hover {
+  background: var(--tinta);
+  color: var(--fundo);
+}
+
+@media (max-width: 860px) {
+  .at-cabecalho > div {
+    gap: 4px 10px;
+  }
+  .at-cabecalho .at-menu {
+    display: inline-flex;
+  }
+  .at-cabecalho nav {
+    display: none;
+    position: absolute;
+    inset: 100% 0 auto;
+    z-index: 30;
+    flex-direction: column;
+    gap: 0;
+    padding: 4px var(--respiro) 10px;
+    background: var(--folha);
+    border-block: 2px solid var(--tinta);
+  }
+  .at-cabecalho nav[data-aberto] {
+    display: flex;
+  }
+  .at-cabecalho nav a + a {
+    border-top: 1px solid var(--linha);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atlas *,
+  .atlas *::before,
+  .atlas *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
