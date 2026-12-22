@@ -113,7 +113,7 @@ function Painel() {
     const ids = pontos.map((p) => p.id);
     sessionStorage.setItem(
       "lemmas_active_treino",
-      JSON.stringify({ modo: "treino", ids, nome, totalQuestoes: ids.length, manterOrdem: true }),
+      JSON.stringify({ modo: "treino", inicio: Date.now(), ids, nome, totalQuestoes: ids.length, manterOrdem: true }),
     );
     router.push(`/resolver?session=treino&total=${ids.length}`);
   };

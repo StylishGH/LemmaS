@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Janela } from "@/components/atlas/Janela";
+import { ProsaLema } from "@/components/atlas/ProsaLema";
 import { MathText } from "@/components/math/MathDisplay";
 
 export interface LemmaData {
@@ -131,7 +132,13 @@ export default function LemaBadge({ lemaCodigo, lemaId, initialData, variant = "
   return (
     <>
       <button type="button" className="at-texto text-left" onClick={() => setIsOpen(true)}>
-        {variant === "default" && nome ? `Lema: ${nome}` : rotulo}
+        {variant === "default" && nome ? (
+          <>
+            Lema: <ProsaLema texto={nome} />
+          </>
+        ) : (
+          rotulo
+        )}
       </button>
 
       {isOpen && (
@@ -149,7 +156,7 @@ export default function LemaBadge({ lemaCodigo, lemaId, initialData, variant = "
             <>
               <h3 className="mt-4">Quando usar</h3>
               <p>
-                <MathText text={data.gatilho_reconhecimento} />
+                <ProsaLema texto={data.gatilho_reconhecimento} />
               </p>
             </>
           )}
@@ -157,7 +164,7 @@ export default function LemaBadge({ lemaCodigo, lemaId, initialData, variant = "
             <>
               <h3 className="mt-4">Por que vale</h3>
               <p>
-                <MathText text={data.intuicao_prova} />
+                <ProsaLema texto={data.intuicao_prova} />
               </p>
             </>
           )}

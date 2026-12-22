@@ -9,7 +9,7 @@ import s from "@/components/atlas/entrada.module.css";
 import { BotaoGoogle } from "./BotaoGoogle";
 import { LegalConsentCheckbox } from "@/components/LegalConsentCheckbox";
 import { createClient } from "@/lib/supabase";
-import { validarRequisitosSenha } from "@/lib/validation";
+import { emailCompleto, validarRequisitosSenha } from "@/lib/validation";
 
 /* Questão 713 do banco. As perguntas são o tom da ajuda, a resposta não aparece. */
 const EXEMPLO = {
@@ -171,7 +171,7 @@ export function AuthCard() {
     e.preventDefault();
     setErro(null);
     setMensagemSucesso(null);
-    if (!email || !email.includes("@")) {
+    if (!emailCompleto(email)) {
       setErro("Digite o e-mail da sua conta, como voce@exemplo.com.");
       return;
     }
@@ -316,7 +316,7 @@ export function AuthCard() {
     setErro(null);
     setMensagemSucesso(null);
 
-    if (!email || !email.includes("@")) {
+    if (!emailCompleto(email)) {
       setErro("Digite um e-mail completo, como voce@exemplo.com.");
       return;
     }

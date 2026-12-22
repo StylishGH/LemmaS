@@ -18,8 +18,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <main>{children}</main>
       <footer className="at-rodape">
         <LinksLegais />
+        <FeedbackButton />
       </footer>
-      <FeedbackButton />
       <FeedbackPopup />
     </div>
   );

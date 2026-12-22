@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { CriarSimuladoModal } from "@/components/CriarSimuladoModal";
 import ReportarQuestaoModal from "@/components/ReportarQuestaoModal";
 import { Enunciado } from "@/components/atlas/Enunciado";
+import { ProsaLema } from "@/components/atlas/ProsaLema";
 import { Filtros, type Assunto } from "@/components/atlas/banco/Filtros";
 import { Dificuldade, FolhaQuestao, nomeDaProva, type Question } from "@/components/atlas/banco/FolhaQuestao";
 import { Trilha } from "@/components/atlas/banco/Trilha";
@@ -63,6 +64,12 @@ export default function BancoQuestoesPage() {
   const [tipoFiltro, setTipoFiltro] = useState<string[]>([VAL_TODOS]);
   const [dificuldadeFiltro, setDificuldadeFiltro] = useState<string[]>([VAL_TODAS]);
   const [busca, setBusca] = useState<string>("");
+  // O texto que já foi para o banco. Uma consulta por letra derrubava a busca por tempo esgotado.
+  const [buscaPronta, setBuscaPronta] = useState<string>("");
+  useEffect(() => {
+    const espera = setTimeout(() => setBuscaPronta(busca.trim()), busca.trim() ? 400 : 0);
+    return () => clearTimeout(espera);
+  }, [busca]);
   const [lemaFiltro, setLemaFiltro] = useState<string | null>(null);
 
   // Rótulo amigável do foco pedagógico ativo no momento
@@ -116,6 +123,8 @@ export default function BancoQuestoesPage() {
       const urlTipo = sp.get("tipo");
       const urlDificuldade = sp.get("dificuldade");
       const urlBusca = sp.get("search") || sp.get("q");
+      const urlPagina = Number(sp.get("pagina"));
+      if (Number.isInteger(urlPagina) && urlPagina > 1) setPage(urlPagina);
 
       const hasUrlFilters = !!(
         urlLema || urlMateria || urlBanca || urlCategoriaBanca ||
@@ -135,7 +144,10 @@ export default function BancoQuestoesPage() {
         if (urlAno) setAnoFiltro(urlAno.split(",").map((s) => s.trim()));
         if (urlTipo) setTipoFiltro(urlTipo.split(",").map((s) => s.trim()));
         if (urlDificuldade) setDificuldadeFiltro(urlDificuldade.split(",").map((s) => s.trim()));
-        if (urlBusca) setBusca(urlBusca.trim());
+        if (urlBusca) {
+          setBusca(urlBusca.trim());
+          setBuscaPronta(urlBusca.trim());
+        }
         return;
       }
 
@@ -290,7 +302,7 @@ export default function BancoQuestoesPage() {
     const dificuldadeParam = paramFromFiltro(dificuldadeFiltro);
     if (dificuldadeParam) params.set("dificuldade", dificuldadeParam);
     // Se a busca começar com # e o resto for numérico, envia como filtro por ID
-    const buscaTrim = busca.trim();
+    const buscaTrim = buscaPronta;
     if (buscaTrim) {
       if (buscaTrim.startsWith("#") && /^\d+$/.test(buscaTrim.slice(1))) {
         params.set("id", buscaTrim.slice(1));
@@ -422,7 +434,7 @@ export default function BancoQuestoesPage() {
     anoFiltro,
     tipoFiltro,
     dificuldadeFiltro,
-    busca,
+    buscaPronta,
     lemaFiltro,
     page,
     userLoading,
@@ -434,6 +446,30 @@ export default function BancoQuestoesPage() {
     profile.email,
     profile.isGuest,
   ]);
+
+  // O endereço acompanha os filtros: recarregar, voltar do treino ou mandar o link abre a mesma lista
+  useEffect(() => {
+    if (userLoading || !initialFiltersReady) return;
+    const espera = setTimeout(() => {
+      const p = new URLSearchParams();
+      if (categoriaBancaFiltro !== "Todas") p.set("categoria_banca", categoriaBancaFiltro);
+      for (const [nome, valor] of [
+        ["banca", bancaFiltro], ["materia", materiaFiltro], ["topico", topicoFiltro], ["tipo_prova", tipoProvaFiltro],
+        ["fase_nivel", faseNivelFiltro], ["ano", anoFiltro], ["tipo", tipoFiltro], ["dificuldade", dificuldadeFiltro],
+      ] as const) {
+        const junto = paramFromFiltro(valor);
+        if (junto) p.set(nome, junto);
+      }
+      subtopicoFiltro.filter((v) => v !== VAL_TODOS).forEach((v) => p.append("subtopico", v));
+      if (busca.trim()) p.set("search", busca.trim());
+      if (lemaFiltro) p.set("lema", lemaFiltro);
+      if (page > 1) p.set("pagina", String(page));
+      const consulta = p.toString();
+      const endereco = `${window.location.pathname}${consulta ? `?${consulta}` : ""}`;
+      if (endereco !== window.location.pathname + window.location.search) window.history.replaceState(window.history.state, "", endereco);
+    }, 300);
+    return () => clearTimeout(espera);
+  }, [userLoading, initialFiltersReady, categoriaBancaFiltro, bancaFiltro, materiaFiltro, topicoFiltro, subtopicoFiltro, tipoProvaFiltro, faseNivelFiltro, anoFiltro, tipoFiltro, dificuldadeFiltro, busca, lemaFiltro, page]);
 
   const alternarNaTrilha = (q: Question) =>
     setEscolhidas((antes) => (antes.some((x) => x.id === q.id) ? antes.filter((x) => x.id !== q.id) : [...antes, q]));
@@ -470,23 +506,15 @@ export default function BancoQuestoesPage() {
 
   // Carrega IDs completos de acordo com os filtros atuais
   const fetchFilteredIds = async (): Promise<number[]> => {
-    try {
-      const res = await fetch("/api/questions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          filters: buildPostFilters(),
-          limit: 100,
-        }),
-      });
-      const data = await res.json();
-      if (data.questoes && Array.isArray(data.questoes)) {
-        return data.questoes.map((q: any) => q.id);
-      }
-    } catch (e) {
-      console.error("Erro ao buscar ids filtrados:", e);
-    }
-    return questoes.map((q) => q.id);
+    const res = await fetch("/api/questions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ filters: buildPostFilters(), limit: 100 }),
+    }).catch(() => null);
+    const data = res?.ok ? await res.json().catch(() => null) : null;
+    // Falhou é falhou: montar com as 15 da página entregava uma prova menor do que a pedida, sem avisar
+    if (!Array.isArray(data?.questoes)) throw new Error("Não deu para buscar as questões do filtro. Tente de novo.");
+    return data.questoes.map((q: { id: number }) => q.id);
   };
 
   // Iniciar Modo Treino Livre (sem timer rígido, com IA e gabarito imediato)
@@ -496,6 +524,7 @@ export default function BancoQuestoesPage() {
       if (typeof window !== "undefined") {
         sessionStorage.setItem("lemmas_active_treino", JSON.stringify({
           modo: "treino",
+          inicio: Date.now(),
           ids,
           nome: `Lista de Treino (${ids.length} selecionadas)`,
           totalQuestoes: ids.length,
@@ -511,6 +540,7 @@ export default function BancoQuestoesPage() {
     if (typeof window !== "undefined") {
       sessionStorage.setItem("lemmas_active_treino", JSON.stringify({
         modo: "treino",
+        inicio: Date.now(),
         filters: activeFilters,
         nome: `Treino Livre (${total.toLocaleString("pt-BR")} questões)`,
         totalQuestoes: total,
@@ -579,6 +609,9 @@ export default function BancoQuestoesPage() {
     nomes.length === 0 ? null : nomes.length <= 2 ? nomes.join(" e ") : `${nomes[0]} e mais ${nomes.length - 1}`;
   const comNome = (lista: { name: string; count: number }[]) =>
     lista.filter((x) => x.name !== VAL_TODAS && x.name !== VAL_TODOS).map((x) => ({ valor: x.name, nome: x.name, total: x.count }));
+  // "Geometria Plana" é matéria e também o tópico das questões sem assunto mais fino
+  const semRepetir = (opcoes: ReturnType<typeof comNome>, acima: { name: string }[]) =>
+    opcoes.map((o) => (acima.some((x) => x.name === o.valor) ? { ...o, nome: `${o.nome}, em geral` } : o));
   const comRotulo = (lista: { id: string; label: string; count: number }[]) =>
     lista.filter((x) => x.id !== VAL_TODAS && x.id !== VAL_TODOS).map((x) => ({ valor: x.id, nome: x.label, total: x.count }));
   const rotulos = (lista: { id: string; label: string }[], ids: string[]) => ids.map((id) => lista.find((x) => x.id === id)?.label || id);
@@ -631,8 +664,8 @@ export default function BancoQuestoesPage() {
       escolhido: juntar([subtopicoFiltro, topicoFiltro, materiaFiltro].map(semCoringa).find((l) => l.length) || []),
       grupos: [
         { titulo: "Matéria", opcoes: comNome(materiasDisponiveis), escolhidas: materiaFiltro, alternar: handleSelectMateria },
-        { titulo: "Tópico", opcoes: comNome(topicosDisponiveis), escolhidas: topicoFiltro, alternar: handleSelectTopico, procurar: "Procurar um tópico" },
-        { titulo: "Subtópico", opcoes: comNome(subtopicosDisponiveis), escolhidas: subtopicoFiltro, alternar: handleSelectSubtopico, procurar: "Procurar um subtópico" },
+        { titulo: "Tópico", opcoes: semRepetir(comNome(topicosDisponiveis), materiasDisponiveis), escolhidas: topicoFiltro, alternar: handleSelectTopico, procurar: "Procurar um tópico" },
+        { titulo: "Subtópico", opcoes: semRepetir(comNome(subtopicosDisponiveis), topicosDisponiveis), escolhidas: subtopicoFiltro, alternar: handleSelectSubtopico, procurar: "Procurar um subtópico" },
       ],
       limpar: () => {
         setMateriaFiltro([VAL_TODAS]);
@@ -707,7 +740,7 @@ export default function BancoQuestoesPage() {
       <div className={f.resultado}>
         <p aria-live="polite">
           {loading && !questoes.length ? "Procurando questões." : loadError ? "" : <b>{plural(total)}</b>}
-          {busca.trim() !== "" && <span className="at-apoio"> Busca: &ldquo;{busca.trim()}&rdquo;</span>}
+          {buscaPronta !== "" && <span className="at-apoio"> Busca: &ldquo;{buscaPronta}&rdquo;</span>}
         </p>
         {lemaFiltro && (
           <button type="button" className="at-texto" onClick={() => setLemaFiltro(null)}>
@@ -781,7 +814,9 @@ export default function BancoQuestoesPage() {
                     <span className={f.miolo}>
                       <span>
                         <b>{nomeDaProva(q)}</b>
-                        <span>{q.topico || q.materia}</span>
+                        <span>
+                          <ProsaLema texto={q.topico || q.materia} />
+                        </span>
                       </span>
                       <Dificuldade nivel={q.dificuldade} />
                     </span>

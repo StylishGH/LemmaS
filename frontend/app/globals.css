@@ -192,6 +192,7 @@
 
   .at-texto {
     display: inline-flex;
+    text-align: left;
     gap: 8px;
     align-items: center;
     min-height: 44px;
@@ -568,7 +569,7 @@
     border-top: 1px solid var(--linha);
     color: var(--apoio);
   }
-  .at-rodape > :is(a, button) {
+  .at-rodape > :is(a, button:not(.at-feedback)) {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
@@ -576,9 +577,13 @@
     text-decoration-color: var(--linha);
     text-underline-offset: 0.28em;
   }
-  .at-rodape > :is(a, button):hover {
+  .at-rodape > :is(a, button:not(.at-feedback)):hover {
     color: var(--tinta);
     text-decoration-color: var(--traco);
+  }
+  /* Sem isto o fieldset não encolhe abaixo do conteúdo e empurra a página para o lado */
+  fieldset {
+    min-width: 0;
   }
   .at-pagina {
     padding: 30px var(--respiro) 56px;
@@ -615,8 +620,10 @@
   body:has([data-cookies]) {
     padding-bottom: 96px;
   }
-  body:has([data-cookies]) .at-feedback {
-    display: none;
+  @media (min-width: 861px) {
+    body:has([data-cookies]) .at-feedback {
+      display: none;
+    }
   }
   @media (max-width: 760px) {
     .at-cookies div {
@@ -659,8 +666,25 @@
   }
 
   @media (max-width: 860px) {
-    body:has([data-barra]) .at-feedback {
-      display: none;
+    /* Na tela pequena ele cobria botões: vira mais um link do rodapé */
+    .at-feedback {
+      position: static;
+      min-height: 44px;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: inherit;
+      font-weight: inherit;
+      text-decoration: underline;
+      text-decoration-color: var(--linha);
+      text-underline-offset: 0.28em;
+    }
+    .at-feedback:hover {
+      background: none;
+      color: var(--tinta);
+    }
+    body:not(:has([data-barra])) .at-rodape {
+      padding-bottom: 20px;
     }
     .at-cabecalho > div {
       gap: 4px 10px;

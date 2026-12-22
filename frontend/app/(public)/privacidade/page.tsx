@@ -13,7 +13,8 @@ const GUARDADOS: [string, string, string][] = [
   ["lemmas-theme", "Lembrar se você prefere dia ou noite.", "Até você limpar o navegador"],
   ["lemmas-consentimento", "Lembrar a sua resposta sobre medição.", "1 ano"],
   ["lemmas_user_profile e outros do perfil", "Abrir o site já com o seu nome, foto e plano de estudo.", "Até você sair"],
-  ["lemmas_active_treino, lemmas_active_simulado", "Não perder o treino ou o simulado aberto.", "Até fechar a aba"],
+  ["lemmas_active_treino, lemmas_active_simulado, lemmas_progresso", "Não perder o treino ou o simulado aberto.", "Até fechar a aba"],
+  ["lemmas_lousa", "Não perder o rascunho da lousa se a página recarregar.", "Até fechar a aba"],
 ];
 const MEDICAO: [string, string, string][] = [
   ["_ga e _ga_ mais um código", "Google Analytics: contar visitas e ver até onde as pessoas chegam.", "Até 2 anos"],

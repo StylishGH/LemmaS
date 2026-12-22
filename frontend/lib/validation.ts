@@ -3,6 +3,9 @@
 /**
  * Validação algorítmica de CPF (módulo 11 com os dois dígitos verificadores).
  */
+/** Tem nome, arroba e um domínio com ponto: "voce@exemplo" ainda não é um e-mail. */
+export const emailCompleto = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());
+
 export function validarCPF(cpf: string): boolean {
   const limpo = cpf.replace(/\D/g, "");
   if (limpo.length !== 11) return false;

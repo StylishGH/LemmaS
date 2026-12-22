@@ -4,7 +4,9 @@ import { sortQuestionsByQuality } from "@/lib/quality-score";
 import {
   applyFiltersToPostgrestQuery,
   buildPreferMateriaClause,
+  COLUNAS_DA_BUSCA,
   computeCrossFilteredFacets,
+  condicaoDeBusca,
   escapeLikeLiteral,
   escapePostgrestQuoted,
   getQuestionMetadataIndex,
@@ -66,10 +68,7 @@ async function loadSearchMatchingIds(
   supabase: Awaited<ReturnType<typeof createClient>>,
   searchText: string
 ): Promise<Set<number>> {
-  const quotedPattern = `"${escapePostgrestQuoted(`%${escapeLikeLiteral(searchText)}%`)}"`;
-  const searchOr = (["enunciado", "topico", "subtopico", "materia"] as const)
-    .map((col) => `${col}.ilike.${quotedPattern}`)
-    .join(",");
+  const searchOr = COLUNAS_DA_BUSCA.map((col) => condicaoDeBusca(col, searchText)).join(",");
 
   const first = await supabase
     .from("questoes")

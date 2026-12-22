@@ -242,7 +242,7 @@ export function MathText({ text, className = "" }: MathTextProps) {
   const parts = renderMathText(text);
   
   return (
-    <span className={`inline-block whitespace-pre-line leading-relaxed ${className}`}>
+    <span className={`inline-block max-w-full whitespace-pre-line leading-relaxed ${className}`}>
       {parts.map((part, i) => {
         switch (part.type) {
           case "block":

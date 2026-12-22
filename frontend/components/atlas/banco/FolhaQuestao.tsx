@@ -5,6 +5,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { MathText } from "@/components/math/MathDisplay";
 import { extrairEnunciadoEAlternativas, hasImageAlternatives } from "@/lib/math-parser";
 import { Figura } from "../Figura";
+import { ProsaLema } from "../ProsaLema";
 import s from "./banco.module.css";
 
 export interface Question {
@@ -89,7 +90,7 @@ export function FolhaQuestao({ q, topo, naTrilha, aoAlternarTrilha, aoReportar }
           </ol>
         )}
         <p className="at-apoio">
-          {nomeDaProva(q)}. {detalhes.join(", ")}.
+          {nomeDaProva(q)}. <ProsaLema texto={detalhes.join(", ")} />.
         </p>
         {revelado && (
           <p className={s.gabarito} role="status">

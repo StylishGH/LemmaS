@@ -225,6 +225,7 @@
   position: absolute;
   z-index: 4;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   width: 360px;
   padding: 22px 24px 14px;
@@ -262,13 +263,14 @@
   font-size: 18px;
 }
 .formulaDentro {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 2em;
   overflow-x: auto;
   overflow-y: hidden;
 }
-.formulaDentro :global(.katex-display),
-.formulaDentro :global(.katex-display > .katex) {
-  margin: 0;
-  text-align: left;
+.formulaDentro :global(.katex .base) {
+  margin-block: 2px;
 }
 
 /* Banco por prova e assunto */

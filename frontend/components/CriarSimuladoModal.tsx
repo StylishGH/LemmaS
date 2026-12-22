@@ -56,6 +56,9 @@ export function CriarSimuladoModal({
     selectedIds.length > 0 ? selectedIds.length : (totalFiltradas > 0 ? Math.min(DEFAULT_QUESTION_COUNT, totalFiltradas) : 0)
   );
 
+  // O que está sendo digitado: dá para apagar o campo e escrever outro número
+  const [digitando, setDigitando] = useState<{ campo: "quantidade" | "minutos"; texto: string } | null>(null);
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -240,8 +243,13 @@ export function CriarSimuladoModal({
                 type="number"
                 min={1}
                 max={Math.min(totalFiltradas, 100)}
-                value={quantidadeDesejada}
-                onChange={(e) => setQuantidadeDesejada(Math.max(1, Math.min(totalFiltradas, parseInt(e.target.value) || 1)))}
+                value={digitando?.campo === "quantidade" ? digitando.texto : quantidadeDesejada}
+                onChange={(e) => {
+                  setDigitando({ campo: "quantidade", texto: e.target.value });
+                  const n = parseInt(e.target.value);
+                  if (n >= 1) setQuantidadeDesejada(Math.min(n, totalFiltradas, 100));
+                }}
+                onBlur={() => setDigitando(null)}
                 className="at-entrada !w-24 tabular-nums"
               />
               questões, até 100
@@ -331,8 +339,13 @@ export function CriarSimuladoModal({
                   type="number"
                   min={5}
                   max={360}
-                  value={tempoTotalMinutos}
-                  onChange={(e) => setTempoTotalMinutos(Math.max(5, parseInt(e.target.value) || 5))}
+                  value={digitando?.campo === "minutos" ? digitando.texto : tempoTotalMinutos}
+                  onChange={(e) => {
+                    setDigitando({ campo: "minutos", texto: e.target.value });
+                    const n = parseInt(e.target.value);
+                    if (n >= 1) setTempoTotalMinutos(Math.max(5, Math.min(n, 360)));
+                  }}
+                  onBlur={() => setDigitando(null)}
                   className="at-entrada tabular-nums"
                 />
               </label>

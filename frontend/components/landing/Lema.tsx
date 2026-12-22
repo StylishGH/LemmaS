@@ -5,6 +5,14 @@ import { Enunciado } from "@/components/atlas/Enunciado";
 import { MathDisplay } from "@/components/math/MathDisplay";
 import s from "./landing.module.css";
 
+/** "A = B, \\quad C = D" vira duas partes, que descem de linha quando não cabem lado a lado. */
+function partes(latex: string): string[] {
+  if (/\\begin|\\left[^a-z]/.test(latex)) return [latex];
+  const pedacos = latex.split(/\\q?quad(?![a-zA-Z])/).map((p) => p.trim()).filter(Boolean);
+  const inteiro = (p: string) => (p.match(/(?<!\\)\{/g)?.length || 0) === (p.match(/(?<!\\)\}/g)?.length || 0);
+  return pedacos.every(inteiro) ? pedacos : [latex];
+}
+
 /** Fórmula em destaque. Se não couber na largura, encolhe até caber, com piso legível. */
 export function Formula({ texto }: { texto: string }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -20,7 +28,12 @@ export function Formula({ texto }: { texto: string }) {
   return (
     <div className={s.formula}>
       <div ref={ref} className={s.formulaDentro}>
-        {soFormula ? <MathDisplay displayMode>{soFormula}</MathDisplay> : <Enunciado texto={texto} />}
+        {soFormula ? (
+          // Em linha, e não em bloco, o KaTeX quebra a conta no = e no + quando a tela é estreita
+          partes(soFormula).map((p, i) => <MathDisplay key={i}>{`\\displaystyle ${p}`}</MathDisplay>)
+        ) : (
+          <Enunciado texto={texto} />
+        )}
       </div>
     </div>
   );

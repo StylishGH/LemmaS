@@ -9,6 +9,7 @@ import { MathText } from "@/components/math/MathDisplay";
 import { hasImageAlternatives } from "@/lib/math-parser";
 import { nomeDaProva } from "../banco/FolhaQuestao";
 import { Figura } from "../Figura";
+import { ProsaLema } from "../ProsaLema";
 import { Cartao } from "./Cartao";
 import { EscrevendoExplicacao, Leitura, Trecho } from "./Leitura";
 import { quandoRevisar, type Desfecho, type DiagnosticoIaResult, type Question, type SubmitResult } from "./tipos";
@@ -163,7 +164,7 @@ export function Resultado({ treino, itens, visiveis, minutos, segundos, filtro, 
             <p>{frase(aberta)}</p>
             <div className={s.fonte}>
               <span>
-                {nomeDaProva(aberta.q)}. {[aberta.q.materia, aberta.q.topico].filter((x, i, l) => x && l.indexOf(x) === i).join(", ")}.
+                {nomeDaProva(aberta.q)}. <ProsaLema texto={[aberta.q.materia, aberta.q.topico].filter((x, i, l) => x && l.indexOf(x) === i).join(", ")} />.
               </span>
               {lemaConferido(aberta.q) && <LemaBadge lemaCodigo={aberta.q.lema_codigo} lemaId={aberta.q.lema_id} variant="compact" />}
             </div>

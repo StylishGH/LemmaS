@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Enunciado } from "@/components/atlas/Enunciado";
+import { ProsaLema } from "@/components/atlas/ProsaLema";
 import { ASSUNTOS, amostraDaMateria, numero, type LemaVitrine } from "./dados";
 import s from "./landing.module.css";
 
@@ -37,11 +37,11 @@ export function IndiceLemas({ lemas }: { lemas: LemaVitrine[] }) {
               <div key={l[0] + l[3]}>
                 <dt>
                   <Link href={`/lemas?lema=${l[5]}`}>
-                    <Enunciado texto={l[0]} />
+                    <ProsaLema texto={l[0]} />
                   </Link>
                 </dt>
                 <dd>
-                  <Enunciado texto={l[2] || l[1]} />
+                  <ProsaLema texto={l[2] || l[1]} />
                 </dd>
               </div>
             ))}

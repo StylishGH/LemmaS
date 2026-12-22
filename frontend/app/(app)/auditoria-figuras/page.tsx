@@ -6,6 +6,7 @@ import { AbasAdmin } from "@/components/atlas/AbasAdmin";
 import { Figura } from "@/components/atlas/Figura";
 import s from "@/components/atlas/admin.module.css";
 import { MathText } from "@/components/math/MathDisplay";
+import { resumirEnunciado } from "@/lib/resumo-enunciado";
 import { useUserProfile } from "@/lib/use-user";
 
 interface QuestionWithFigure {
@@ -119,7 +120,7 @@ export default function AuditoriaFigurasPage() {
                   <Figura caminho={q.figura_path} />
                 </div>
                 <div className={s.trecho}>
-                  <MathText text={q.enunciado.slice(0, 220)} />
+                  <MathText text={resumirEnunciado(q.enunciado)} />
                 </div>
                 <p className={s.caminho}>{q.figura_path}</p>
               </article>

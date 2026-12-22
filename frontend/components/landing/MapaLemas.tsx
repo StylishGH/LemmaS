@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Enunciado } from "@/components/atlas/Enunciado";
+import { ProsaLema } from "@/components/atlas/ProsaLema";
 import { useTheme } from "@/components/theme-provider";
 import { ASSUNTOS, enderecoBanco, questoes, type LemaVitrine } from "./dados";
 import { Formula } from "./Lema";
@@ -342,7 +342,7 @@ export function MapaLemas({ lemas, total, porAssunto }: Props) {
         )}
         {sobre && sobre !== escolhida && (
           <div className={s.dica} style={{ left: `${sobre.x * 100}%`, top: `${sobre.y * 100}%` }}>
-            {sobre.lema[0]}
+            <ProsaLema texto={sobre.lema[0]} />
           </div>
         )}
       </div>
@@ -388,7 +388,9 @@ export function MapaLemas({ lemas, total, porAssunto }: Props) {
 
       {escolhida && (
         <aside className={s.ficha} ref={ficha} aria-label="Lema escolhido" style={lugar || undefined}>
-          <h2 tabIndex={-1}>{escolhida.lema[0]}</h2>
+          <h2 tabIndex={-1}>
+            <ProsaLema texto={escolhida.lema[0]} />
+          </h2>
           <button type="button" className={`at-ic ${s.fechar}`} aria-label="Fechar" onClick={() => setEscolhida(null)}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
               <path d="M5 5l14 14M19 5L5 19" />
@@ -398,13 +400,13 @@ export function MapaLemas({ lemas, total, porAssunto }: Props) {
           {escolhida.lema[2] && (
             <p>
               <b>Quando usar</b>
-              <Enunciado texto={escolhida.lema[2]} />
+              <ProsaLema texto={escolhida.lema[2]} />
             </p>
           )}
           {escolhida.lema[4] && (
             <p>
               <b>Por que vale</b>
-              <Enunciado texto={escolhida.lema[4]} />
+              <ProsaLema texto={escolhida.lema[4]} />
             </p>
           )}
           <div className={s.fichaLinks}>

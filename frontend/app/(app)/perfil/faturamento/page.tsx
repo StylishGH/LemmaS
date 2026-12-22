@@ -16,7 +16,7 @@ import s from "@/components/atlas/perfil/perfil.module.css";
 
 export default function FaturamentoPage() {
   const supabase = createClient();
-  const { profile, saveProfile } = useUserProfile();
+  const { profile, saveProfile, isAuthenticated, loading } = useUserProfile();
 
   // Identificação Civil e Fiscal
   const [cpf, setCpf] = useState("");
@@ -211,6 +211,25 @@ export default function FaturamentoPage() {
       setSalvando(false);
     }
   };
+
+  if (loading) {
+    return (
+      <p role="status" className="at-pagina at-apoio">
+        Buscando os seus dados…
+      </p>
+    );
+  }
+  if (!isAuthenticated) {
+    return (
+      <div className="at-pagina">
+        <h1 className="at-titulo">Entre para preencher a nota</h1>
+        <p className="mt-4 max-w-[52ch]">Os dados da nota fiscal ficam guardados na sua conta.</p>
+        <Link href="/login?tab=signin" className="at-botao mt-7">
+          Entrar
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <div className="at-pagina">

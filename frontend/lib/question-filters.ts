@@ -119,12 +119,31 @@ export function parseGetFilterParams(params: URLSearchParams): QuestionFilterInp
 export function escapePostgrestQuoted(value: string): string { return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"'); }
 export function escapeLikeLiteral(value: string): string { return value.replace(/[\\%_*]/g, '\\$&'); }
 const quote = (value: string) => `"${escapePostgrestQuoted(value)}"`;
+
+const COM_ACENTO: Record<string, string> = { a: 'aáàâãä', e: 'eéèêë', i: 'iíìîï', o: 'oóòôõö', u: 'uúùûü', c: 'cç', n: 'nñ' };
+/** Expressão que acha o texto com ou sem acento: "equacao" e "equação" dão o mesmo resultado. */
+export function padraoDeBusca(texto: string): string {
+  return texto
+    .trim()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+|[\s\S]/gu, parte => {
+      if (/^\s/.test(parte)) return '\\s+';
+      const letras = COM_ACENTO[parte.toLowerCase()];
+      if (letras) return `[${letras}${letras.toUpperCase()}]`;
+      return parte.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&');
+    });
+}
+export const COLUNAS_DA_BUSCA = ['enunciado', 'topico', 'subtopico', 'materia'] as const;
+/** Condição do PostgREST para a busca escrita pelo aluno (imatch = regex sem diferenciar maiúsculas). */
+export const condicaoDeBusca = (coluna: string, texto: string) => `${coluna}.imatch.${quote(padraoDeBusca(texto))}`;
+
 export function buildPreferMateriaClause(value: string): string {
   return `materia.eq.${quote(getDbMateriaValue(value) ?? value.trim())}`;
 }
 
 type Column = keyof MetadataRow | 'enunciado';
-type Leaf = { column: Column; op: 'eq' | 'exact' | 'contains' | 'gte' | 'lte' | 'lt' | 'gt' | 'is' | 'not_is'; value: string | number | null };
+type Leaf = { column: Column; op: 'eq' | 'exact' | 'contains' | 'busca' | 'gte' | 'lte' | 'lt' | 'gt' | 'is' | 'not_is'; value: string | number | null };
 type Predicate = Leaf | { op: 'and' | 'or'; terms: Predicate[] };
 const leaf = (column: Column, op: Leaf['op'], value: Leaf['value']): Leaf => ({ column, op, value });
 const group = (op: 'and' | 'or', terms: Predicate[]): Predicate => ({ op, terms });
@@ -183,13 +202,14 @@ function predicates(filters: QuestionFilterInput, index?: QuestionTaxonomyIndex 
   }
   const id = searchId(filters);
   if (id != null) result.push(leaf('id', 'eq', id));
-  if (filters.search?.trim() && id == null) result.push(group('or', (['enunciado', 'topico', 'subtopico', 'materia'] as const).map(column => leaf(column, 'contains', filters.search!.trim()))));
+  if (filters.search?.trim() && id == null) result.push(group('or', COLUNAS_DA_BUSCA.map(column => leaf(column, 'busca', filters.search!.trim()))));
   return result;
 }
 function serialize(predicate: Predicate): string {
   if ('terms' in predicate) return `${predicate.op}(${predicate.terms.map(serialize).join(',')})`;
   const { column, op, value } = predicate;
   if (op === 'exact' || op === 'contains') return `${column}.ilike.${quote(op === 'contains' ? `%${escapeLikeLiteral(String(value))}%` : escapeLikeLiteral(String(value)))}`;
+  if (op === 'busca') return condicaoDeBusca(column, String(value));
   if (op === 'not_is') return `${column}.not.is.null`;
   return `${column}.${op}.${typeof value === 'string' ? quote(value) : value === null ? 'null' : value}`;
 }

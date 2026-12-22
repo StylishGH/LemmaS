@@ -142,7 +142,10 @@ test('opinioes compare CTA and questoes UI minor guards are intact', () => {
   assert.match(opinioes, /<button\s+type="button"\s+onClick=\{handleCompare\}[\s\S]*?disabled:cursor-not-allowed/);
   assert.match(questoes, /sp\s*\.\s*getAll\("topico"\)/);
   assert.match(questoes, /a\.ano > 0 && \(a\.count > 0 \|\| anoFiltro\.includes\(a\.ano\.toString\(\)\)\)/);
-  assert.match(questoes, /Busca: &ldquo;\{busca\.trim\(\)\}&rdquo;/);
+  assert.match(questoes, /Busca: &ldquo;\{buscaPronta\}&rdquo;/);
+  // Uma consulta por letra digitada estourava o tempo do banco: a busca espera a pessoa parar
+  assert.match(questoes, /setTimeout\(\(\) => setBuscaPronta\(busca\.trim\(\)\), busca\.trim\(\) \? 400 : 0\)/);
+  assert.match(questoes, /const buscaTrim = buscaPronta;/);
   assert.match(questoes, /catalogTotal > 0[\s\S]*Ver todas as questões/);
   assert.doesNotMatch(questoes, /Ver todas as \{total > 0 \? total\.toLocaleString\("pt-BR"\) : "—"\}/);
 });

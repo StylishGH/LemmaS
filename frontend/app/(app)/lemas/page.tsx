@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Enunciado } from "@/components/atlas/Enunciado";
+import { ProsaLema } from "@/components/atlas/ProsaLema";
 import f from "@/components/atlas/banco/banco.module.css";
 import s from "@/components/atlas/lemas.module.css";
 import { Formula } from "@/components/landing/Lema";
@@ -16,6 +16,7 @@ export default function LemasPage() {
   const [materia, setMateria] = useState(ASSUNTOS[0]);
   const [busca, setBusca] = useState("");
   const [codigo, setCodigo] = useState<string | null>(null);
+  const [semLema, setSemLema] = useState("");
   const [folhaNoCelular, setFolhaNoCelular] = useState(false);
   const folha = useRef<HTMLElement>(null);
 
@@ -29,7 +30,17 @@ export default function LemasPage() {
         const pedido = d.lemas.find((l) => l.codigo === p.get("lema")?.toUpperCase());
         const assunto = pedido?.materia || p.get("materia");
         if (assunto && ASSUNTOS.includes(assunto)) setMateria(assunto);
-        if (pedido) setCodigo(pedido.codigo);
+        if (pedido) {
+          setCodigo(pedido.codigo);
+          if (window.matchMedia("(max-width: 760px)").matches) {
+            // No celular o link abre a ficha, e o voltar cai na lista em vez de sair do site
+            const endereco = location.pathname + location.search;
+            window.history.replaceState(window.history.state, "", "/lemas");
+            window.history.pushState({ ...window.history.state, folha: true }, "", endereco);
+            setFolhaNoCelular(true);
+          }
+        }
+        else setSemLema(p.get("lema")?.toUpperCase().slice(0, 20) ?? "");
         setLemas(d.lemas);
       })
       .catch(() => {
@@ -54,6 +65,7 @@ export default function LemasPage() {
 
   const abrir = (l: Lema) => {
     setCodigo(l.codigo);
+    setSemLema("");
     folha.current?.scrollTo({ top: 0 });
     const noCelular = window.matchMedia("(max-width: 760px)").matches;
     const endereco = `/lemas?lema=${l.codigo}`;
@@ -85,7 +97,7 @@ export default function LemasPage() {
           className="at-entrada"
           value={busca}
           onChange={(e) => setBusca(e.target.value)}
-          placeholder="Procurar um lema: Heron, Girard, congruência"
+          placeholder="Heron, Girard, congruência"
           aria-label="Procurar um lema"
           autoComplete="off"
         />
@@ -138,18 +150,27 @@ export default function LemasPage() {
       ) : (
         <div className={f.mesa}>
           <div className={`${f.coluna} ${s.coluna}`} inert={folhaNoCelular}>
+            {semLema && (
+              <p className={s.conta} role="status">
+                O lema {semLema} ainda não está no catálogo. Procure pelo nome ou escolha um da lista.
+              </p>
+            )}
             <p className={s.conta} aria-live="polite">
               {numero(visiveis.length)} {visiveis.length === 1 ? "lema" : "lemas"} {procurando ? "encontrados" : `de ${materia}`}
               {procurando && visiveis.length > 60 ? ", os 60 primeiros na lista" : ""}
             </p>
             {grupos.map(([topico, itens]) => (
               <section key={topico || "busca"}>
-                {topico && <h2>{topico}</h2>}
+                {topico && (
+                  <h2>
+                    <ProsaLema texto={topico} />
+                  </h2>
+                )}
                 <ul>
                   {itens.map((l) => (
                     <li key={l.codigo}>
                       <button type="button" aria-current={l === aberto || undefined} onClick={() => abrir(l)}>
-                        <Enunciado texto={l.titulo} />
+                        <ProsaLema texto={l.titulo} />
                         {procurando && <span className="at-apoio">{l.materia}</span>}
                       </button>
                     </li>
@@ -167,19 +188,19 @@ export default function LemasPage() {
                     Voltar à lista
                   </button>
                   <span>
-                    {aberto.materia}, {aberto.topico}
+                    {aberto.materia}, <ProsaLema texto={aberto.topico} />
                   </span>
                 </div>
                 <article className={s.lema}>
                   <h2>
-                    <Enunciado texto={aberto.titulo} />
+                    <ProsaLema texto={aberto.titulo} />
                   </h2>
                   <Formula key={aberto.codigo} texto={aberto.formula} />
                   {aberto.quando && (
                     <>
                       <h3>Quando usar</h3>
                       <p>
-                        <Enunciado texto={aberto.quando} />
+                        <ProsaLema texto={aberto.quando} />
                       </p>
                     </>
                   )}
@@ -187,7 +208,7 @@ export default function LemasPage() {
                     <>
                       <h3>Por que vale</h3>
                       <p>
-                        <Enunciado texto={aberto.porque} />
+                        <ProsaLema texto={aberto.porque} />
                       </p>
                     </>
                   )}

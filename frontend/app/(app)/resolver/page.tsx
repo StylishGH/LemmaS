@@ -10,6 +10,8 @@ import { medir } from "@/lib/consentimento";
 import { createClient } from "@/lib/supabase";
 import { createCanvasDocument, type CanvasDocument } from "@/lib/canvas-document";
 import SpenSmartCanvas, { type Stroke } from "@/components/lousa/SpenSmartCanvas";
+import { ProsaLema } from "@/components/atlas/ProsaLema";
+import { guardarLousa, guardarProgresso, lerLousa, lerProgresso } from "@/lib/sessao-resolver";
 import GeometricCompassBoard from "@/components/math/GeometricCompassBoard";
 import ImmersiveFocusOverlay from "@/components/bancada/ImmersiveFocusOverlay";
 import ReportarQuestaoModal from "@/components/ReportarQuestaoModal";
@@ -74,6 +76,22 @@ function resumirVereditoAprovado(feedback: string | null | undefined, temPassos:
     }
   }
   return clean;
+}
+
+/** O que volta depois de uma recarga no meio da prova ou do treino. */
+interface Progresso {
+  modo: "active" | "result";
+  answers: Record<number, string>;
+  submitResults: Record<number, SubmitResult>;
+  currentIndex: number;
+  timeLeft: number;
+  justificativas: Record<number, string>;
+  hint5Used: Record<number, boolean>;
+  hintLevels: Record<number, number>;
+  hints: Record<number, string>;
+  hintsHistory: Record<number, Array<{ nivel: number; dica: string; modelo?: string; confianca?: number }>>;
+  marcadas: number[];
+  respondidas: number[];
 }
 
 function ResolverContent() {
@@ -141,8 +159,36 @@ function ResolverContent() {
 
   // Armazenamento em Ref para ZERO re-renders do componente pai (3600+ linhas) durante a escrita ativa
   const lousaDocumentsRef = useRef<Record<number, CanvasDocument>>({});
-  const getLousaDocument = (index: number) =>
-    lousaDocumentsRef.current[index] ??= createCanvasDocument();
+  /** Identidade do treino ou simulado aberto; null na questão avulsa. */
+  const sessaoRef = useRef<string | null>(null);
+  const getLousaDocument = (index: number) => {
+    const aberto = lousaDocumentsRef.current[index];
+    if (aberto) return aberto;
+    const guardada = lerLousa(sessaoRef.current ?? "avulsa", questions[index]?.id);
+    const novo = createCanvasDocument(guardada?.tracos);
+    if (guardada?.paginas) novo.settings.pageCount = guardada.paginas;
+    return (lousaDocumentsRef.current[index] = novo);
+  };
+
+  const abrirSessao = (sessao: string | null) => {
+    if (sessaoRef.current !== sessao) lousaDocumentsRef.current = {};
+    sessaoRef.current = sessao;
+    const salvo = sessao ? lerProgresso<Progresso>(sessao) : null;
+    if (!salvo) return false;
+    setAnswers(salvo.answers);
+    setSubmitResults(salvo.submitResults);
+    setCurrentIndex(salvo.currentIndex);
+    setTimeLeft(salvo.timeLeft);
+    setJustificativas(salvo.justificativas);
+    setHint5Used(salvo.hint5Used);
+    setHintLevels(salvo.hintLevels);
+    setHints(salvo.hints);
+    setHintsHistory(salvo.hintsHistory);
+    setBookmarks(new Set(salvo.marcadas));
+    setAnsweredIndices(new Set(salvo.respondidas));
+    setSessionMode(salvo.modo);
+    return true;
+  };
 
   // Diagnóstico Multimodal & MathAI Engine
   const [imageFiles, setImageFiles] = useState<Record<number, string>>({});
@@ -174,7 +220,11 @@ function ResolverContent() {
         ? prev
         : { ...prev, [currentIndex]: hasStrokes }
     );
-  }, [currentIndex]);
+    const questao = questions[currentIndex]?.id;
+    if (questao !== undefined) {
+      guardarLousa(sessaoRef.current ?? "avulsa", questao, { tracos: strokes, paginas: lousaDocumentsRef.current[currentIndex]?.settings.pageCount });
+    }
+  }, [currentIndex, questions]);
 
   const handleGeometricCommandsChange = useCallback((cmds: string[]) => {
     setGeometricCommands((prev) => {
@@ -213,6 +263,7 @@ function ResolverContent() {
           const data = await res.json();
           if (!ignore && data && !data.error) {
             const { corpo, alternativas } = extrairEnunciadoEAlternativas(data.enunciado);
+            abrirSessao(null);
             setQuestions([{ ...data, enunciado_limpo: corpo, alternativas }]);
             setTotalCount(1);
             const nextSessionType =
@@ -249,6 +300,7 @@ function ResolverContent() {
                 const totalSec = config.tempoTotalSegundos || 60 * 60;
                 setTotalTimeInitial(totalSec);
                 setTimeLeft(totalSec);
+                abrirSessao(config.simuladoId ? `simulado-${config.simuladoId}` : null);
                 return;
               }
             }
@@ -299,6 +351,7 @@ function ResolverContent() {
               setSessionMode("active");
               setTotalTimeInitial(0);
               setTimeLeft(0);
+              abrirSessao(config.inicio ? `treino-${config.inicio}` : null);
               return;
             }
 
@@ -349,6 +402,7 @@ function ResolverContent() {
             });
             setQuestions(initialArr);
             setLoadedPages(new Set([1]));
+            abrirSessao(config?.inicio ? `treino-${config.inicio}` : null);
             return;
           }
         }
@@ -464,6 +518,98 @@ function ResolverContent() {
     };
   }, [currentIndex, sessionType, treinoFilters, totalCount, loadedPages]);
 
+  const entregarSimulado = async () => {
+    setSubmitting(true);
+
+    let simuladoId: string | null = null;
+    if (typeof window !== "undefined") {
+      const stored = sessionStorage.getItem("lemmas_active_simulado");
+      if (stored) {
+        try {
+          const config = JSON.parse(stored);
+          simuladoId = config.simuladoId || null;
+        } catch {}
+      }
+    }
+
+    const questionIds = questions.map((q) => q.id);
+    const tempoGasto = sessionType === "simulado"
+      ? Math.max(0, totalTimeInitial - timeLeft)
+      : timeLeft;
+
+    try {
+      const res = await fetch("/api/simulados/enviar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          simuladoId,
+          questionIds,
+          respostasDoUsuario: answers,
+          tempoGastoSegundos: tempoGasto,
+        }),
+      });
+
+      const data = await res.json();
+      if (res.ok && data && data.resultado?.resultados) {
+        const newSubmitResults: Record<number, SubmitResult> = {};
+        data.resultado.resultados.forEach((r: any) => {
+          const qIndex = questions.findIndex((q) => q.id === r.questao_id);
+          if (qIndex >= 0) {
+            newSubmitResults[qIndex] = {
+              acertou: r.acertou,
+              gabarito: r.gabarito,
+              resposta_enviada: r.resposta_enviada,
+              sm2: r.sm2,
+            };
+          }
+        });
+        setSubmitResults(newSubmitResults);
+      } else {
+        throw new Error(data?.error || "Resposta inválida do backend de simulados");
+      }
+    } catch (err) {
+      console.warn("Aviso ao enviar simulado para backend, usando cálculo e persistência local de contingência:", err);
+      // Popula submitResults localmente a partir de answers e q.gabarito para revisão perfeita
+      const fallbackResults: Record<number, SubmitResult> = {};
+      questions.forEach((q, idx) => {
+        const resp = answers[q.id];
+        const gabarito = (q.gabarito || "").trim().toUpperCase();
+        if (resp) {
+          const acertou = Boolean(gabarito && resp.toUpperCase() === gabarito);
+          fallbackResults[idx] = {
+            acertou,
+            gabarito: gabarito || "(Não informado)",
+            resposta_enviada: resp,
+            sm2: {
+              repeticoes: 1,
+              fator_facilidade: 2.5,
+              intervalo_dias: acertou ? 3 : 1,
+              proxima_revisao_data: new Date(Date.now() + (acertou ? 3 : 1) * 86400000).toISOString(),
+            },
+          };
+        }
+      });
+      setSubmitResults(fallbackResults);
+
+      // Salva no sessionStorage para histórico de contingência
+      if (typeof window !== "undefined") {
+        try {
+          sessionStorage.setItem("lemmas_last_simulado_backup", JSON.stringify({
+            simuladoId,
+            questionIds,
+            answers,
+            tempoGasto,
+            timestamp: Date.now(),
+          }));
+        } catch {}
+      }
+    } finally {
+      setSubmitting(false);
+      setShowConfirmModal(false);
+      setSessionMode("result");
+    }
+  };
+
   // Cronômetro
   useEffect(() => {
     let timer: NodeJS.Timeout;
@@ -472,7 +618,8 @@ function ResolverContent() {
         if (timeLeft > 0) {
           timer = setInterval(() => setTimeLeft((prev) => prev - 1), 1000);
         } else if (timeLeft === 0) {
-          setSessionMode("result");
+          // Acabou o tempo: entrega o que foi respondido, senão a prova some do histórico
+          void entregarSimulado();
         }
       } else {
         // Treino Livre: cronômetro progressivo
@@ -480,7 +627,19 @@ function ResolverContent() {
       }
     }
     return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a entrega lê o estado do instante em que o relógio zera
   }, [sessionMode, sessionType, timeLeft]);
+
+  // Guarda respostas, relógio e lugar a cada mudança: recarregar a página não zera a prova
+  useEffect(() => {
+    const sessao = sessaoRef.current;
+    if (loading || !sessao || sessionMode === "standby") return;
+    const progresso: Progresso = {
+      modo: sessionMode, answers, submitResults, currentIndex, timeLeft, justificativas,
+      hint5Used, hintLevels, hints, hintsHistory, marcadas: [...bookmarks], respondidas: [...answeredIndices],
+    };
+    guardarProgresso(sessao, progresso);
+  }, [loading, sessionMode, answers, submitResults, currentIndex, timeLeft, justificativas, hint5Used, hintLevels, hints, hintsHistory, bookmarks, answeredIndices]);
 
   // Iniciar Simulado Rápido do Standby
   const startWorkoutSimulado = async () => {
@@ -508,18 +667,19 @@ function ResolverContent() {
       });
       const data = await res.json();
       if (data.questoes && data.questoes.length > 0) {
-        const parsedList = data.questoes.map((q: any) => {
-          const { corpo, alternativas } = extrairEnunciadoEAlternativas(q.enunciado);
-          return { ...q, enunciado_limpo: corpo, alternativas };
-        });
-        setQuestions(parsedList);
-        setTotalCount(parsedList.length);
+        // Vira um simulado como os outros: com endereço próprio, a prova sobrevive a uma recarga
+        const ids = data.questoes.map((q: any) => q.id);
+        sessionStorage.setItem(
+          "lemmas_active_simulado",
+          JSON.stringify({ modo: "simulado", ids, tempoTotalSegundos: 45 * 60, nome: "Simulado rápido", totalQuestoes: ids.length, simuladoId: crypto.randomUUID() }),
+        );
+        window.location.assign(`/resolver?session=simulado&total=${ids.length}`);
+        return;
       }
     } catch (err) {
       console.error("Erro ao carregar simulado rápido:", err);
-    } finally {
-      setLoading(false);
     }
+    setLoading(false);
     setSessionType("simulado");
     setSessionMode("active");
     setCurrentIndex(0);
@@ -1341,7 +1501,7 @@ function ResolverContent() {
         aoRefazer={(ids) => {
           sessionStorage.setItem(
             "lemmas_active_treino",
-            JSON.stringify({ modo: "treino", ids, nome: `Refazer (${ids.length})`, totalQuestoes: ids.length, manterOrdem: true }),
+            JSON.stringify({ modo: "treino", inicio: Date.now(), ids, nome: `Refazer (${ids.length})`, totalQuestoes: ids.length, manterOrdem: true }),
           );
           window.location.assign(`/resolver?session=treino&total=${ids.length}`);
         }}
@@ -1401,98 +1561,6 @@ function ResolverContent() {
       setCurrentIndex(val - 1);
     }
     setJumpValue("");
-  };
-
-  const entregarSimulado = async () => {
-    setSubmitting(true);
-
-    let simuladoId: string | null = null;
-    if (typeof window !== "undefined") {
-      const stored = sessionStorage.getItem("lemmas_active_simulado");
-      if (stored) {
-        try {
-          const config = JSON.parse(stored);
-          simuladoId = config.simuladoId || null;
-        } catch {}
-      }
-    }
-
-    const questionIds = questions.map((q) => q.id);
-    const tempoGasto = sessionType === "simulado"
-      ? Math.max(0, totalTimeInitial - timeLeft)
-      : timeLeft;
-
-    try {
-      const res = await fetch("/api/simulados/enviar", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          simuladoId,
-          questionIds,
-          respostasDoUsuario: answers,
-          tempoGastoSegundos: tempoGasto,
-        }),
-      });
-
-      const data = await res.json();
-      if (res.ok && data && data.resultado?.resultados) {
-        const newSubmitResults: Record<number, SubmitResult> = {};
-        data.resultado.resultados.forEach((r: any) => {
-          const qIndex = questions.findIndex((q) => q.id === r.questao_id);
-          if (qIndex >= 0) {
-            newSubmitResults[qIndex] = {
-              acertou: r.acertou,
-              gabarito: r.gabarito,
-              resposta_enviada: r.resposta_enviada,
-              sm2: r.sm2,
-            };
-          }
-        });
-        setSubmitResults(newSubmitResults);
-      } else {
-        throw new Error(data?.error || "Resposta inválida do backend de simulados");
-      }
-    } catch (err) {
-      console.warn("Aviso ao enviar simulado para backend, usando cálculo e persistência local de contingência:", err);
-      // Popula submitResults localmente a partir de answers e q.gabarito para revisão perfeita
-      const fallbackResults: Record<number, SubmitResult> = {};
-      questions.forEach((q, idx) => {
-        const resp = answers[q.id];
-        const gabarito = (q.gabarito || "").trim().toUpperCase();
-        if (resp) {
-          const acertou = Boolean(gabarito && resp.toUpperCase() === gabarito);
-          fallbackResults[idx] = {
-            acertou,
-            gabarito: gabarito || "(Não informado)",
-            resposta_enviada: resp,
-            sm2: {
-              repeticoes: 1,
-              fator_facilidade: 2.5,
-              intervalo_dias: acertou ? 3 : 1,
-              proxima_revisao_data: new Date(Date.now() + (acertou ? 3 : 1) * 86400000).toISOString(),
-            },
-          };
-        }
-      });
-      setSubmitResults(fallbackResults);
-
-      // Salva no sessionStorage para histórico de contingência
-      if (typeof window !== "undefined") {
-        try {
-          sessionStorage.setItem("lemmas_last_simulado_backup", JSON.stringify({
-            simuladoId,
-            questionIds,
-            answers,
-            tempoGasto,
-            timestamp: Date.now(),
-          }));
-        } catch {}
-      }
-    } finally {
-      setSubmitting(false);
-      setShowConfirmModal(false);
-      setSessionMode("result");
-    }
   };
 
   const travada = Boolean(hint5Used[currentIndex]);
@@ -1590,7 +1658,7 @@ function ResolverContent() {
         <div className={s.vazia}>
           <p>{isDiscursiva ? "Aqui vale o caminho inteiro, não só o resultado." : "Faça a conta aqui. O rascunho fica guardado com a questão."}</p>
           <button type="button" className="at-contorno" onClick={() => ativarEIrParaBancada("lousa")}>
-            Abrir a lousa
+            {getLousaDocument(currentIndex).strokes.length > 0 ? "Voltar ao rascunho" : "Abrir a lousa"}
           </button>
         </div>
       )}
@@ -1782,7 +1850,7 @@ function ResolverContent() {
           <div className={s.fonte}>
             <span>
               {effectiveTotal > 1 && `${nomeDaProva(currentQ)}. `}
-              {[currentQ.materia, currentQ.topico].filter((x, i, l) => x && l.indexOf(x) === i).join(", ")}
+              <ProsaLema texto={[currentQ.materia, currentQ.topico].filter((x, i, l) => x && l.indexOf(x) === i).join(", ")} />
               {isDiscursiva && ", discursiva"}.
             </span>
             <Dificuldade nivel={currentQ.dificuldade} />
