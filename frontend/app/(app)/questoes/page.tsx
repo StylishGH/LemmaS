@@ -860,7 +860,7 @@ export default function BancoQuestoesPage() {
                     <button type="button" className={`at-texto ${f.volta}`} onClick={() => window.history.back()}>
                       Voltar à lista
                     </button>
-                    <span>{posicao ? `${posicao.toLocaleString("pt-BR")} de ${total.toLocaleString("pt-BR")}` : "Da sua seleção"}</span>
+                    <span className="whitespace-nowrap">{posicao ? `${posicao.toLocaleString("pt-BR")} de ${total.toLocaleString("pt-BR")}` : "Da sua seleção"}</span>
                     <button type="button" className="at-ic" aria-label="Questão anterior" disabled={posicao === 1} onClick={() => andar(-1)}>
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <path d="M15 5l-7 7 7 7" />

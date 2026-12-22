@@ -604,6 +604,13 @@
     color: var(--tinta);
     font-size: 16px;
   }
+  /* A barra de salvar ou de seguir fica visível: a pergunta sobe em cima dela */
+  body:has([data-barra]) .at-cookies {
+    bottom: 60px;
+  }
+  body:has([data-barra="alta"]) .at-cookies {
+    bottom: 100px;
+  }
   .at-cookies p {
     flex: 1 1 420px;
     max-width: 78ch;

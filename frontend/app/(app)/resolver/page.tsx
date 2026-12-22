@@ -92,7 +92,10 @@ interface Progresso {
   hintsHistory: Record<number, Array<{ nivel: number; dica: string; modelo?: string; confianca?: number }>>;
   marcadas: number[];
   respondidas: number[];
+  naoSalva?: boolean;
 }
+
+const SEM_GUARDAR = "Esta questão ainda não entrou no seu histórico. Confira a internet, recarregue a página e responda de novo.";
 
 function ResolverContent() {
   const router = useRouter();
@@ -119,6 +122,9 @@ function ResolverContent() {
   const [answers, setAnswers] = useState<Record<number, string>>({});
   const [submitResults, setSubmitResults] = useState<Record<number, SubmitResult>>({});
   const [submitting, setSubmitting] = useState<boolean>(false);
+  // Resposta ou prova que o servidor não guardou: sem isto, o clique some e a pessoa acha que contou
+  const [errosDeEnvio, setErrosDeEnvio] = useState<Record<number, string>>({});
+  const [provaNaoSalva, setProvaNaoSalva] = useState(false);
   const [bookmarks, setBookmarks] = useState<Set<number>>(new Set());
   const [jumpValue, setJumpValue] = useState("");
 
@@ -187,6 +193,7 @@ function ResolverContent() {
     setBookmarks(new Set(salvo.marcadas));
     setAnsweredIndices(new Set(salvo.respondidas));
     setSessionMode(salvo.modo);
+    setProvaNaoSalva(Boolean(salvo.naoSalva));
     return true;
   };
 
@@ -564,7 +571,10 @@ function ResolverContent() {
           }
         });
         setSubmitResults(newSubmitResults);
+        setProvaNaoSalva(false);
       } else {
+        // Na segunda tentativa a pessoa já viu a correção: só falta entrar para guardar
+        if (res.status === 401 && provaNaoSalva) setShowAuthModal(true);
         throw new Error(data?.error || "Resposta inválida do backend de simulados");
       }
     } catch (err) {
@@ -590,6 +600,7 @@ function ResolverContent() {
         }
       });
       setSubmitResults(fallbackResults);
+      setProvaNaoSalva(true);
 
       // Salva no sessionStorage para histórico de contingência
       if (typeof window !== "undefined") {
@@ -636,10 +647,10 @@ function ResolverContent() {
     if (loading || !sessao || sessionMode === "standby") return;
     const progresso: Progresso = {
       modo: sessionMode, answers, submitResults, currentIndex, timeLeft, justificativas,
-      hint5Used, hintLevels, hints, hintsHistory, marcadas: [...bookmarks], respondidas: [...answeredIndices],
+      hint5Used, hintLevels, hints, hintsHistory, marcadas: [...bookmarks], respondidas: [...answeredIndices], naoSalva: provaNaoSalva,
     };
     guardarProgresso(sessao, progresso);
-  }, [loading, sessionMode, answers, submitResults, currentIndex, timeLeft, justificativas, hint5Used, hintLevels, hints, hintsHistory, bookmarks, answeredIndices]);
+  }, [loading, sessionMode, answers, submitResults, currentIndex, timeLeft, justificativas, hint5Used, hintLevels, hints, hintsHistory, bookmarks, answeredIndices, provaNaoSalva]);
 
   // Iniciar Simulado Rápido do Standby
   const startWorkoutSimulado = async () => {
@@ -723,6 +734,9 @@ function ResolverContent() {
     setBookmarks(next);
   };
 
+  const avisarEnvio = (indice: number, texto: string | null) =>
+    setErrosDeEnvio(({ [indice]: _antes, ...resto }) => (texto ? { ...resto, [indice]: texto } : resto));
+
   // Submissão da questão atual (apenas no Modo Treino)
   const handleSubmitCurrent = async (answerOverride?: string, strategyOverride?: string) => {
     const q = questions[currentIndex];
@@ -735,6 +749,7 @@ function ResolverContent() {
     const maxHintLevel = usedHints ? Math.max(...qHints.map((h) => h.nivel)) : 0;
 
     setSubmitting(true);
+    avisarEnvio(currentIndex, null);
     try {
       const res = await fetch(`/api/questions/${q.id}/submit`, {
         method: "POST",
@@ -755,13 +770,17 @@ function ResolverContent() {
           total_dicas_solicitadas: qHints.length,
         }),
       });
-      const data = await res.json();
-      if (!data.error) {
-        medir("resposta_enviada", { tipo: "objetiva" });
-        setSubmitResults((prev) => ({ ...prev, [currentIndex]: data }));
+      if (res.status === 401) {
+        setShowAuthModal(true);
+        return;
       }
+      const data = await res.json();
+      if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`);
+      medir("resposta_enviada", { tipo: "objetiva" });
+      setSubmitResults((prev) => ({ ...prev, [currentIndex]: data }));
     } catch (err) {
       console.error("Erro na submissão:", err);
+      avisarEnvio(currentIndex, "Não deu para conferir agora. Sua escolha continua marcada: confira a internet e tente de novo.");
     } finally {
       setSubmitting(false);
     }
@@ -959,7 +978,14 @@ function ResolverContent() {
               total_dicas_solicitadas: (hintsHistory[currentIndex]?.length || 0) + 1,
               rendicao_nivel_5: true,
             }),
-          }).catch((e) => console.warn("Erro ao registrar submissão de Dica 5:", e));
+          })
+            .then((r) => {
+              if (!r.ok) throw new Error(`HTTP ${r.status}`);
+            })
+            .catch((e) => {
+              console.warn("Erro ao registrar submissão de Dica 5:", e);
+              avisarEnvio(currentIndex, SEM_GUARDAR);
+            });
         }
       } else {
         throw new Error("A MathAI Engine não retornou o conteúdo da dica. Tente novamente.");
@@ -1190,13 +1216,14 @@ function ResolverContent() {
               origem: origem || "bancada",
             }),
           });
-          if (submitRes.ok) medir("resposta_enviada", { tipo: "discursiva" });
           const submitData = await submitRes.json();
-          if (!submitData.error) {
-            setSubmitResults((prev) => ({ ...prev, [currentIndex]: submitData }));
-          }
+          if (!submitRes.ok || submitData.error) throw new Error(submitData.error || `HTTP ${submitRes.status}`);
+          medir("resposta_enviada", { tipo: "discursiva" });
+          setSubmitResults((prev) => ({ ...prev, [currentIndex]: submitData }));
+          avisarEnvio(currentIndex, null);
         } catch (saveErr) {
           console.warn("Aviso ao persistir tentativa discursiva:", saveErr);
+          avisarEnvio(currentIndex, SEM_GUARDAR);
         }
       }
     } catch (err) {
@@ -1413,7 +1440,7 @@ function ResolverContent() {
     else if (sameMateria && firstQ.materia) sessionBannerText += ` de ${firstQ.materia}`;
   }
 
-  const pedirLogin = showAuthModal && <PedirLogin aoFechar={() => setShowAuthModal(false)} />;
+  const pedirLogin = showAuthModal && <PedirLogin sessaoCaiu={isAuthenticated} aoFechar={() => setShowAuthModal(false)} />;
 
   // ==========================================
   // ESPERA
@@ -1485,28 +1512,34 @@ function ResolverContent() {
     const doFiltro = { todas: null, acertos: "acerto", erros: "erro", em_branco: "em_branco" }[reviewFilter];
 
     return (
-      <Resultado
-        treino={sessionType === "treino"}
-        itens={itens}
-        visiveis={doFiltro ? itens.filter((x) => x.desfecho === doFiltro) : itens}
-        minutos={Math.floor(tempoGastoSegundos / 60)}
-        segundos={tempoGastoSegundos % 60}
-        filtro={reviewFilter}
-        aoFiltrar={setReviewFilter}
-        abertaId={expandedReviewId}
-        aoAbrir={setExpandedReviewId}
-        explicacoes={resolucoesIa}
-        explicando={loadingResolucaoIa}
-        aoExplicar={pedirExplicacaoPosSimulado}
-        aoRefazer={(ids) => {
-          sessionStorage.setItem(
-            "lemmas_active_treino",
-            JSON.stringify({ modo: "treino", inicio: Date.now(), ids, nome: `Refazer (${ids.length})`, totalQuestoes: ids.length, manterOrdem: true }),
-          );
-          window.location.assign(`/resolver?session=treino&total=${ids.length}`);
-        }}
-        aoVoltar={() => setSessionMode("standby")}
-      />
+      <>
+        <Resultado
+          treino={sessionType === "treino"}
+          itens={itens}
+          visiveis={doFiltro ? itens.filter((x) => x.desfecho === doFiltro) : itens}
+          minutos={Math.floor(tempoGastoSegundos / 60)}
+          segundos={tempoGastoSegundos % 60}
+          filtro={reviewFilter}
+          aoFiltrar={setReviewFilter}
+          abertaId={expandedReviewId}
+          aoAbrir={setExpandedReviewId}
+          explicacoes={resolucoesIa}
+          explicando={loadingResolucaoIa}
+          aoExplicar={pedirExplicacaoPosSimulado}
+          aoRefazer={(ids) => {
+            sessionStorage.setItem(
+              "lemmas_active_treino",
+              JSON.stringify({ modo: "treino", inicio: Date.now(), ids, nome: `Refazer (${ids.length})`, totalQuestoes: ids.length, manterOrdem: true }),
+            );
+            window.location.assign(`/resolver?session=treino&total=${ids.length}`);
+          }}
+          aoVoltar={() => setSessionMode("standby")}
+          naoSalva={provaNaoSalva}
+          salvando={submitting}
+          aoSalvar={entregarSimulado}
+        />
+        {pedirLogin}
+      </>
     );
   }
 
@@ -1906,6 +1939,12 @@ function ResolverContent() {
             </div>
           )}
 
+          {errosDeEnvio[currentIndex] && (
+            <p role="alert" className="at-aviso mt-5">
+              {errosDeEnvio[currentIndex]}
+            </p>
+          )}
+
           {travada && <p className="at-aviso mt-5">Você abriu a resolução completa. A questão contou como errada e volta para revisão amanhã.</p>}
 
           {corrigida && (
@@ -2071,6 +2110,7 @@ function ResolverContent() {
           onConfirmOcr={confirmarLeituraOcr}
           onCheck={!isSimuladoAtivo && !isDiscursiva && !currentResult && !travada ? () => handleSubmitCurrent() : undefined}
           isChecking={submitting}
+          checkError={errosDeEnvio[currentIndex]}
           checkResult={corrigida}
           clock={relogio}
           clockEnding={isSimuladoAtivo && timeLeft < 300}

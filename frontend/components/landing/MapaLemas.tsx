@@ -18,7 +18,8 @@ interface No {
   x: number;
   y: number;
   nome: string;
-  esquerda?: boolean;
+  /** Onde o nome fica, sempre fora do caminho dos traços. O padrão é à direita. */
+  lado?: "esquerda" | "cima" | "cimaDireita" | "cimaEsquerda";
   lema?: LemaVitrine;
 }
 interface Constelacao {
@@ -41,16 +42,17 @@ const CONSTELACOES: Constelacao[] = [
         x: 0.41,
         y: 0.33,
         nome: "Fórmula de Heron",
+        lado: "cima",
         lema: ["Fórmula de Heron", "Geometria Plana", "Quando você conhece os três lados do triângulo.", "$$A = \\sqrt{p(p-a)(p-b)(p-c)}$$", "A área sai só dos lados e do semiperímetro p."],
       },
       {
         x: 0.63,
         y: 0.42,
         nome: "Área pelo raio inscrito",
-        esquerda: true,
+        lado: "cimaDireita",
         lema: ["Área pelo raio inscrito", "Geometria Plana", "Quando aparece o círculo que toca os três lados.", "$$A = p \\cdot r$$", "Ligue o centro do círculo aos vértices: são três triângulos de altura r."],
       },
-      { x: 0.72, y: 0.68, nome: "Sua conta", esquerda: true },
+      { x: 0.72, y: 0.68, nome: "Sua conta", lado: "esquerda" },
     ],
     dicas: [
       "Cada ponto do mapa é um lema, um resultado pronto. Comece pelos dados: toque no ponto que pulsa.",
@@ -69,11 +71,12 @@ const CONSTELACOES: Constelacao[] = [
   {
     pergunta: "As raízes de x³ − 6x² + 11x − 6 são a, b e c. Quanto vale a² + b² + c²?",
     nos: [
-      { x: 0.66, y: 0.27, nome: "6, 11 e 6", esquerda: true },
+      { x: 0.66, y: 0.27, nome: "6, 11 e 6", lado: "cima" },
       {
         x: 0.36,
         y: 0.36,
         nome: "Relações de Girard",
+        lado: "cimaEsquerda",
         lema: ["Relações de Girard", "Polinômios e Complexos", "Quando você precisa da soma ou do produto das raízes, sem achar cada uma.", "$$a + b + c = 6, \\quad ab + bc + ca = 11$$", "Abra (x − a)(x − b)(x − c) e compare os coeficientes."],
       },
       {
@@ -324,7 +327,7 @@ export function MapaLemas({ lemas, total, porAssunto }: Props) {
               key={`${qual}-${i}`}
               type="button"
               className={s.no}
-              data-esquerda={no.esquerda || undefined}
+              data-lado={no.lado}
               data-aberto={(i === 3 && passo < 4) || undefined}
               data-proximo={(i === passo && passo < 3) || undefined}
               style={{ left: `${no.x * 100}%`, top: `${no.y * 100}%` }}

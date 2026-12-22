@@ -99,6 +99,12 @@ export function validarRequisitosSenha(senha: string): RequisitosSenha {
   };
 }
 
+/** O banco aceita cada CPF em uma conta só. Reconhece essa recusa entre os outros erros de gravação. */
+export function cpfRepetido(erro: { code?: string; message?: string; details?: string } | null | undefined): boolean {
+  return erro?.code === "23505" && /cpf/i.test(`${erro.message ?? ""} ${erro.details ?? ""}`);
+}
+export const CPF_REPETIDO = "Esse CPF já está em outra conta. Confira os números ou entre pela outra conta.";
+
 /**
  * Lista dos 26 estados brasileiros + Distrito Federal
  */

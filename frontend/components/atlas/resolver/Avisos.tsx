@@ -6,8 +6,22 @@ import s from "./resolver.module.css";
 
 const aqui = () => encodeURIComponent(typeof window !== "undefined" ? window.location.pathname + window.location.search : "/resolver");
 
-/** Quem ainda não entrou lê tudo, mas para responder precisa de conta. */
-export function PedirLogin({ aoFechar }: { aoFechar: () => void }) {
+/** Quem ainda não entrou lê tudo, mas para responder precisa de conta. A sessão também pode cair com a questão aberta. */
+export function PedirLogin({ sessaoCaiu = false, aoFechar }: { sessaoCaiu?: boolean; aoFechar: () => void }) {
+  if (sessaoCaiu)
+    return (
+      <Janela titulo="Entre de novo" aoFechar={aoFechar} largura={480}>
+        <p className="mt-3">A sua sessão terminou, e esta resposta ainda não foi guardada. Depois de entrar, você volta para esta questão.</p>
+        <div className={s.acoesJanela}>
+          <Link href={`/login?redirectTo=${aqui()}`} className="at-botao">
+            Entrar
+          </Link>
+          <button type="button" className="at-texto" onClick={aoFechar}>
+            Agora não
+          </button>
+        </div>
+      </Janela>
+    );
   return (
     <Janela titulo="Entre para responder" aoFechar={aoFechar} largura={480}>
       <p className="mt-3">Com a conta, sua resposta fica guardada, a questão volta na hora certa de revisar e a MathAI Engine lê a sua resolução. É grátis.</p>

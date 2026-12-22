@@ -183,10 +183,6 @@ export default function FaturamentoPage() {
       atualizado_em: new Date().toISOString(),
     };
 
-    if (typeof window !== "undefined") {
-      localStorage.setItem("lemmas_dados_faturamento", JSON.stringify(dados));
-    }
-
     try {
       await saveProfile({
         cpf: limpoCpf,
@@ -202,6 +198,7 @@ export default function FaturamentoPage() {
         optInNotificacoes,
       });
 
+      localStorage.setItem("lemmas_dados_faturamento", JSON.stringify(dados));
       setSucesso(true);
       setTimeout(() => setSucesso(false), 4000);
     } catch (saveErr: any) {

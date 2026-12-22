@@ -199,6 +199,7 @@
 @container (min-width: 460px) {
   .larga460 {
     display: flex;
+    justify-content: center;
   }
   .estreita460 {
     display: none;

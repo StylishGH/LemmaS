@@ -1,5 +1,6 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { destinoSeguro } from "@/lib/destino";
 import { DEFAULT_SUPABASE_URL, getSafeAnonKey } from "@/lib/supabase";
 
 export async function middleware(request: NextRequest) {
@@ -71,8 +72,7 @@ export async function middleware(request: NextRequest) {
   );
 
   if (isAuthPath && user) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/dashboard";
+    const url = new URL(destinoSeguro(request.nextUrl.searchParams.get("redirectTo")) ?? "/dashboard", request.url);
     const redirectResponse = NextResponse.redirect(url);
 
     // É obrigatório copiar os cookies atualizados caso haja refresh de token

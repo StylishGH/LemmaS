@@ -9,7 +9,8 @@ import s from "@/components/atlas/perfil/perfil.module.css";
 import { Plano } from "@/components/atlas/perfil/Plano";
 import CommunityAliasField from "@/components/community/CommunityAliasField";
 import { MathText } from "@/components/math/MathDisplay";
-import { useUserProfile, getInitials, inferirMotivacoes } from "@/lib/use-user";
+import { useUserProfile, getInitials } from "@/lib/use-user";
+import { inferirMotivacoes } from "@/lib/objetivos";
 import { TRILHAS_MOTIVACOES, calcularRecomendacoesConceituais, calcularRecomendacoesBancas } from "@/lib/pedagogical-engine";
 
 /** Os comentários mandam para cá quem ainda não escolheu o apelido. */
@@ -84,7 +85,13 @@ function compressAvatar(file: File, maxSize = 256): Promise<string> {
           return;
         }
         ctx.drawImage(img, 0, 0, width, height);
-        resolve(canvas.toDataURL("image/webp", 0.85));
+        const webp = canvas.toDataURL("image/webp", 0.85);
+        if (webp.startsWith("data:image/webp")) return resolve(webp);
+        // O Safari não grava WebP e devolve PNG, bem mais pesado. No JPEG o fundo transparente viraria preto
+        ctx.globalCompositeOperation = "destination-over";
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(0, 0, width, height);
+        resolve(canvas.toDataURL("image/jpeg", 0.85));
       };
       img.onerror = () => reject(new Error("Falha ao processar imagem"));
       img.src = e.target?.result as string;
@@ -168,6 +175,7 @@ export default function PerfilPage() {
   const [focoCustomizado, setFocoCustomizado] = useState<string>("");
   const [salvo, setSalvo] = useState(false);
   const [salvando, setSalvando] = useState(false);
+  const [erroSalvar, setErroSalvar] = useState<string | null>(null);
   const [mudou, setMudou] = useState(false);
   const [tirarFoto, setTirarFoto] = useState(false);
 
@@ -302,6 +310,7 @@ export default function PerfilPage() {
       setTimeout(() => setFotoFeedback(null), 3000);
     } catch (err) {
       console.error("Erro ao remover foto:", err);
+      setFotoFeedback("Não deu para tirar a foto agora. Tente de novo.");
     } finally {
       setSalvandoFoto(false);
     }
@@ -325,27 +334,34 @@ export default function PerfilPage() {
       ...objetivosSecundarios.filter((s) => s !== objetivoPrincipal),
     ];
 
-    await saveProfile({
-      nome,
-      email,
-      fotoUrl: currentFoto,
-      escolaridade,
-      faculdade,
-      semestre,
-      metaQuestoesDia,
-      disponibilidadeMinutos,
-      metaTipo,
-      objetivoPrincipal,
-      objetivosSecundarios,
-      conteudosSelecionados: selectedConceituais,
-      conteudosRecomendados: recomendacoesConceituais.map((r) => r.topicId),
-      concursosSelecionados: selectedBancas,
-      conceitosSelecionados: selectedConceituais,
-      motivacoesSelecionadas: motivacoesConsolidadas,
-      focoConcurso: focoFinal,
-      pedagogicalPreference,
-    });
-    setSalvando(false);
+    setErroSalvar(null);
+    try {
+      await saveProfile({
+        nome,
+        email,
+        fotoUrl: currentFoto,
+        escolaridade,
+        faculdade,
+        semestre,
+        metaQuestoesDia,
+        disponibilidadeMinutos,
+        metaTipo,
+        objetivoPrincipal,
+        objetivosSecundarios,
+        conteudosSelecionados: selectedConceituais,
+        conteudosRecomendados: recomendacoesConceituais.map((r) => r.topicId),
+        concursosSelecionados: selectedBancas,
+        conceitosSelecionados: selectedConceituais,
+        motivacoesSelecionadas: motivacoesConsolidadas,
+        focoConcurso: focoFinal,
+        pedagogicalPreference,
+      });
+    } catch (err) {
+      setErroSalvar(err instanceof Error ? err.message : "Não deu para salvar agora. Tente de novo.");
+      return;
+    } finally {
+      setSalvando(false);
+    }
     setMudou(false);
     setSalvo(true);
     setTimeout(() => setSalvo(false), 3000);
@@ -582,7 +598,7 @@ export default function PerfilPage() {
 
         {(mudou || salvo) && (
           <div className={s.salvar} data-barra>
-            <span role="status">{salvo ? "Salvo na sua conta." : "Você mudou o seu perfil e ainda não salvou."}</span>
+            <span role="status">{salvo ? "Salvo na sua conta." : erroSalvar ?? "Você mudou o seu perfil e ainda não salvou."}</span>
             {!salvo && (
               <button type="submit" className="at-botao at-curto" disabled={salvando}>
                 {salvando ? "Salvando…" : "Salvar"}

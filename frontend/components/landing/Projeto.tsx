@@ -1,15 +1,23 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { ASSUNTOS, enderecoBanco, numero } from "./dados";
 import s from "./landing.module.css";
 
 export const REPO = "https://github.com/StylishGH/LemmaS";
+/** O plano, as metas e os resultados da classificação das questões. */
+export const PROJETO_DADOS = "https://github.com/StylishGH/lemmas-data-science";
 
 /** O caminho de uma questão, na ordem em que acontece. */
-const ETAPAS = [
+const ETAPAS: [string, ReactNode][] = [
   ["Extrair", "PyMuPDF tira texto e figuras das provas em PDF. Olimpíada vem de bases prontas, como a MathNet."],
   ["Limpar", "Pandas e regex separam cada questão. A IA só entra para consertar fórmula quebrada."],
   ["Classificar", "Cada questão recebe prova, matéria, tópico e dificuldade, e vai para o Postgres."],
-  ["Aproximar", "BGE-M3 no texto e TF-IDF nas fórmulas medem se um lema combina com a questão. Testado em 62, ainda sem avaliação humana."],
+  [
+    "Aproximar",
+    <>
+      Texto e lemas em comum apontam a próxima questão. Em teste: duas pessoas e três IAs já deram nota às sugestões. <Link href="/sobre/proxima-questao">Ver o teste</Link>
+    </>,
+  ],
   ["Acompanhar", "Cada resposta vira dado, e o SM-2 calcula o dia em que a questão volta."],
 ];
 
@@ -52,8 +60,8 @@ export function Projeto({ porAssunto }: { porAssunto: Record<string, number> }) 
             <Link className="at-botao" href="/sobre">
               Ver como é feito
             </Link>
-            <a className="at-texto" href={REPO} target="_blank" rel="noreferrer">
-              Código no GitHub
+            <a className="at-texto" href={PROJETO_DADOS} target="_blank" rel="noreferrer">
+              Acompanhar no GitHub
             </a>
           </div>
         </div>

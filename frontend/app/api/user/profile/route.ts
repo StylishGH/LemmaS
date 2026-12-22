@@ -1,110 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase-server";
-
-/**
- * Heurística de recuperação de motivações canônicas a partir de `concursos_foco`
- * ou payload legado do onboarding. Garante que os checkboxes do Passo 1 em /perfil
- * nunca fiquem em branco quando o aluno já tem foco definido no banco.
- */
-function inferirMotivacoes(
-  concursosFoco: string | null | undefined,
-  currentMotivacoes: string[] | undefined,
-  motivosObj?: any
-): string[] {
-  if (Array.isArray(currentMotivacoes) && currentMotivacoes.length > 0) {
-    return currentMotivacoes;
-  }
-
-  // Verifica formato de onboarding legado
-  if (motivosObj && typeof motivosObj === "object") {
-    const categoria = motivosObj.objetivo_categoria;
-    if (categoria === "militar") return ["militares_altodesempenho"];
-    if (categoria === "vestibular") return ["enem_vestibulares"];
-    if (categoria === "professor") return ["superior_docencia"];
-    if (categoria === "profissional") {
-      const seg = motivosObj.detalhes_objetivo?.profissional?.segmento;
-      if (seg === "dados_ia") return ["data_science_ml"];
-      if (seg === "concursos_publicos") return ["concursos_publicos"];
-      return ["fundamentos_logica_intuicao"];
-    }
-  }
-
-  const foco = (concursosFoco || "").trim().toLowerCase();
-  if (!foco) return [];
-
-  const detected: string[] = [];
-  if (
-    foco.includes("fundamento") ||
-    foco.includes("lógica") ||
-    foco.includes("logica") ||
-    foco.includes("intuição") ||
-    foco.includes("intuicao")
-  ) {
-    detected.push("fundamentos_logica_intuicao");
-  }
-  if (
-    foco.includes("militar") ||
-    foco.includes("esa") ||
-    foco.includes("espcex") ||
-    foco.includes("ime") ||
-    foco.includes("ita") ||
-    foco.includes("afa") ||
-    foco.includes("efomm") ||
-    foco.includes("epcar") ||
-    foco.includes("naval")
-  ) {
-    detected.push("militares_altodesempenho");
-  }
-  if (
-    foco.includes("superior") ||
-    foco.includes("docência") ||
-    foco.includes("docencia") ||
-    foco.includes("graduação") ||
-    foco.includes("licenciatura") ||
-    foco.includes("cálculo") ||
-    foco.includes("álgebra linear")
-  ) {
-    detected.push("superior_docencia");
-  }
-  if (
-    foco.includes("dados") ||
-    foco.includes("machine learning") ||
-    foco.includes("ml") ||
-    foco.includes("ciência de dados") ||
-    foco.includes("data science")
-  ) {
-    detected.push("data_science_ml");
-  }
-  if (
-    foco.includes("olimpíada") ||
-    foco.includes("olimpiada") ||
-    foco.includes("obmep") ||
-    foco.includes("obm") ||
-    foco.includes("canguru")
-  ) {
-    detected.push("olimpiadas_mat");
-  }
-  if (
-    foco.includes("enem") ||
-    foco.includes("vestibular") ||
-    foco.includes("fuvest") ||
-    foco.includes("unicamp")
-  ) {
-    detected.push("enem_vestibulares");
-  }
-  if (
-    foco.includes("concurso") ||
-    foco.includes("receita") ||
-    foco.includes("banco") ||
-    foco.includes("tribunal") ||
-    foco.includes("pf") ||
-    foco.includes("prf")
-  ) {
-    detected.push("concursos_publicos");
-  }
-
-  return detected.length > 0 ? detected : ["fundamentos_logica_intuicao"];
-}
+import { inferirMotivacoes, lerMotivos, objetivoAtual, provasDaConta } from "@/lib/objetivos";
+import { CPF_REPETIDO, cpfRepetido } from "@/lib/validation";
 
 export async function GET() {
   try {
@@ -129,14 +26,7 @@ export async function GET() {
       return NextResponse.json({ ok: false, error: "Erro ao consultar banco de dados" }, { status: 500 });
     }
 
-    let parsedMotivos: Record<string, any> = {};
-    if (dbUser?.motivos) {
-      try {
-        parsedMotivos = typeof dbUser.motivos === "string" ? JSON.parse(dbUser.motivos) : dbUser.motivos;
-      } catch (err) {
-        console.warn("[API Profile GET] Falha no parse de motivos:", err);
-      }
-    }
+    const parsedMotivos = lerMotivos(dbUser?.motivos);
 
     const motivacoes = inferirMotivacoes(
       dbUser?.concursos_foco,
@@ -172,10 +62,10 @@ export async function GET() {
         fotoUrl: fotoFinal,
         motivacoesSelecionadas: motivacoes,
         objetivoPrincipal: parsedMotivos.objetivo_principal !== undefined
-          ? parsedMotivos.objetivo_principal
+          ? objetivoAtual(parsedMotivos.objetivo_principal)
           : (motivacoes[0] || null),
         objetivosSecundarios: Array.isArray(parsedMotivos.objetivos_secundarios)
-          ? parsedMotivos.objetivos_secundarios
+          ? parsedMotivos.objetivos_secundarios.map((id: string) => objetivoAtual(id))
           : motivacoes.slice(1),
         disponibilidadeMinutos: typeof parsedMotivos.disponibilidade_minutos === "number"
           ? parsedMotivos.disponibilidade_minutos
@@ -187,7 +77,7 @@ export async function GET() {
         conteudosRecomendados: Array.isArray(parsedMotivos.conteudos_recomendados)
           ? parsedMotivos.conteudos_recomendados
           : [],
-        concursosSelecionados: Array.isArray(parsedMotivos.concursos_selecionados) ? parsedMotivos.concursos_selecionados : [],
+        concursosSelecionados: provasDaConta(parsedMotivos),
         conceitosSelecionados: Array.isArray(parsedMotivos.conceitos_selecionados) ? parsedMotivos.conceitos_selecionados : [],
         pedagogicalPreference: parsedMotivos.pedagogical_preference || "conceitual",
         complemento: parsedMotivos.faturamento?.complemento || "",
@@ -304,7 +194,8 @@ export async function POST(req: NextRequest) {
     if (body.focoConcurso !== undefined) updatePayload.concursos_foco = body.focoConcurso;
 
     // Colunas de dados fiscais e endereço
-    if (body.cpf !== undefined) updatePayload.cpf = body.cpf;
+    // Vazio vai como nulo: a coluna não aceita dois valores iguais, e "" contaria como um
+    if (body.cpf !== undefined) updatePayload.cpf = String(body.cpf || "").replace(/\D/g, "") || null;
     if (body.celular !== undefined) updatePayload.celular = body.celular;
     if (body.cep !== undefined) updatePayload.cep = body.cep;
     if (body.logradouro !== undefined) updatePayload.logradouro = body.logradouro;
@@ -321,6 +212,7 @@ export async function POST(req: NextRequest) {
         .eq("email", user.email);
 
       if (updateError) {
+        if (cpfRepetido(updateError)) return NextResponse.json({ ok: false, error: CPF_REPETIDO }, { status: 409 });
         console.error("[API Profile POST] Erro no update do Supabase:", updateError);
         return NextResponse.json({ ok: false, error: updateError.message }, { status: 500 });
       }
@@ -336,6 +228,7 @@ export async function POST(req: NextRequest) {
         });
 
       if (insertError) {
+        if (cpfRepetido(insertError)) return NextResponse.json({ ok: false, error: CPF_REPETIDO }, { status: 409 });
         console.error("[API Profile POST] Erro no insert do Supabase:", insertError);
         return NextResponse.json({ ok: false, error: insertError.message }, { status: 500 });
       }

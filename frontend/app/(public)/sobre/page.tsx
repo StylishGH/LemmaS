@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Documento } from "@/components/atlas/Documento";
+import { PROJETO_DADOS } from "@/components/landing/Projeto";
 
 export const metadata: Metadata = {
   title: "Como o LemmaS é feito",
@@ -47,10 +49,30 @@ export default function SobrePage() {
         </p>
       </section>
       <section>
+        <h2>O lema certo para cada questão</h2>
+        <p>
+          Quase toda questão do banco tinha um lema ligado a ela, mas 75% dessas ligações apontavam para textos de enchimento. Esses lemas saíram do site, e a
+          classificação está sendo refeita do zero.
+        </p>
+        <p>
+          A pergunta central é se ler a resolução identifica o lema melhor do que ler só o enunciado. O plano tem nove objetivos, cada um com teste e meta definidos
+          antes, e o resultado sai mesmo quando der errado.
+        </p>
+        <p>
+          <Fora href={PROJETO_DADOS}>Acompanhar o projeto no GitHub</Fora>
+        </p>
+      </section>
+      <section>
         <h2>Aprendizado de máquina</h2>
         <p>
-          Para aproximar lemas e questões, o texto vira vetor com BGE-M3 e as fórmulas entram por TF-IDF sobre o LaTeX. A semelhança entre os dois decide quais
-          lemas valem a pena sugerir.
+          Um piloto testou como sugerir a próxima questão. Ele compara o texto, que vira vetor com BGE-M3, e os lemas que as duas questões usam. Comparar também a
+          forma das fórmulas piorou as sugestões, e por isso saiu.
+        </p>
+        <p>
+          Guilherme revisou os lemas de 62 questões e corrigiu 7. No teste, duas pessoas e três IAs deram nota a 65 pares sem saber qual método sugeriu cada um.
+        </p>
+        <p>
+          <Link href="/sobre/proxima-questao">Ver o teste e o que ele ainda não prova</Link>
         </p>
         <p>
           <Fora href={`${REPO}/blob/main/data/notebooks/classifica%C3%A7%C3%A3o_lemas_quest%C3%B5es.ipynb`}>Abrir o notebook</Fora>
@@ -75,7 +97,7 @@ export default function SobrePage() {
           </div>
           <div>
             <dt>Em teste</dt>
-            <dd>Um agendador de revisões inspirado no FSRS, ainda sem calibração com alunos reais.</dd>
+            <dd>Sugestão da próxima questão por lema em comum, com um piloto de 8 questões avaliado. E um agendador de revisões inspirado no FSRS, sem calibração com alunos reais.</dd>
           </div>
           <div>
             <dt>Pesquisa</dt>

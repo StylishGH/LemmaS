@@ -148,10 +148,28 @@
   text-align: left;
   translate: 0 -50%;
 }
-.no[data-esquerda] span {
+.no[data-lado="esquerda"] span {
   left: auto;
   right: 50px;
   text-align: right;
+}
+.no[data-lado^="cima"] span {
+  top: auto;
+  bottom: 48px;
+  left: 50%;
+  text-align: center;
+  translate: -50% 0;
+}
+.no[data-lado="cimaDireita"] span {
+  left: 16px;
+  text-align: left;
+  translate: none;
+}
+.no[data-lado="cimaEsquerda"] span {
+  right: 16px;
+  left: auto;
+  text-align: right;
+  translate: none;
 }
 .dica {
   position: absolute;
@@ -706,6 +724,13 @@
   border-radius: 50%;
   background: var(--traco);
 }
+.etapas a {
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+.etapas a:hover {
+  color: var(--traco-texto);
+}
 .etapas b,
 .separados dt {
   display: block;
@@ -1004,6 +1029,9 @@
   .no span {
     max-width: 118px;
     font-size: 16px;
+  }
+  .no[data-lado="cimaEsquerda"] span {
+    max-width: 100px;
   }
   .rodape nav span {
     width: 100%;

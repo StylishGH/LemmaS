@@ -7,8 +7,10 @@ import { Entrada } from "@/components/atlas/Entrada";
 import { Enunciado } from "@/components/atlas/Enunciado";
 import s from "@/components/atlas/entrada.module.css";
 import { BotaoGoogle } from "./BotaoGoogle";
+import { CampoSenha } from "./CampoSenha";
 import { LegalConsentCheckbox } from "@/components/LegalConsentCheckbox";
-import { createClient } from "@/lib/supabase";
+import { COOKIE_VOLTA, destinoSeguro } from "@/lib/destino";
+import { createClient, createRecoveryClient } from "@/lib/supabase";
 import { emailCompleto, validarRequisitosSenha } from "@/lib/validation";
 
 /* Questão 713 do banco. As perguntas são o tom da ajuda, a resposta não aparece. */
@@ -44,10 +46,10 @@ export function AuthCard() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  // Tab inicial a partir da query param: ?tab=signup ou ?tab=signin ou ?tab=forgot
+  // Sem ?tab, abre em entrar: é o que dizem os links "Entrar" e "Já tenho conta"
   const tabParam = searchParams.get("tab");
   const [tab, setTab] = useState<"signup" | "signin" | "forgot">(
-    tabParam === "signin" ? "signin" : tabParam === "forgot" ? "forgot" : "signup"
+    tabParam === "signup" || tabParam === "forgot" ? tabParam : "signin"
   );
 
   useEffect(() => {
@@ -60,7 +62,6 @@ export function AuthCard() {
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
-  const [mostrarSenha, setMostrarSenha] = useState(false);
   const [concordaTermos, setConcordaTermos] = useState(false);
 
   // Estados de submissão e feedback
@@ -177,22 +178,24 @@ export function AuthCard() {
     }
     setLoading(true);
     try {
-      const redirectUri = typeof window !== "undefined"
-        ? `${window.location.origin}/auth/callback?next=/perfil&type=recovery`
-        : "/auth/callback?next=/perfil&type=recovery";
-      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-        redirectTo: redirectUri,
+      // O link leva a sessão dentro dele: abre também no celular ou no navegador do aplicativo de e-mail
+      const { error } = await createRecoveryClient().auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: `${window.location.origin}/nova-senha`,
       });
       if (error) throw error;
       setMensagemSucesso(`Mandamos o link para ${email.trim()}. Olhe também o spam.`);
     } catch (err: any) {
-      setErro(err?.message || "Não deu para mandar o e-mail agora. Tente de novo.");
+      setErro(err?.status === 429 ? "Já mandamos um link há pouco. Espere um minuto e tente de novo." : "Não deu para mandar o e-mail agora. Tente de novo.");
     } finally {
       setLoading(false);
     }
   };
 
+  const destino = destinoSeguro(searchParams.get("redirectTo"));
+  const saindo = useRef(false);
   const redirecionarPosLogin = async (session: any) => {
+    if (saindo.current) return;
+    saindo.current = true;
     try {
       const email = session?.user?.email;
       if (!email) {
@@ -207,13 +210,17 @@ export function AuthCard() {
         .maybeSingle();
         
       if (dbUser && (dbUser.cpf || dbUser.escolaridade)) {
-        router.push("/questoes");
+        router.push(destino ?? "/questoes");
       } else {
         router.push("/onboarding");
       }
     } catch {
-      router.push("/questoes");
+      router.push(destino ?? "/questoes");
     }
+  };
+
+  const lembrarVolta = () => {
+    if (destino) document.cookie = `${COOKIE_VOLTA}=${encodeURIComponent(destino)}; path=/auth; max-age=600; samesite=lax`;
   };
 
   // Escuta ativa de eventos de autenticação (OAuth, Magic Link, etc.)
@@ -257,8 +264,10 @@ export function AuthCard() {
     const errorParam = searchParams.get("error");
     if (errorParam === "oauth_exchange_failed") {
       setErro("O Google não concluiu a entrada. Tente de novo ou use e-mail e senha.");
+    } else if (errorParam === "link_vencido") {
+      setErro("Esse link já foi usado ou venceu. Entre com e-mail e senha.");
     } else if (errorParam) {
-      setErro("Não deu para entrar por esse link. Ele pode ter vencido. Entre com e-mail e senha ou peça outro.");
+      setErro("O link não abriu a conta neste navegador. Se era para confirmar o e-mail, ele já está confirmado: entre com e-mail e senha.");
     }
   }, [searchParams]);
 
@@ -275,6 +284,7 @@ export function AuthCard() {
       return;
     }
     setMensagemSucesso("Tudo certo. Abrindo o LemmaS.");
+    lembrarVolta();
     // A mesma rota do caminho antigo grava a pessoa em "usuarios" e escolhe a próxima tela
     window.location.assign("/auth/callback?entrou=1&next=/onboarding");
   };
@@ -283,6 +293,7 @@ export function AuthCard() {
     setErro(null);
     setLoading(true);
     try {
+      lembrarVolta();
       const redirectUri = `${window.location.origin}/auth/callback?next=/onboarding`;
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
@@ -387,10 +398,8 @@ export function AuthCard() {
 
         if (error) throw error;
 
-        setMensagemSucesso("Entrou. Abrindo o banco de questões.");
-        setTimeout(() => {
-          router.push("/questoes");
-        }, 600);
+        // O SIGNED_IN escutado acima escolhe a próxima tela
+        setMensagemSucesso("Entrou. Abrindo o LemmaS.");
       } catch (err: any) {
         if (err?.message?.toLowerCase().includes("email not confirmed")) {
           setErro("Seu e-mail ainda não foi confirmado. Clique no link que mandamos.");
@@ -451,7 +460,13 @@ export function AuthCard() {
               Corrigir o e-mail
             </button>
           </div>
-          <p className="at-apoio">Não achou? Olhe na pasta de spam.</p>
+          <p className="at-apoio">
+            Não achou? Olhe na pasta de spam. Se você já tinha conta com esse e-mail, o link não chega:{" "}
+            <button type="button" className="underline underline-offset-4" onClick={() => alternarTab("signin")}>
+              entre por aqui
+            </button>
+            .
+          </p>
         </div>
       </Entrada>
     );
@@ -492,11 +507,6 @@ export function AuthCard() {
   }
 
   const criando = tab === "signup";
-  const requisitos: [boolean, string][] = [
-    [requisitosSenha.minimoCaracteres, "8 caracteres ou mais"],
-    [requisitosSenha.temNumero, "um número"],
-    [requisitosSenha.temSimbolo, "um símbolo, como ! ou #"],
-  ];
 
   return (
     <Entrada
@@ -542,34 +552,7 @@ export function AuthCard() {
             </label>
           )}
           {campoEmail}
-          <div className="at-campo">
-            <div className="flex items-end justify-between gap-4">
-              <label htmlFor="senha">Senha</label>
-              <button type="button" onClick={() => setMostrarSenha(!mostrarSenha)} className="at-texto -my-2" aria-pressed={mostrarSenha}>
-                {mostrarSenha ? "Esconder" : "Mostrar"}
-              </button>
-            </div>
-            <input
-              id="senha"
-              className="at-entrada"
-              type={mostrarSenha ? "text" : "password"}
-              autoComplete={criando ? "new-password" : "current-password"}
-              value={senha}
-              onChange={(e) => setSenha(e.target.value)}
-              aria-describedby={criando ? "senha-requisitos" : undefined}
-              required
-            />
-            {criando && (
-              <ul id="senha-requisitos" className={s.requisitos}>
-                {requisitos.map(([ok, texto]) => (
-                  <li key={texto} data-ok={ok || undefined}>
-                    {texto}
-                    {ok && <span className="sr-only">, feito</span>}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+          <CampoSenha valor={senha} aoMudar={setSenha} nova={criando} />
 
           {criando && <LegalConsentCheckbox defaultChecked={concordaTermos} onConsentChange={setConcordaTermos} />}
 

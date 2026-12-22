@@ -10,6 +10,7 @@ export const metadata: Metadata = {
 
 const GUARDADOS: [string, string, string][] = [
   ["Conta (começa com sb-)", "Manter você dentro da sua conta.", "Até você sair"],
+  ["lemmas-volta", "Levar você de volta para a mesma página depois de entrar com o Google.", "10 minutos"],
   ["lemmas-theme", "Lembrar se você prefere dia ou noite.", "Até você limpar o navegador"],
   ["lemmas-consentimento", "Lembrar a sua resposta sobre medição.", "1 ano"],
   ["lemmas_user_profile e outros do perfil", "Abrir o site já com o seu nome, foto e plano de estudo.", "Até você sair"],

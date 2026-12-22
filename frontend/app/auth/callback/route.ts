@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import type { EmailOtpType } from "@supabase/supabase-js";
+import { COOKIE_VOLTA, destinoSeguro } from "@/lib/destino";
 import { DEFAULT_SUPABASE_URL, getSafeAnonKey } from "@/lib/supabase";
 
 /**
@@ -36,6 +37,11 @@ export async function GET(request: Request) {
   const next = safeRedirectPath(searchParams.get("next"));
 
   const entrou = searchParams.get("entrou") === "1";
+
+  // Link de e-mail já usado ou vencido: o Supabase volta com o motivo no endereço
+  if (!code && searchParams.get("error_code") === "otp_expired") {
+    return NextResponse.redirect(`${origin}/login?tab=signin&error=link_vencido`);
+  }
 
   if (code || (token_hash && type) || entrou) {
     try {
@@ -103,7 +109,7 @@ export async function GET(request: Request) {
                   .eq("email", user.email);
               }
               if (redirectPath === "/onboarding" && (existingUser.cpf || existingUser.escolaridade)) {
-                redirectPath = "/questoes";
+                redirectPath = destinoSeguro(cookieStore.get(COOKIE_VOLTA)?.value) ?? "/questoes";
               }
             } else {
               const nomeUsuario =
@@ -139,6 +145,7 @@ export async function GET(request: Request) {
           : `${origin}${redirectPath}`;
 
         const response = NextResponse.redirect(finalUrl);
+        response.cookies.set(COOKIE_VOLTA, "", { path: "/auth", maxAge: 0 });
 
         // Propaga todos os cookies de sessão para o cabeçalho Set-Cookie do redirect
         cookiesToSetList.forEach(({ name, value, options }) => {
@@ -148,7 +155,7 @@ export async function GET(request: Request) {
         return response;
       } else {
         console.error("Erro ao autenticar no callback Supabase:", authError);
-        return NextResponse.redirect(`${origin}/login?error=verification_failed`);
+        return NextResponse.redirect(`${origin}/login?tab=signin&error=verification_failed`);
       }
     } catch (err) {
       console.error("Exceção no auth callback:", err);

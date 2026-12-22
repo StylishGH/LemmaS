@@ -59,6 +59,7 @@ export interface ImmersiveFocusOverlayProps {
   // Questão de marcar, no treino
   onCheck?: () => void;
   isChecking?: boolean;
+  checkError?: string;
   checkResult?: { acertou: boolean; gabarito: string };
   clock?: string;
   clockEnding?: boolean;
@@ -91,6 +92,7 @@ export default function ImmersiveFocusOverlay({
   hintLevel = 0,
   onCheck,
   isChecking,
+  checkError,
   checkResult,
   clock,
   clockEnding,
@@ -280,6 +282,7 @@ export default function ImmersiveFocusOverlay({
           onConfirmOcr={onConfirmOcr}
           onCheck={onCheck}
           isChecking={isChecking}
+          checkError={checkError}
           checkResult={checkResult}
           compact={showTutor}
           minimizeWhenCompact={isBottomSheetLayout}

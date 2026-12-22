@@ -43,6 +43,10 @@ interface Props {
   aoExplicar: (q: Question) => void;
   aoRefazer: (ids: number[]) => void;
   aoVoltar: () => void;
+  /** A correção saiu, mas a prova não entrou no histórico. */
+  naoSalva: boolean;
+  salvando: boolean;
+  aoSalvar: () => void;
 }
 
 const letraDo = (q: Question) => {
@@ -60,7 +64,7 @@ function frase({ q, desfecho, resposta, desistiu, parcial }: ItemRevisao) {
   return certa && resposta ? `Errada. Você marcou ${resposta} e o gabarito é ${certa}.` : "Errada. A resolução não foi validada.";
 }
 
-export function Resultado({ treino, itens, visiveis, minutos, segundos, filtro, aoFiltrar, abertaId, aoAbrir, explicacoes, explicando, aoExplicar, aoRefazer, aoVoltar }: Props) {
+export function Resultado({ treino, itens, visiveis, minutos, segundos, filtro, aoFiltrar, abertaId, aoAbrir, explicacoes, explicando, aoExplicar, aoRefazer, aoVoltar, naoSalva, salvando, aoSalvar }: Props) {
   const folha = useRef<HTMLElement>(null);
   const conta = (d: Desfecho) => itens.filter((x) => x.desfecho === d).length;
   const certas = conta("acerto");
@@ -93,6 +97,14 @@ export function Resultado({ treino, itens, visiveis, minutos, segundos, filtro, 
             {quantas(erradas, "errada", "erradas")}, {brancas} em branco, {minutos ? `${minutos} min ` : ""}
             {segundos} s de {treino ? "treino" : "prova"}. Em branco não soma e não desconta.
           </p>
+          {naoSalva && (
+            <p role="alert" className="at-aviso mt-4">
+              Este resultado ainda não entrou no seu histórico.{" "}
+              <button type="button" className="underline underline-offset-4" onClick={aoSalvar} disabled={salvando}>
+                {salvando ? "Salvando…" : "Salvar agora"}
+              </button>
+            </p>
+          )}
         </div>
         <div>
           {refazer.length > 0 && (

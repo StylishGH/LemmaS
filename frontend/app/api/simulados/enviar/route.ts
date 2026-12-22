@@ -220,23 +220,33 @@ export async function POST(req: NextRequest) {
           new Set(questions.map((q) => q.banca).filter(Boolean))
         ) as string[];
 
-        await supabase.from("simulados").upsert(
-          {
+        const desfecho = {
+          status: "finalizado",
+          acertos,
+          erros,
+          em_branco: emBranco,
+          tempo_gasto_segundos: tempoGastoSegundos,
+          finalizado_em: new Date().toISOString(),
+        };
+        // O registro nasce em /criar com o tempo da prova. Aqui só entra o resultado, para esse tempo não se perder.
+        const { data: atualizado } = await supabase
+          .from("simulados")
+          .update(desfecho)
+          .eq("id", idFinalSimulado)
+          .eq("aluno_id", authUserId)
+          .select("id");
+
+        if (!atualizado?.length) {
+          await supabase.from("simulados").insert({
+            ...desfecho,
             id: idFinalSimulado,
             aluno_id: authUserId,
             bancas: bancasPresentes.length > 0 ? bancasPresentes : ["Geral"],
             total_questoes: questions.length,
             tempo_total_segundos: tempoGastoSegundos,
             com_tempo: true,
-            status: "finalizado",
-            acertos,
-            erros,
-            em_branco: emBranco,
-            tempo_gasto_segundos: tempoGastoSegundos,
-            finalizado_em: new Date().toISOString(),
-          },
-          { onConflict: "id" }
-        );
+          });
+        }
       } catch (simuladoSaveErr) {
         console.warn("Aviso ao persistir registro em simulados:", simuladoSaveErr);
       }

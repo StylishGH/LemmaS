@@ -1,0 +1,77 @@
+// Erros achados nos testes de conta de 22/12: objetivo do cadastro que virava outro e CPF repetido sem aviso.
+import assert from "node:assert/strict";
+import test from "node:test";
+import { readFile } from "node:fs/promises";
+import ts from "typescript";
+
+const ler = (caminho) => readFile(new URL(`../${caminho}`, import.meta.url), "utf8");
+const carregar = async (caminho) => {
+  const js = ts.transpileModule(await ler(caminho), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText;
+  return import(`data:text/javascript;base64,${Buffer.from(js).toString("base64")}`);
+};
+const { inferirMotivacoes, lerMotivos, objetivoAtual, provasDaConta } = await carregar("lib/objetivos.ts");
+const { cpfRepetido } = await carregar("lib/validation.ts");
+const { destinoSeguro } = await carregar("lib/destino.ts");
+const motor = await ler("lib/pedagogical-engine.ts");
+const onboarding = await ler("app/(public)/onboarding/page.tsx");
+const trilhas = [...motor.slice(motor.indexOf("export const TRILHAS_MOTIVACOES"), motor.indexOf("];", motor.indexOf("export const TRILHAS_MOTIVACOES"))).matchAll(/id: "(\w+)"/g)].map((m) => m[1]);
+
+const cadastro = (categoria, detalhes = {}) => JSON.stringify({ objetivo_categoria: categoria, detalhes_objetivo: detalhes });
+
+test("cada resposta do cadastro cai num objetivo que o perfil conhece", () => {
+  const categorias = [...onboarding.matchAll(/\{ id: "(\w+)", nome: "/g)].map((m) => m[1]);
+  const segmentos = [...onboarding.match(/SEGMENTOS_PROFISSIONAL = \[([\s\S]*?)\]/)[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(categorias, ["militar", "vestibular", "professor", "profissional"]);
+  for (const c of categorias) for (const segmento of segmentos) {
+    const [id] = inferirMotivacoes("", [], cadastro(c, { profissional: { segmento } }));
+    assert.ok(trilhas.includes(id), `${c} / ${segmento} virou ${id}`);
+  }
+  assert.deepEqual(inferirMotivacoes("EFOMM, ESA", [], cadastro("militar")), ["concursos_militares"]);
+  assert.deepEqual(inferirMotivacoes("Ciência de Dados / IA", [], cadastro("profissional", { profissional: { segmento: "Ciência de Dados / IA" } })), ["data_science_ml"]);
+});
+
+test("nome antigo gravado na conta volta como o atual, e o texto solto não casa pedaço de palavra", () => {
+  assert.equal(objetivoAtual("militares_altodesempenho"), "concursos_militares");
+  assert.equal(objetivoAtual(null), null);
+  assert.deepEqual(inferirMotivacoes("", ["militares_altodesempenho", "concursos_militares"]), ["concursos_militares"]);
+  assert.deepEqual(inferirMotivacoes("ESA", []), ["concursos_militares"]);
+  assert.deepEqual(inferirMotivacoes("primeiro semestre, capital", []), ["fundamentos_logica_intuicao"]);
+  assert.deepEqual(inferirMotivacoes("", []), []);
+});
+
+test("provas do cadastro aparecem marcadas no perfil até a pessoa salvar outras", () => {
+  const nomes = [...motor.slice(motor.indexOf("export const BANCAS_EXAMES_CATALOGO")).matchAll(/label: "([^"]+)", tipo: "banca", disponivel: true/g)].map((m) => m[1]);
+  const militares = [...onboarding.match(/CONCURSOS_MILITARES = \[([\s\S]*?)\]/)[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+  const vestibulares = [...onboarding.match(/FOCOS_VESTIBULAR = \[([^\]]*)\]/)[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+  const provas = provasDaConta(cadastro("militar", { concursos_militares: militares }));
+  assert.equal(provas.length, militares.length - 1); // só "Outros" fica de fora
+  for (const p of [...provas, ...provasDaConta(cadastro("vestibular", { vestibular: { focos: vestibulares } }))]) assert.ok(nomes.includes(p), p);
+  assert.deepEqual(provasDaConta({ concursos_selecionados: [], detalhes_objetivo: { concursos_militares: ["ESA"] } }), []);
+  for (const ruim of [null, "", "{", "[]", "3"]) assert.deepEqual([lerMotivos(ruim), provasDaConta(ruim)], [{}, []]);
+});
+
+test("CPF repetido é reconhecido, outros conflitos não", () => {
+  assert.equal(cpfRepetido({ code: "23505", message: 'duplicate key value violates unique constraint "usuarios_cpf_key"' }), true);
+  assert.equal(cpfRepetido({ code: "23505", message: 'duplicate key value violates unique constraint "usuarios_email_key"' }), false);
+  assert.equal(cpfRepetido({ code: "42501", message: "cpf" }), false);
+  assert.equal(cpfRepetido(null), false);
+});
+
+test("depois de entrar a pessoa volta para a página onde estava, e só dentro do site", () => {
+  for (const bom of ["/resolver?id=80", "/resolver?session=simulado&total=5", "/perfil#apelido-comunidade"]) assert.equal(destinoSeguro(bom), bom);
+  for (const ruim of [null, "", "https://mal.example", "//mal.example", "/\\mal.example", "/\t/mal.example", "/.//mal.example", "javascript:alert(1)", "/login?tab=signin", "/auth/callback"])
+    assert.equal(destinoSeguro(ruim), null, String(ruim));
+});
+
+test("resposta recusada pelo servidor aparece para o aluno", async () => {
+  const tela = await ler("app/(app)/resolver/page.tsx");
+  assert.equal([...tela.matchAll(/avisarEnvio\(currentIndex, (?:SEM_GUARDAR|")/g)].length, 3); // conferir, discursiva e resolução aberta
+  assert.match(tela, /res\.status === 401\) \{\s*setShowAuthModal\(true\)/);
+  assert.match(tela, /setSubmitResults\(fallbackResults\);\s*setProvaNaoSalva\(true\)/);
+});
+
+test("montar simulado não pede coluna que não existe nem entrega o gabarito", async () => {
+  const rota = await ler("app/api/simulados/criar/route.ts");
+  const pedidos = [...rota.matchAll(/\.select\("([^"]+)"\)/g)].map((m) => m[1]);
+  assert.deepEqual([...new Set(pedidos)], ["id, banca"]);
+});

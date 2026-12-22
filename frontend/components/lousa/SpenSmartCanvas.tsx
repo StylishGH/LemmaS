@@ -31,6 +31,10 @@ export interface SpenSmartCanvasProps {
 }
 
 const MAX_CANVAS_LOGICAL_HEIGHT = 7200;
+
+/** No iPhone e no iPad, um canvas com mais de 4096 x 4096 pixels no total fica em branco. */
+const AREA_MAXIMA_APPLE = 4096 * 4096;
+const ehAppleDeToque = () => /iP(hone|ad|od)|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
 const AUTO_EXPAND_EDGE_MARGIN = 140;
 
 // Mesma ordem nas duas: ao trocar o tema, cada traço vira a cor de mesmo lugar.
@@ -342,7 +346,7 @@ export const SpenSmartCanvas: React.FC<SpenSmartCanvasProps> = ({
       setBaseSize(previous => previous.width === width && previous.height === height ? previous : { width, height });
 
       // Limita DPR em 2.0 no máximo para não sobrecarregar a GPU de tablets 3x/4x
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2, ehAppleDeToque() ? Math.sqrt(AREA_MAXIMA_APPLE / (width * height)) * 0.999 : 2);
       const dprChanged = dpr !== dprRef.current;
       const targetW = Math.round(width * dpr);
       const targetH = Math.round(height * dpr);

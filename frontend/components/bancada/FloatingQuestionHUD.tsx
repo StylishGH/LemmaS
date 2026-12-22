@@ -67,6 +67,7 @@ export interface FloatingQuestionHUDProps {
   // Questão de marcar, no treino
   onCheck?: () => void;
   isChecking?: boolean;
+  checkError?: string;
   checkResult?: { acertou: boolean; gabarito: string };
   compact?: boolean;
   minimizeWhenCompact?: boolean;
@@ -87,6 +88,7 @@ export default function FloatingQuestionHUD({
   onConfirmOcr,
   onCheck,
   isChecking = false,
+  checkError,
   checkResult,
   compact = false,
   minimizeWhenCompact = false,
@@ -303,6 +305,7 @@ export default function FloatingQuestionHUD({
                 )}
               </p>
             )}
+            {checkError && <p role="alert">{checkError}</p>}
             {onCheck && (
               <button type="button" className="at-botao at-largo" onClick={onCheck} disabled={!selectedAnswer || isChecking}>
                 {isChecking ? "Conferindo…" : "Conferir"}

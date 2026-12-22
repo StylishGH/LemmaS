@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 import { Entrada } from "@/components/atlas/Entrada";
 import s from "@/components/atlas/entrada.module.css";
 import { createClient } from "@/lib/supabase";
-import { validarCPF, formatarCPF } from "@/lib/validation";
+import { useUserProfile } from "@/lib/use-user";
+import { CPF_REPETIDO, cpfRepetido, validarCPF, formatarCPF } from "@/lib/validation";
 
 // Opções de Escolaridade
 const OPCOES_ESCOLARIDADE = [
@@ -64,8 +65,10 @@ const OBJETIVOS = [
 export default function OnboardingPage() {
   const supabase = createClient();
   const router = useRouter();
+  const { refresh } = useUserProfile();
   const [etapa, setEtapa] = useState<1 | 2>(1);
   const [salvando, setSalvando] = useState(false);
+  const [erroSalvar, setErroSalvar] = useState("");
 
   // Etapa 1: Escolaridade
   const [cpf, setCpf] = useState("");
@@ -108,6 +111,7 @@ export default function OnboardingPage() {
 
   const handleConcluir = async () => {
     setSalvando(true);
+    setErroSalvar("");
     const escolaridadeFormatada =
       OPCOES_ESCOLARIDADE.find((op) => op.id === escolaridade)?.label || escolaridade;
     const focoConcursoFormatado =
@@ -162,8 +166,9 @@ export default function OnboardingPage() {
 
         const estaVerificado = Boolean(user.email_confirmed_at);
 
+        let recusa;
         if (existente) {
-          await supabase
+          ({ error: recusa } = await supabase
             .from("usuarios")
             .update({
               cpf: cpfLimpo,
@@ -174,9 +179,9 @@ export default function OnboardingPage() {
               motivos: JSON.stringify(perfilData),
               ...(estaVerificado ? { verificado: 1 } : {}),
             })
-            .eq("email", user.email);
+            .eq("email", user.email));
         } else {
-          await supabase
+          ({ error: recusa } = await supabase
             .from("usuarios")
             .insert({
               nome: nomeUsuario,
@@ -188,16 +193,26 @@ export default function OnboardingPage() {
               concursos_foco: focoConcursoFormatado,
               motivos: JSON.stringify(perfilData),
               verificado: estaVerificado ? 1 : 0,
-            });
+            }));
         }
+        if (cpfRepetido(recusa)) {
+          setErroCpf(CPF_REPETIDO);
+          setSalvando(false);
+          setEtapa(1);
+          return;
+        }
+        if (recusa) throw recusa;
+        // O banco de questões abre já com o objetivo escolhido aqui
+        await refresh();
       }
     } catch (err) {
       console.error("Erro ao persistir perfil no onboarding:", err);
-    } finally {
+      setErroSalvar("Não deu para guardar suas respostas agora. Confira a internet e tente de novo.");
       setSalvando(false);
-      medir("cadastro_concluido");
-      router.push("/questoes");
+      return;
     }
+    medir("cadastro_concluido");
+    router.push("/questoes");
   };
 
   const marcaveis = (nome: string, itens: string[], escolhidos: string[], alternar: (item: string) => void) => (
@@ -392,6 +407,11 @@ export default function OnboardingPage() {
           </label>
         )}
 
+        {erroSalvar && (
+          <p role="alert" className="at-aviso" data-erro>
+            {erroSalvar}
+          </p>
+        )}
         <div className="flex flex-wrap items-center gap-x-7 gap-y-2">
           <button type="button" onClick={handleConcluir} disabled={salvando} className="at-botao">
             {salvando ? "Salvando" : "Começar a resolver"}
