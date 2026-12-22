@@ -92,3 +92,16 @@ export function quandoRevisar(sm2?: SubmitResult["sm2"]) {
   const data = new Date(sm2.proxima_revisao_data.length === 10 ? `${sm2.proxima_revisao_data}T12:00:00` : sm2.proxima_revisao_data);
   return Number.isNaN(data.getTime()) ? `em ${sm2.intervalo_dias} dias` : `em ${data.toLocaleDateString("pt-BR", { day: "numeric", month: "long" })}`;
 }
+
+/** A IA devolve um código; o aluno lê uma frase. */
+const LEITURAS: Record<string, string> = {
+  correto: "O caminho está certo",
+  erro_conta_sinal: "O caminho está certo, a conta escorregou",
+  erro_algebraico: "Uma passagem algébrica não vale",
+  erro_conceitual: "O conceito usado não serve aqui",
+  erro_interpretacao: "O enunciado pede outra coisa",
+  incompleto: "Falta terminar o caminho",
+};
+
+export const tituloDaLeitura = (status?: string, conferirLetra?: boolean) =>
+  conferirLetra ? "Confira o que foi lido da sua letra" : (LEITURAS[status ?? ""] ?? "Leitura da sua resolução");

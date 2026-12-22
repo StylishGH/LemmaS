@@ -211,9 +211,9 @@ INSTRUÇÕES:
           jsonOutput: true,
           temperature: 0.2,
           maxTokens: 3072,
-          timeoutMs: 10000,
+          prazoMs: Math.max(2000, remainingMs() - 500),
         }),
-        Math.max(2000, Math.min(12000, remainingMs())),
+        Math.max(2000, remainingMs()),
         "gemini"
       );
 
@@ -290,7 +290,7 @@ INSTRUÇÕES:
     // 3. Falha real de todos os provedores cognitivos (HTTP 503 sem mascarar com texto estático)
     return NextResponse.json(
       {
-        error: "O serviço de Segunda Opinião está temporariamente indisponível. Todos os provedores de cognição estão sobrecarregados.",
+        error: "A comparação não saiu agora. Espere um pouco e tente de novo.",
         status: "unavailable",
       },
       { status: 503 }

@@ -11,7 +11,7 @@ import { nomeDaProva } from "../banco/FolhaQuestao";
 import { Figura } from "../Figura";
 import { ProsaLema } from "../ProsaLema";
 import { Cartao } from "./Cartao";
-import { EscrevendoExplicacao, Leitura, Trecho } from "./Leitura";
+import { EscrevendoExplicacao, ExplicacaoNaoChegou, Leitura, Trecho } from "./Leitura";
 import { quandoRevisar, type Desfecho, type DiagnosticoIaResult, type Question, type SubmitResult } from "./tipos";
 import s from "./resolver.module.css";
 
@@ -40,6 +40,7 @@ interface Props {
   aoAbrir: (id: number) => void;
   explicacoes: Record<number, DiagnosticoIaResult>;
   explicando: Record<number, boolean>;
+  semExplicacao: Record<number, boolean>;
   aoExplicar: (q: Question) => void;
   aoRefazer: (ids: number[]) => void;
   aoVoltar: () => void;
@@ -64,7 +65,7 @@ function frase({ q, desfecho, resposta, desistiu, parcial }: ItemRevisao) {
   return certa && resposta ? `Errada. Você marcou ${resposta} e o gabarito é ${certa}.` : "Errada. A resolução não foi validada.";
 }
 
-export function Resultado({ treino, itens, visiveis, minutos, segundos, filtro, aoFiltrar, abertaId, aoAbrir, explicacoes, explicando, aoExplicar, aoRefazer, aoVoltar, naoSalva, salvando, aoSalvar }: Props) {
+export function Resultado({ treino, itens, visiveis, minutos, segundos, filtro, aoFiltrar, abertaId, aoAbrir, explicacoes, explicando, semExplicacao, aoExplicar, aoRefazer, aoVoltar, naoSalva, salvando, aoSalvar }: Props) {
   const folha = useRef<HTMLElement>(null);
   const conta = (d: Desfecho) => itens.filter((x) => x.desfecho === d).length;
   const certas = conta("acerto");
@@ -220,6 +221,7 @@ export function Resultado({ treino, itens, visiveis, minutos, segundos, filtro, 
               </div>
             )}
             {explicando[aberta.q.id] && <EscrevendoExplicacao />}
+            {semExplicacao[aberta.q.id] && <ExplicacaoNaoChegou />}
             <div className={s.miudos}>
               <QuestionDiscussion key={`simulado-disc-${aberta.q.id}`} questionId={aberta.q.id} />
             </div>

@@ -25,6 +25,8 @@ export interface NvidiaContentOptions {
   temperature?: number;
   maxTokens?: number;
   timeoutMs?: number;
+  /** Tempo total para a cascata, somando todos os modelos. */
+  prazoMs?: number;
 }
 
 export interface NvidiaResponse {
@@ -59,11 +61,12 @@ export async function generateNvidiaContent(
     temperature = 0.2,
     maxTokens = 1536,
     timeoutMs = 12000,
+    prazoMs = Infinity,
   } = options;
+  const inicio = Date.now();
 
   const hasImage = Boolean(inlineImage && inlineImage.base64Data);
   const candidateModels = hasImage ? NVIDIA_VISION_MODELS : NVIDIA_TEXT_MODELS;
-  const perModelTimeoutMs = Math.min(timeoutMs, 7500);
 
   const messages: Array<{ role: string; content: any }> = [];
   if (systemInstruction) {
@@ -89,6 +92,9 @@ export async function generateNvidiaContent(
   let lastError: Error | null = null;
 
   for (const model of candidateModels) {
+    const resta = prazoMs - (Date.now() - inicio);
+    if (resta < 1000) break;
+    const perModelTimeoutMs = Math.min(timeoutMs, 7500, resta);
     for (let keyIdx = 0; keyIdx < apiKeys.length; keyIdx++) {
       const apiKey = apiKeys[keyIdx];
       try {

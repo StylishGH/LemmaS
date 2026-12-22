@@ -21,6 +21,8 @@ export interface GeminiContentOptions {
   temperature?: number;
   maxTokens?: number;
   timeoutMs?: number;
+  /** Tempo total para a cascata. Texto longo (explicação, comparação) não cabe nos cortes curtos de timeoutMs. */
+  prazoMs?: number;
 }
 
 export interface GeminiResponse {
@@ -49,16 +51,26 @@ export async function generateGeminiContent(
     temperature = 0.2,
     maxTokens = 2048,
     timeoutMs = 10000,
+    prazoMs,
   } = options;
 
   const effectiveMaxTokens = jsonOutput ? Math.max(maxTokens, 1536) : maxTokens;
 
+  const inicio = Date.now();
+  // Com prazo, o primeiro modelo pode usar até 65% dele; os outros ficam com o que sobrar
+  const limiteDoModelo = (idx: number) => {
+    if (!prazoMs) return idx === 0 ? Math.min(timeoutMs, 5500) : Math.min(timeoutMs, 4000);
+    const resta = prazoMs - (Date.now() - inicio);
+    return Math.round(idx === 0 ? resta * 0.65 : resta);
+  };
+
   let lastError: Error | null = null;
+  const falhas: string[] = [];
 
   for (let idx = 0; idx < GEMINI_MODELS.length; idx++) {
     const model = GEMINI_MODELS[idx];
-    // O modelo primário (gemini-flash-lite-latest) recebe até 5.5s; fallbacks têm até 4.0s para não travar a cascata para NVIDIA NIM
-    const perModelTimeoutMs = idx === 0 ? Math.min(timeoutMs, 5500) : Math.min(timeoutMs, 4000);
+    const perModelTimeoutMs = limiteDoModelo(idx);
+    if (idx > 0 && prazoMs && perModelTimeoutMs < prazoMs * 0.1) break;
 
     try {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
@@ -105,6 +117,7 @@ export async function generateGeminiContent(
         // Se 400/404/429/503, tenta o próximo modelo na cascata
         if ([400, 404, 429, 503].includes(res.status)) {
           lastError = new Error(`Gemini HTTP ${res.status}: ${errorText.slice(0, 200)}`);
+          falhas.push(`${model} HTTP ${res.status}`);
           continue;
         }
         throw new Error(`Gemini falhou com status ${res.status}: ${errorText.slice(0, 300)}`);
@@ -137,9 +150,11 @@ export async function generateGeminiContent(
       if (err.name === "TimeoutError" || err.name === "AbortError") {
         lastError = new Error(`Timeout de inferência no modelo ${model} (${perModelTimeoutMs}ms)`);
       }
+      falhas.push(`${model} ${lastError?.message ?? "erro"}`);
       // Continua para o próximo modelo na cascata
     }
   }
 
-  throw lastError || new Error("Falha em todos os modelos da cascata Gemini.");
+  // O registro precisa mostrar por que cada modelo falhou, não só o último
+  throw lastError ? new Error(falhas.join(" | ")) : new Error("Falha em todos os modelos da cascata Gemini.");
 }

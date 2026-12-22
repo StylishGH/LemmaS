@@ -26,11 +26,12 @@ import { ConfirmarDesistencia, ConfirmarEntrega, PedirLogin } from "@/components
 import { Cartao, type LinhaCartao } from "@/components/atlas/resolver/Cartao";
 import { Agulha, Direcao } from "@/components/atlas/resolver/Direcao";
 import { Espera } from "@/components/atlas/resolver/Espera";
-import { EscrevendoExplicacao, Leitura, LendoResolucao, Trecho } from "@/components/atlas/resolver/Leitura";
+import { EscrevendoExplicacao, ExplicacaoNaoChegou, Leitura, LendoResolucao, Trecho } from "@/components/atlas/resolver/Leitura";
 import { Numeros, type EstadoNumero } from "@/components/atlas/resolver/Numeros";
 import { Resultado, type ItemRevisao } from "@/components/atlas/resolver/Resultado";
 import {
   quandoRevisar,
+  tituloDaLeitura,
   type DiagnosticoIaResult,
   type DiscursiveEvaluationResult,
   type FeedbackState,
@@ -210,6 +211,7 @@ function ResolverContent() {
   const [expandedReviewId, setExpandedReviewId] = useState<number | null>(null);
   const [resolucoesIa, setResolucoesIa] = useState<Record<number, DiagnosticoIaResult>>({});
   const [loadingResolucaoIa, setLoadingResolucaoIa] = useState<Record<number, boolean>>({});
+  const [semExplicacao, setSemExplicacao] = useState<Record<number, boolean>>({});
 
   // Avaliação Discursiva da MathAI Engine & Ativação de Bancada
   const [discursiveEvaluations, setDiscursiveEvaluations] = useState<Record<number, DiscursiveEvaluationResult>>({});
@@ -1247,13 +1249,13 @@ function ResolverContent() {
     await submeterResolucaoDiscursiva("texto");
   };
 
-  // Solicitar Explicação Pós-Simulado da MathAI Engine para uma questão
-  const pedirExplicacaoPosSimulado = async (q: Question) => {
+  // Explicação da IA, no treino e na correção do simulado
+  const pedirExplicacao = async (q: Question, pedido: string) => {
     if (resolucoesIa[q.id]) return;
 
     setLoadingResolucaoIa((prev) => ({ ...prev, [q.id]: true }));
+    setSemExplicacao((prev) => ({ ...prev, [q.id]: false }));
     try {
-      const respostaAluno = answers[q.id] || "Não respondeu (em branco)";
       const { data: { session } } = await supabase.auth.getSession();
       const headers: Record<string, string> = { "Content-Type": "application/json" };
       if (session?.access_token) {
@@ -1262,52 +1264,31 @@ function ResolverContent() {
       const res = await fetch("/api/ai/solve", {
         method: "POST",
         headers,
-        body: JSON.stringify({
-          enunciado: q.enunciado,
-          gabarito: q.gabarito,
-          justificativa: `O estudante assinalou a alternativa: (${respostaAluno}). Explique o passo a passo completo da questão e diagnostique a pegadinha ou raciocínio por trás da alternativa assinalada.`,
-          modo: "explicar",
-        }),
+        body: JSON.stringify({ enunciado: q.enunciado, gabarito: q.gabarito, justificativa: pedido, modo: "explicar" }),
       });
       const data = await res.json();
+      // Sem o texto, guardar a resposta deixaria uma caixa vazia e sem botão para pedir de novo
+      if (!res.ok || !data?.diagnostico) throw new Error(`HTTP ${res.status}`);
       setResolucoesIa((prev) => ({ ...prev, [q.id]: data }));
     } catch (err) {
-      console.error("Erro ao carregar explicação da IA pós-simulado:", err);
+      console.warn("A explicação da IA não chegou:", err);
+      setSemExplicacao((prev) => ({ ...prev, [q.id]: true }));
     } finally {
       setLoadingResolucaoIa((prev) => ({ ...prev, [q.id]: false }));
     }
   };
 
-  // Solicitar Explicação Imediata no Modo Treino Livre
-  const pedirExplicacaoTreino = async (q: Question, respostaAlunoParam?: string) => {
-    if (resolucoesIa[q.id]) return;
+  const pedirExplicacaoPosSimulado = (q: Question) =>
+    pedirExplicacao(
+      q,
+      `O estudante assinalou a alternativa: (${answers[q.id] || "Não respondeu (em branco)"}). Explique o passo a passo completo da questão e diagnostique a pegadinha ou raciocínio por trás da alternativa assinalada.`,
+    );
 
-    setLoadingResolucaoIa((prev) => ({ ...prev, [q.id]: true }));
-    try {
-      const respostaAluno = respostaAlunoParam || answers[q.id] || "Dúvida do aluno";
-      const { data: { session } } = await supabase.auth.getSession();
-      const headers: Record<string, string> = { "Content-Type": "application/json" };
-      if (session?.access_token) {
-        headers["Authorization"] = "Bearer " + session.access_token;
-      }
-      const res = await fetch("/api/ai/solve", {
-        method: "POST",
-        headers,
-        body: JSON.stringify({
-          enunciado: q.enunciado,
-          gabarito: q.gabarito,
-          justificativa: `O estudante assinalou a alternativa: (${respostaAluno}). Gabarito oficial: (${q.gabarito}). Apresente a resolução axiomática passo a passo, evidencie o lema ou princípio teórico determinante e aponte a pegadinha ou distrator da alternativa assinalada.`,
-          modo: "explicar",
-        }),
-      });
-      const data = await res.json();
-      setResolucoesIa((prev) => ({ ...prev, [q.id]: data }));
-    } catch (err) {
-      console.error("Erro ao carregar resolução da IA no modo treino:", err);
-    } finally {
-      setLoadingResolucaoIa((prev) => ({ ...prev, [q.id]: false }));
-    }
-  };
+  const pedirExplicacaoTreino = (q: Question, respostaAluno?: string) =>
+    pedirExplicacao(
+      q,
+      `O estudante assinalou a alternativa: (${respostaAluno || answers[q.id] || "Dúvida do aluno"}). Gabarito oficial: (${q.gabarito}). Apresente a resolução axiomática passo a passo, evidencie o lema ou princípio teórico determinante e aponte a pegadinha ou distrator da alternativa assinalada.`,
+    );
 
   // Feedback do Aluno
   const updateFeedbackState = (idx: number, patch: Partial<FeedbackState>) => {
@@ -1525,6 +1506,7 @@ function ResolverContent() {
           aoAbrir={setExpandedReviewId}
           explicacoes={resolucoesIa}
           explicando={loadingResolucaoIa}
+          semExplicacao={semExplicacao}
           aoExplicar={pedirExplicacaoPosSimulado}
           aoRefazer={(ids) => {
             sessionStorage.setItem(
@@ -1775,7 +1757,7 @@ function ResolverContent() {
       {avaliando && <LendoResolucao />}
 
       {!avaliando && currentDiagnostico && !isDiscursiva && (
-        <Leitura titulo={currentDiagnostico.status_resolucao} modelo={currentDiagnostico.modelo} confianca={currentDiagnostico.confianca}>
+        <Leitura titulo={tituloDaLeitura(currentDiagnostico.status_resolucao, discursiveEval?.ocr_review_required)} modelo={currentDiagnostico.modelo} confianca={currentDiagnostico.confianca}>
           <Trecho titulo="Diagnóstico" texto={currentDiagnostico.diagnostico} />
           <Trecho titulo="O que foi lido da sua conta" texto={currentDiagnostico.transcricao_latex?.replace(/^\\+\s*/gm, "")} />
           <Trecho titulo="Onde o caminho desviou" texto={currentDiagnostico.linha_do_erro} />
@@ -1990,6 +1972,7 @@ function ResolverContent() {
                 </div>
               )}
               {loadingResolucaoIa[currentQ.id] && <EscrevendoExplicacao />}
+              {semExplicacao[currentQ.id] && <ExplicacaoNaoChegou />}
             </div>
           )}
 

@@ -70,6 +70,23 @@ test("resposta recusada pelo servidor aparece para o aluno", async () => {
   assert.match(tela, /setSubmitResults\(fallbackResults\);\s*setProvaNaoSalva\(true\)/);
 });
 
+test("explicação que falha não vira caixa vazia e pode ser pedida de novo", async () => {
+  const tela = await ler("app/(app)/resolver/page.tsx");
+  assert.match(tela, /if \(!res\.ok \|\| !data\?\.diagnostico\) throw/);
+  assert.equal([...tela.matchAll(/setResolucoesIa\(/g)].length, 1);
+});
+
+test("o código interno da leitura da IA vira frase para o aluno", async () => {
+  const { tituloDaLeitura } = await carregar("components/atlas/resolver/tipos.ts");
+  const rota = await ler("app/api/ai/solve/route.ts");
+  const codigos = [...rota.slice(rota.indexOf("CLASSIFICAÇÃO DO STATUS"), rota.indexOf("ALTERNATIVA IDENTIFICADA")).matchAll(/- "(\w+)"/g)].map((m) => m[1]);
+  assert.equal(codigos.length, 6);
+  for (const c of codigos) assert.notEqual(tituloDaLeitura(c), tituloDaLeitura("codigo_novo"), c);
+  for (const c of [...codigos, "codigo_novo", undefined]) assert.doesNotMatch(tituloDaLeitura(c), /_/);
+  assert.match(tituloDaLeitura("incompleto", true), /Confira/);
+  assert.doesNotMatch(await ler("app/(app)/resolver/page.tsx"), /titulo=\{[\w.]*status_resolucao\}/);
+});
+
 test("montar simulado não pede coluna que não existe nem entrega o gabarito", async () => {
   const rota = await ler("app/api/simulados/criar/route.ts");
   const pedidos = [...rota.matchAll(/\.select\("([^"]+)"\)/g)].map((m) => m[1]);

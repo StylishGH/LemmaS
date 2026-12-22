@@ -311,7 +311,7 @@ INSTRUÇÃO: Gere a dica do nível ${level} conforme a pedagogia socrática. Ret
     // 4. Falha real de todos os provedores cognitivos (HTTP 503 sem mascarar com texto estático)
     return NextResponse.json(
       {
-        error: "O serviço de tutoria socrática está temporariamente indisponível. Todos os provedores cognitivos estão sobrecarregados.",
+        error: "A dica não saiu agora. Espere um pouco e peça de novo.",
         status: "unavailable",
       },
       { status: 503 }

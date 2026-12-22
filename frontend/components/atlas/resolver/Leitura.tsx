@@ -71,3 +71,11 @@ export function EscrevendoExplicacao() {
     </div>
   );
 }
+
+export function ExplicacaoNaoChegou() {
+  return (
+    <p role="alert" className="at-aviso mt-4">
+      A explicação não saiu agora. Espere um pouco e peça de novo.
+    </p>
+  );
+}

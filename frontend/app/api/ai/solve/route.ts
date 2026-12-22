@@ -9,6 +9,7 @@ import { safeParseJsonWithLatex } from "@/lib/json-safe";
 const BACKEND_URL = tutorBackendUrl();
 
 export const maxDuration = 30;
+const PRAZO_DA_ROTA_MS = 28000;
 
 interface BackendEvaluationPayload {
   [key: string]: unknown;
@@ -87,6 +88,7 @@ FORMATO DE RESPOSTA OBRIGATÓRIO (JSON PURO):
 }`;
 
 export async function POST(req: NextRequest) {
+  const comecou = Date.now();
   try {
     const supabase = await createClient();
     const rateLimit = await enforceAiRateLimit(req, "ai_solve", supabase);
@@ -125,6 +127,8 @@ export async function POST(req: NextRequest) {
 
     // Apenas o parâmetro explícito de modo ativa explicação completa (impede bypass de avaliação via texto do aluno)
     const isExplanation = modo === "explicar";
+    // Na avaliação, 5 s ficam guardados para a conferência das contas depois da resposta da IA
+    const tempoParaIa = () => PRAZO_DA_ROTA_MS - (isExplanation ? 0 : 5000) - (Date.now() - comecou);
 
     // Validação de entrada sem desenvolvimento matemático (Apenas resposta final no modo avaliação)
     const isSingleFinalAnswer = [
@@ -343,7 +347,7 @@ INSTRUÇÕES:
           : undefined,
         temperature: 0.15,
         maxTokens: 2048,
-        timeoutMs: 12000,
+        prazoMs: Math.max(4000, Math.min(22000, tempoParaIa())),
       });
 
       const parsed = safeParseJsonWithLatex(geminiRes.text);
@@ -385,7 +389,7 @@ INSTRUÇÕES:
     }
 
     // 2.2. Inferência de Resiliência via NVIDIA NIM (Suporta Texto via Nemotron e Imagem via Nemotron Super VL)
-    if (getNvidiaApiKeys().length > 0) {
+    if (getNvidiaApiKeys().length > 0 && tempoParaIa() > 2000) {
       try {
         const nvidiaRes = await generateNvidiaContent({
           prompt: `${prompt}\n\nIMPORTANTE: Retorne EXCLUSIVAMENTE o objeto JSON válido, sem texto introdutório ou blocos markdown de fechamento fora do JSON.`,
@@ -398,7 +402,7 @@ INSTRUÇÕES:
             : undefined,
           temperature: 0.15,
           maxTokens: 2048,
-          timeoutMs: 12000,
+          prazoMs: tempoParaIa(),
         });
 
         const parsed = safeParseJsonWithLatex(nvidiaRes.text);
@@ -443,7 +447,7 @@ INSTRUÇÕES:
     // 3. Falha real de todos os provedores cognitivos (HTTP 503 sem mascarar com contingência determinística)
     return NextResponse.json(
       {
-        error: "O serviço de avaliação da MathAI Engine está temporariamente indisponível. Todos os provedores cognitivos falharam.",
+        error: "A leitura não saiu agora. Sua resolução continua aqui: espere um pouco e envie de novo.",
         status: "unavailable",
       },
       { status: 503 }
