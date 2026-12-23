@@ -115,7 +115,7 @@ export function Landing() {
         <Link href={isAuthenticated ? PAINEL : "/login?tab=signin"} className={s.entrar}>
           Área do aluno
         </Link>
-        <Link href="/questoes" className={`${desceu ? `at-botao ${s.acao}` : "at-contorno"} at-curto ${s.fazer}`}>
+        <Link href="/questoes" className={s.fazer}>
           Fazer questões
         </Link>
         <BotaoNoite />
