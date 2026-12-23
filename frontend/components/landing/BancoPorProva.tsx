@@ -25,7 +25,7 @@ export function BancoPorProva({ provas }: { provas: DadosVitrine["provas"] }) {
   const [materia, setMateria] = useState("Geometria Plana");
   const [vez, setVez] = useState(0);
   const [sobre, setSobre] = useState<[string, string] | null>(null);
-  const [questao, setQuestao] = useState<Questao | null>(null);
+  const [questao, setQuestao] = useState<(Questao & { de: string }) | null>(null);
   const [falhou, setFalhou] = useState(false);
 
   const quantas = (p: string, m: string) => provas[p]?.[m] || 0;
@@ -41,7 +41,7 @@ export function BancoPorProva({ provas }: { provas: DadosVitrine["provas"] }) {
     fetch(`/api/questions?${enderecoBanco(prova, materia).split("?")[1]}&limit=1&page=${pagina}`, { signal: controle.signal })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
       .then((d) => {
-        setQuestao(d.questoes?.[0] || null);
+        setQuestao(d.questoes?.[0] ? { ...d.questoes[0], de: `${prova}|${materia}` } : null);
         setFalhou(!d.questoes?.[0]);
       })
       .catch(() => {
@@ -54,8 +54,10 @@ export function BancoPorProva({ provas }: { provas: DadosVitrine["provas"] }) {
     setProva(p);
     setMateria(m);
     setVez(0);
+    setFalhou(false);
   };
 
+  const antiga = !falhou && questao !== null && questao.de !== `${prova}|${materia}`;
   const partes = questao ? extrairEnunciadoEAlternativas(questao.enunciado) : null;
   const corpo = partes ? corrigirLatex(partes.corpo).replace(/!\[[^\]]*\]\([^)]*\)/g, " ") : "";
   const figura = questao?.figura_path || /!\[[^\]]*\]\(([^)]*)\)/.exec(partes?.corpo || "")?.[1];
@@ -135,7 +137,8 @@ export function BancoPorProva({ provas }: { provas: DadosVitrine["provas"] }) {
           </div>
         </div>
 
-        <article className={s.questao} aria-live="polite">
+        {/* Trocou a prova: até a nova chegar, a questão antiga fica apagada e não abre */}
+        <article className={s.questao} aria-live="polite" aria-busy={antiga || undefined} inert={antiga}>
           {falhou ? (
             <p>
               Não deu para abrir a questão agora. <Link className="underline underline-offset-4" href={enderecoBanco(prova, materia)}>Ver no banco</Link>

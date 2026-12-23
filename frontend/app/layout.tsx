@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Jost } from "next/font/google";
-import { Analytics } from "@vercel/analytics/next";
+import { ContadorVercel } from "@/components/ContadorVercel";
 import { AvisoCookies } from "@/components/atlas/AvisoCookies";
 import { Medicao } from "@/components/Medicao";
 import { StudentPresenceHeartbeat } from "@/components/StudentPresenceHeartbeat";
@@ -42,11 +42,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: ARMAZENAMENTO + TEMA_ANTES_DE_PINTAR }} />
       </head>
       <body>
-        <Analytics />
         <ThemeProvider>
           <UserProvider>
             <StudentPresenceHeartbeat />
             <Medicao />
+            <ContadorVercel />
             {children}
             <AvisoCookies />
           </UserProvider>

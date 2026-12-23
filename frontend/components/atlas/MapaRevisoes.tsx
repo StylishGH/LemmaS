@@ -22,6 +22,8 @@ export function MapaRevisoes({ dados, rota, aviso }: Props) {
   const [largura, setLargura] = useState(0);
   const [escolhido, setEscolhido] = useState<number | null>(null);
   const [tabela, setTabela] = useState(false);
+  /** Parte cheia do mapa que a pessoa abriu pelo "+12". */
+  const [pilha, setPilha] = useState<string | null>(null);
   const [dica, setDica] = useState<{ x: number; y: number; texto: string } | null>(null);
 
   useEffect(() => {
@@ -41,12 +43,18 @@ export function MapaRevisoes({ dados, rota, aviso }: Props) {
 
   const mapa = useMemo(() => (largura ? desenharMapa(pontos, largura) : null), [pontos, largura]);
   const atual = pontos.find((p) => p.id === escolhido) ?? rota[0] ?? mapa?.pontos[0]?.ponto ?? null;
+  const aberta = mapa?.sobras.find((c) => `${c.area}|${c.coluna}` === pilha);
   const lugar = new Map(mapa?.pontos.map((p) => [p.ponto.id, p]));
   const naRota = new Set(rota.map((p) => p.id));
   const traco = rota.flatMap((p) => lugar.get(p.id) ?? []);
 
   const escolher = (id: number) => {
     setEscolhido(id);
+    setPilha(null);
+    mostrarFicha();
+  };
+
+  const mostrarFicha = () => {
     setDica(null);
     // Em tela estreita a ficha fica embaixo do mapa: sem rolar, o toque parece não fazer nada.
     if (window.innerWidth <= 1080) requestAnimationFrame(() => ficha.current?.scrollIntoView({ block: "nearest" }));
@@ -60,6 +68,7 @@ export function MapaRevisoes({ dados, rota, aviso }: Props) {
     e.preventDefault();
     if (!vizinho) return;
     setEscolhido(Number(vizinho.dataset.id));
+    setPilha(null);
     vizinho.focus();
   };
 
@@ -119,15 +128,43 @@ export function MapaRevisoes({ dados, rota, aviso }: Props) {
             />
           ))}
           {mapa?.sobras.map((c) => (
-            <span key={`${c.x}-${c.y}`} className={s.sobra} style={{ left: c.x, top: c.y }}>
-              +{c.quantas}
-              <span className="sr-only"> questões nesta parte do mapa</span>
-            </span>
+            <button
+              key={`${c.area}|${c.coluna}`}
+              type="button"
+              className={s.sobra}
+              style={{ left: c.x, top: c.y }}
+              aria-pressed={c === aberta}
+              aria-label={`Mais ${c.pontos.length} de ${c.area}, ${c.coluna.toLowerCase()}`}
+              onClick={() => {
+                setPilha(`${c.area}|${c.coluna}`);
+                mostrarFicha();
+              }}
+            >
+              +{c.pontos.length}
+            </button>
           ))}
         </div>
 
         <article ref={ficha} className={s.ficha} aria-live="polite">
-          {atual ? (
+          {aberta ? (
+            <>
+              <h3>
+                Mais {aberta.pontos.length} de {aberta.area}
+              </h3>
+              <ul className={s.pilha} tabIndex={0} aria-label="Questões que não couberam no mapa">
+                {aberta.pontos.map((p) => (
+                  <li key={p.id}>
+                    <Link href={`/resolver?id=${p.id}`}>
+                      {p.fonte}
+                      <span className="at-apoio">
+                        {quandoVolta(p.volta)}. {p.certa ? "Certa" : "Errada"} na última vez.
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : atual ? (
             <>
               <h3>{quandoVolta(atual.volta)}</h3>
               <div className={`at-corte ${s.enunciado}`}><Enunciado texto={atual.resumo} /></div>

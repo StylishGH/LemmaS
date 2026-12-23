@@ -43,6 +43,13 @@ test("evento só sai com o sim, e o não apaga o número da visita", () => {
   assert.equal(enviados.length, antes);
 });
 
+test("o contador da Vercel também espera o sim", async () => {
+  assert.doesNotMatch(await ler("app/layout.tsx"), /@vercel\/analytics/);
+  const contador = await ler("components/ContadorVercel.tsx");
+  assert.match(contador, /useEscolha\(\) === "sim" \? <Analytics beforeSend/);
+  assert.match(contador, /disseSim\(\)/);
+});
+
 test("o endereço enviado nunca leva busca nem #", async () => {
   const medicao = await ler("components/Medicao.tsx");
   assert.match(medicao, /send_page_view: false/);

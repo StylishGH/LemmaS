@@ -20,7 +20,7 @@ import QuestionDiscussion from "@/components/community/QuestionDiscussion";
 import LemaBadge from "@/components/math/LemaBadge";
 import { lemaConferido } from "@/lib/lemas";
 import { limparResolucao, resolucaoEmPortugues } from "@/lib/resolucao-guardada";
-import { AVISO_ANULADA, foiAnulada, gabaritoParaMostrar } from "@/lib/gabarito";
+import { AVISO_ANULADA, AVISO_SEM_GABARITO, foiAnulada, gabaritoParaMostrar, temComoCorrigir } from "@/lib/gabarito";
 import { Dificuldade, nomeDaProva } from "@/components/atlas/banco/FolhaQuestao";
 import { Figura } from "@/components/atlas/Figura";
 import { Janela } from "@/components/atlas/Janela";
@@ -35,6 +35,7 @@ import {
   quandoRevisar,
   tituloDaLeitura,
   type DiagnosticoIaResult,
+  type Desfecho,
   type DiscursiveEvaluationResult,
   type FeedbackState,
   type Question,
@@ -96,7 +97,13 @@ interface Progresso {
   marcadas: number[];
   respondidas: number[];
   naoSalva?: boolean;
+  /** Hora em que a prova acaba, em milissegundos. O relógio segue correndo com a página fechada, como numa prova. */
+  fim?: number | null;
+  pareceres?: Record<number, DiscursiveEvaluationResult>;
+  diagnosticos?: Record<number, DiagnosticoIaResult>;
 }
+
+const ehDiscursivaNoBanco = (q?: Question) => q?.tipo?.toLowerCase() === "discursiva";
 
 const SEM_GUARDAR = "Esta questão ainda não entrou no seu histórico. Confira a internet, recarregue a página e responda de novo.";
 
@@ -148,6 +155,8 @@ function ResolverContent() {
   // Cronômetro
   const [totalTimeInitial, setTotalTimeInitial] = useState(45 * 60);
   const [timeLeft, setTimeLeft] = useState(45 * 60);
+  const fimDaProva = useRef<number | null>(null);
+  const entregando = useRef(false);
 
   // Metacognição, Dedução digitada & Rascunho (Modo Treino)
   const [estrategias, setEstrategias] = useState<Record<number, string>>({});
@@ -183,11 +192,12 @@ function ResolverContent() {
     if (sessaoRef.current !== sessao) lousaDocumentsRef.current = {};
     sessaoRef.current = sessao;
     const salvo = sessao ? lerProgresso<Progresso>(sessao) : null;
+    fimDaProva.current = salvo?.fim ?? null;
     if (!salvo) return false;
     setAnswers(salvo.answers);
     setSubmitResults(salvo.submitResults);
     setCurrentIndex(salvo.currentIndex);
-    setTimeLeft(salvo.timeLeft);
+    setTimeLeft(salvo.modo === "active" && salvo.fim ? Math.max(0, Math.ceil((salvo.fim - Date.now()) / 1000)) : salvo.timeLeft);
     setJustificativas(salvo.justificativas);
     setHint5Used(salvo.hint5Used);
     setHintLevels(salvo.hintLevels);
@@ -197,6 +207,8 @@ function ResolverContent() {
     setAnsweredIndices(new Set(salvo.respondidas));
     setSessionMode(salvo.modo);
     setProvaNaoSalva(Boolean(salvo.naoSalva));
+    setDiscursiveEvaluations(salvo.pareceres ?? {});
+    setDiagnosticosIa(salvo.diagnosticos ?? {});
     return true;
   };
 
@@ -520,7 +532,8 @@ function ResolverContent() {
           });
           const start = (pageNeeded - 1) * 100;
           setQuestions((prev) => {
-            const next = [...prev];
+            // slice mantém vazio o lugar das que ainda não vieram; espalhar com ... poria undefined, e a tela quebraria ao ler uma delas
+            const next = prev.slice();
             if (next.length < totalCount) next.length = totalCount;
             parsedBatch.forEach((q: any, i: number) => {
               next[start + i] = q;
@@ -541,6 +554,9 @@ function ResolverContent() {
   }, [currentIndex, sessionType, treinoFilters, totalCount, loadedPages]);
 
   const entregarSimulado = async () => {
+    // O relógio pode zerar com a entrega já a caminho: a prova sai uma vez só
+    if (entregando.current) return;
+    entregando.current = true;
     setSubmitting(true);
 
     let simuladoId: string | null = null;
@@ -581,12 +597,13 @@ function ResolverContent() {
               acertou: r.acertou,
               gabarito: r.gabarito,
               resposta_enviada: r.resposta_enviada,
-              sm2: r.sm2,
+              // Salvar de novo não refaz a agenda: vale o dia que a primeira entrega já marcou
+              sm2: r.sm2 ?? submitResults[qIndex]?.sm2,
             };
           }
         });
         setSubmitResults(newSubmitResults);
-        setProvaNaoSalva(false);
+        setProvaNaoSalva(data.salvo === false);
       } else {
         // Na segunda tentativa a pessoa já viu a correção: só falta entrar para guardar
         if (res.status === 401 && provaNaoSalva) setShowAuthModal(true);
@@ -599,7 +616,7 @@ function ResolverContent() {
       questions.forEach((q, idx) => {
         const resp = answers[q.id];
         const gabarito = (q.gabarito || "").trim().toUpperCase();
-        if (resp) {
+        if (resp && temComoCorrigir(q.gabarito, ehDiscursivaNoBanco(q))) {
           const acertou = Boolean(gabarito && resp.toUpperCase() === gabarito);
           fallbackResults[idx] = {
             acertou,
@@ -630,6 +647,7 @@ function ResolverContent() {
         } catch {}
       }
     } finally {
+      entregando.current = false;
       setSubmitting(false);
       setShowConfirmModal(false);
       setSessionMode("result");
@@ -642,7 +660,9 @@ function ResolverContent() {
     if (sessionMode === "active") {
       if (sessionType === "simulado") {
         if (timeLeft > 0) {
-          timer = setInterval(() => setTimeLeft((prev) => prev - 1), 1000);
+          // A hora do fim manda: aba dormindo ou recarga não esticam a prova
+          const fim = (fimDaProva.current ??= Date.now() + timeLeft * 1000);
+          timer = setInterval(() => setTimeLeft(Math.max(0, Math.ceil((fim - Date.now()) / 1000))), 1000);
         } else if (timeLeft === 0) {
           // Acabou o tempo: entrega o que foi respondido, senão a prova some do histórico
           void entregarSimulado();
@@ -663,9 +683,10 @@ function ResolverContent() {
     const progresso: Progresso = {
       modo: sessionMode, answers, submitResults, currentIndex, timeLeft, justificativas,
       hint5Used, hintLevels, hints, hintsHistory, marcadas: [...bookmarks], respondidas: [...answeredIndices], naoSalva: provaNaoSalva,
+      fim: sessionType === "simulado" ? fimDaProva.current : null, pareceres: discursiveEvaluations, diagnosticos: diagnosticosIa,
     };
     guardarProgresso(sessao, progresso);
-  }, [loading, sessionMode, answers, submitResults, currentIndex, timeLeft, justificativas, hint5Used, hintLevels, hints, hintsHistory, bookmarks, answeredIndices, provaNaoSalva]);
+  }, [loading, sessionMode, answers, submitResults, currentIndex, timeLeft, justificativas, hint5Used, hintLevels, hints, hintsHistory, bookmarks, answeredIndices, provaNaoSalva, sessionType, discursiveEvaluations, diagnosticosIa]);
 
   // Iniciar Simulado Rápido do Standby
   const startWorkoutSimulado = async () => {
@@ -715,6 +736,7 @@ function ResolverContent() {
     setJustificativas({});
     setBookmarks(new Set());
     lousaDocumentsRef.current = {};
+    fimDaProva.current = null;
     setTotalTimeInitial(45 * 60);
     setTimeLeft(45 * 60);
   };
@@ -790,6 +812,10 @@ function ResolverContent() {
         return;
       }
       const data = await res.json();
+      if (res.status === 409 && data.error) {
+        avisarEnvio(currentIndex, data.error);
+        return;
+      }
       if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`);
       medir("resposta_enviada", { tipo: "objetiva" });
       setSubmitResults((prev) => ({ ...prev, [currentIndex]: data }));
@@ -823,7 +849,8 @@ function ResolverContent() {
   // Desistir vale uma resposta errada, por isso pergunta antes. Quem já respondeu só lê.
   const pedirResolucao = async () => {
     setHintError(null);
-    if (submitResults[currentIndex] || foiAnulada(questions[currentIndex]?.gabarito)) await executarRequisicaoDica(5, false);
+    const q = questions[currentIndex];
+    if (submitResults[currentIndex] || !temComoCorrigir(q?.gabarito, ehDiscursivaNoBanco(q))) await executarRequisicaoDica(5, false);
     else setShowHint5ConfirmModal(true);
   };
 
@@ -1479,9 +1506,9 @@ function ResolverContent() {
   // RESULTADO
   // ==========================================
   if (sessionMode === "result") {
-    const getQuestionOutcome = (q: Question, idx: number): "acerto" | "erro" | "em_branco" => {
+    const getQuestionOutcome = (q: Question, idx: number): Desfecho => {
       const resp = answers[q.id];
-      if (foiAnulada(q.gabarito)) return "em_branco";
+      if (!temComoCorrigir(q.gabarito, ehDiscursivaNoBanco(q))) return "fora";
       if (hint5Used[idx] || resp === "DICA_5_REVELADA") {
         return "erro";
       }
@@ -1503,7 +1530,10 @@ function ResolverContent() {
     };
 
     const itens: ItemRevisao[] = [];
+    // No treino por filtro a lista é o banco inteiro: só entra na correção o que a pessoa respondeu
+    const soRespondidas = sessionType === "treino" && Boolean(treinoFilters) && respondidasCount > 0;
     questions.forEach((q, idx) => {
+      if (soRespondidas && getQuestionOutcome(q, idx) === "em_branco") return;
       const bruta = answers[q.id];
       itens.push({
         q,
@@ -1615,11 +1645,10 @@ function ResolverContent() {
   const letraCerta = (corrigida?.gabarito ?? (travada ? currentQ.gabarito : undefined))?.trim().toUpperCase();
   const explicacao = resolucoesIa[currentQ.id];
   const gabaritoLegivel = isSpuriousGabarito(currentQ.gabarito, isDiscursiva) ? undefined : gabaritoParaMostrar(currentQ.gabarito);
-  const anulada = !isDiscursiva && foiAnulada(currentQ.gabarito);
+  const semCorrecao = isDiscursiva || temComoCorrigir(currentQ.gabarito) ? null : foiAnulada(currentQ.gabarito) ? AVISO_ANULADA : AVISO_SEM_GABARITO;
   const avaliando = loadingDiscursive || loadingIa;
-  // O gabarito da discursiva só aparece com o parecer fechado e, no simulado, só na correção.
-  const mostrarGabarito =
-    gabaritoLegivel && !travada && !isSimuladoAtivo && !discursiveEval?.precisa_revisao_humana && discursiveEval?.veredito !== "sem_desenvolvimento";
+  // O gabarito da discursiva só aparece com a resolução aprovada: antes disso ele entregaria a resposta a quem ainda vai corrigir a conta.
+  const mostrarGabarito = gabaritoLegivel && !travada && !isSimuladoAtivo && !discursiveEval?.precisa_revisao_humana && discursiveEval?.veredito === "aprovado";
   const ultima = currentIndex >= effectiveTotal - 1;
   const comImagens = hasImageAlternatives(alternativas);
   const abrirLogin = () => setShowAuthModal(true);
@@ -1641,7 +1670,7 @@ function ResolverContent() {
       dicas={hintsHistory[currentIndex] ?? (hints[currentIndex] ? [{ nivel: 1, dica: hints[currentIndex] }] : [])}
       nivel={currentHintLevel}
       desistiu={travada}
-      respondida={!travada && (!!currentResult || foiAnulada(currentQ.gabarito))}
+      respondida={!travada && (!!currentResult || !!semCorrecao)}
       carregando={loadingHint}
       erro={showHint5ConfirmModal ? null : hintError}
       gabarito={gabaritoLegivel}
@@ -1921,7 +1950,7 @@ function ResolverContent() {
                     data-escolhida={(escolhida && !corrigida) || undefined}
                     data-errada={(escolhida && corrigida && !certa) || undefined}
                     data-certa={certa || undefined}
-                    disabled={(!isSimuladoAtivo && (currentResult !== undefined || anulada)) || travada}
+                    disabled={(!isSimuladoAtivo && (currentResult !== undefined || !!semCorrecao)) || travada}
                     onClick={() => handleSelectOption(letra)}
                   >
                     <i>{letra}</i>
@@ -1943,9 +1972,9 @@ function ResolverContent() {
             </p>
           )}
 
-          {anulada && !isSimuladoAtivo && <p className="at-aviso mt-5">{AVISO_ANULADA}</p>}
+          {semCorrecao && !isSimuladoAtivo && <p className="at-aviso mt-5">{semCorrecao}</p>}
 
-          {!isSimuladoAtivo && !isDiscursiva && !anulada && !currentResult && !travada && (
+          {!isSimuladoAtivo && !isDiscursiva && !semCorrecao && !currentResult && !travada && (
             <div className={s.responder}>
               <button type="button" className="at-botao" onClick={() => { acabouDeConferir.current = true; handleSubmitCurrent(); }} disabled={submitting || !resposta}>
                 {submitting ? "Conferindo…" : "Conferir"}

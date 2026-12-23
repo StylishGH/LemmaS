@@ -263,6 +263,7 @@ INSTRUÇÃO: Gere a dica do nível ${level} conforme a pedagogia socrática. Ret
         const nvidiaRes = await generateNvidiaContent({
           prompt: `${hintPrompt}\n\nIMPORTANTE: Retorne EXCLUSIVAMENTE o objeto JSON válido.`,
           systemInstruction: PROMPT_SISTEMA_HINT,
+          inlineImage: referencia?.figura,
           temperature: 0.15,
           maxTokens: 1536,
           timeoutMs: 9000,

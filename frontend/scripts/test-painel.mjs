@@ -98,7 +98,7 @@ for (const largura of [335, 700, 900]) {
     const pontos = Array.from({ length: 160 }, (_, i) => ponto(i, i < 90 ? -1 : (i * 7) % 40, p.AREAS[i % 6]));
     const mapa = p.desenharMapa(pontos, largura);
     const desenhados = [...mapa.pontos, ...mapa.sobras];
-    assert.equal(mapa.pontos.length + mapa.sobras.reduce((s, x) => s + x.quantas, 0), 160, "nenhuma questão some da conta");
+    assert.equal(mapa.pontos.length + mapa.sobras.reduce((s, x) => s + x.pontos.length, 0), 160, "nenhuma questão some da conta");
     for (const a of desenhados) {
       assert.ok(a.x >= 18 && a.x + 18 <= largura + 4, `x=${a.x}`);
       assert.ok(a.y + 18 <= mapa.altura + 4, `y=${a.y}`);

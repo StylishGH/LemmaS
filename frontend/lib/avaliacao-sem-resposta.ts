@@ -22,8 +22,11 @@ export function numeroSecreto(resposta: unknown, jaVisto: string): RegExp | unde
   if (numeros.length !== 1) return undefined;
   const n = numeros[0].replace(/[.,]/g, "[.,]");
   if (new RegExp(`(?<![\\d.,])${n}(?!\\d)`).test(jaVisto.replace(/\{,\}/g, ","))) return undefined;
-  // Um algarismo só aparece em qualquer conta: esse conta como resposta apenas depois de um sinal de igual
-  return new RegExp(numeros[0].length > 1 ? `(?<![\\d.,])${n}(?!\\d)` : `=\\s*${n}(?![\\d.,]\\d|\\d|\\s*[-+*/\\\\^a-z(])`, "i");
+  if (numeros[0].length > 1) return new RegExp(`(?<![\\d.,])${n}(?!\\d)`, "i");
+  // Um algarismo só aparece em qualquer conta: esse conta como resposta depois de um sinal de igual ou de "o valor encontrado é"
+  const fim = `${n}(?![\\d.,]\\d|\\d|\\s*[-+*/\\\\^a-z(])`;
+  const dito = "(?:valor|result\\w+|resposta|solução|total|quantidade|encontrad[oa]s?|obtid[oa]s?|\\$[a-z]\\$)[^.!?=]{0,40}?\\s(?:é|são|vale|dá|deu|seria|será|igual a|deve ser|em)(?:\\s+de)?\\s+\\$?\\s*";
+  return new RegExp(`=\\s*${fim}|${dito}${n}(?![\\d.,]\\d|\\d)`, "i");
 }
 
 /** Tira as frases que contam qual é a resposta. Se não sobrar nada, devolve vazio. */

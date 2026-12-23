@@ -154,10 +154,31 @@
 .sobra {
   position: absolute;
   transform: translate(-50%, -50%);
+  min-width: 28px;
+  min-height: 28px;
   padding: 0 4px;
   background: var(--fundo);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.pilha {
+  width: 100%;
+  max-height: 340px;
+  overflow-y: auto;
+}
+.pilha li {
+  border-top: 1px solid var(--linha);
+}
+.pilha a {
+  display: grid;
+  padding: 10px 0;
+  font-weight: 500;
+}
+.pilha a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 .vazio {
   position: absolute;

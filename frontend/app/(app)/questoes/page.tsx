@@ -15,6 +15,7 @@ import { obterFiltrosApiPerfil } from "@/lib/pedagogical-engine";
 import { QuestionPageCache } from "@/lib/question-page-cache";
 import { resumirEnunciado } from "@/lib/resumo-enunciado";
 import { guardarFiltro } from "@/lib/ultimo-filtro";
+import { useFolhaNoCelular } from "@/lib/use-folha";
 
 const POR_PAGINA = 15;
 const CATEGORIAS = [
@@ -564,8 +565,8 @@ export default function BancoQuestoesPage() {
   const [abertaId, setAbertaId] = useState<number | null>(null);
   const [deFora, setDeFora] = useState<Question | null>(null);
   const [vaiParaUltima, setVaiParaUltima] = useState(false);
-  const [folhaNoCelular, setFolhaNoCelular] = useState(false);
   const folhaRef = useRef<HTMLElement>(null);
+  const [folhaNoCelular, abrirFolha] = useFolhaNoCelular(folhaRef);
   const indice = questoes.findIndex((q) => q.id === abertaId);
   const aberta = indice >= 0 ? questoes[indice] : deFora ?? (vaiParaUltima ? questoes[questoes.length - 1] : questoes[0]) ?? null;
   const lugar = aberta ? questoes.indexOf(aberta) : -1;
@@ -575,11 +576,8 @@ export default function BancoQuestoesPage() {
     setDeFora(questoes.some((x) => x.id === q.id) ? null : q);
     setAbertaId(q.id);
     folhaRef.current?.scrollTo({ top: 0 });
-    if (noCelular && !folhaNoCelular && window.matchMedia("(max-width: 760px)").matches) {
-      // O voltar do aparelho fecha a questão em vez de sair da lista
-      window.history.pushState({ ...window.history.state, folha: true }, "");
-      setFolhaNoCelular(true);
-    }
+    // O voltar do aparelho fecha a questão em vez de sair da lista
+    if (noCelular) abrirFolha();
   };
   const mudarPagina = (nova: number, ultima = false) => {
     setPage(nova);
@@ -593,16 +591,6 @@ export default function BancoQuestoesPage() {
     else if (passo > 0 && page < totalPages) mudarPagina(page + 1);
     else if (passo < 0 && page > 1) mudarPagina(page - 1, true);
   };
-
-  useEffect(() => {
-    if (!folhaNoCelular) return;
-    const voltar = () => setFolhaNoCelular(false);
-    window.addEventListener("popstate", voltar);
-    folhaRef.current?.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
-    return () => {
-      window.removeEventListener("popstate", voltar);
-    };
-  }, [folhaNoCelular]);
 
   // ============================================================
   // Filtros da barra
@@ -800,7 +788,7 @@ export default function BancoQuestoesPage() {
         </div>
       ) : (
         <div className={f.mesa} data-carregando={loading || undefined} data-trilha={escolhidas.length > 0 || undefined}>
-          <div className={f.coluna} inert={folhaNoCelular}>
+          <div className={f.coluna}>
             <ul className={f.lista} aria-label="Questões">
               {questoes.map((q) => (
                 <li key={q.id} data-aberta={q === aberta || undefined}>

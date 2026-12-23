@@ -267,6 +267,11 @@ export function MapaLemas({ lemas, total, porAssunto }: Props) {
   };
 
   const andar = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter" && escolhida) {
+      e.preventDefault();
+      ficha.current?.querySelector("h2")?.focus();
+      return;
+    }
     const v = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
     if (!v) return;
     e.preventDefault();
@@ -314,13 +319,20 @@ export function MapaLemas({ lemas, total, porAssunto }: Props) {
           ref={tela}
           tabIndex={0}
           role="application"
-          aria-label="Mapa de lemas, agrupados por matéria. Use as setas para andar de um lema a outro."
+          aria-label="Mapa de lemas, agrupados por matéria. Use as setas para andar de um lema a outro e Enter para ler o lema escolhido."
           style={{ cursor: sobre ? "pointer" : "crosshair" }}
           onPointerMove={(e) => setSobre(perto(e))}
           onPointerLeave={() => setSobre(null)}
           onClick={(e) => setEscolhida(perto(e))}
           onKeyDown={andar}
         />
+        <p className="sr-only" aria-live="polite">
+          {escolhida && (
+            <>
+              <ProsaLema texto={escolhida.lema[0]} />, {escolhida.lema[1]}
+            </>
+          )}
+        </p>
         {c.nos.map((no, i) =>
           i > passo ? null : (
             <button

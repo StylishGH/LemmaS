@@ -61,7 +61,8 @@ const quantas = (n: number, uma: string, varias: string) => `${n} ${n === 1 ? um
 function frase({ q, desfecho, resposta, desistiu, parcial }: ItemRevisao) {
   const certa = letraDo(q);
   if (desfecho === "acerto") return resposta && certa ? `Certa. Você marcou ${resposta}.` : "Certa. Sua resolução foi validada.";
-  if (foiAnulada(q.gabarito)) return "Anulada pela banca. Não conta no seu resultado.";
+  if (desfecho === "fora")
+    return `${resposta ? `Você marcou ${resposta}. ` : ""}${foiAnulada(q.gabarito) ? "Anulada pela banca." : "Ainda não temos o gabarito oficial desta."} Não conta no seu resultado.`;
   if (desfecho === "em_branco") return certa ? `Em branco. O gabarito é ${certa}.` : "Em branco.";
   if (desistiu) return "Errada. Você abriu a resolução completa.";
   if (parcial) return "Certa em parte. Veja o que faltou na resolução.";
@@ -74,7 +75,9 @@ export function Resultado({ treino, itens, visiveis, minutos, segundos, filtro, 
   const certas = conta("acerto");
   const erradas = conta("erro");
   const brancas = conta("em_branco");
-  const refazer = itens.filter((x) => x.desfecho !== "acerto").map((x) => x.q.id);
+  const fora = conta("fora");
+  const total = itens.length - fora;
+  const refazer = itens.filter((x) => x.desfecho === "erro" || x.desfecho === "em_branco").map((x) => x.q.id);
   const aberta = visiveis.find((x) => x.q.id === abertaId) ?? visiveis.find((x) => x.desfecho === "erro") ?? visiveis[0];
 
   const areas = new Map<string, ItemRevisao[]>();
@@ -95,11 +98,12 @@ export function Resultado({ treino, itens, visiveis, minutos, segundos, filtro, 
       <div className={s.fim}>
         <div>
           <h1 className="at-titulo">
-            {certas} de {quantas(itens.length, "certa", "certas")}
+            {certas} de {quantas(total, "certa", "certas")}
           </h1>
           <p>
             {quantas(erradas, "errada", "erradas")}, {brancas} em branco, {minutos ? `${minutos} min ` : ""}
             {segundos} s de {treino ? "treino" : "prova"}. Em branco não soma e não desconta.
+            {fora > 0 && ` ${fora === 1 ? "Uma questão ficou" : `${fora} questões ficaram`} fora da conta, sem gabarito oficial ou ${fora === 1 ? "anulada" : "anuladas"}.`}
           </p>
           {naoSalva && (
             <p role="alert" className="at-aviso mt-4">
@@ -155,7 +159,7 @@ export function Resultado({ treino, itens, visiveis, minutos, segundos, filtro, 
                   opcoes: Object.keys(x.q.alternativas ?? {}).length,
                   gabarito: letraDo(x.q),
                   semLetra: !letraDo(x.q),
-                  respondida: x.desfecho !== "em_branco",
+                  respondida: x.desfecho === "acerto" || x.desfecho === "erro",
                   desfecho: x.desfecho,
                 }))}
               />
@@ -247,11 +251,11 @@ export function Resultado({ treino, itens, visiveis, minutos, segundos, filtro, 
                 <b>{nome}</b>
                 <span aria-hidden="true">
                   {lista.map((x) => (
-                    <i key={x.q.id} className="at-bola" data-errada={x.desfecho === "erro" || undefined} data-branco={x.desfecho === "em_branco" || undefined} />
+                    <i key={x.q.id} className="at-bola" data-errada={x.desfecho === "erro" || undefined} data-branco={x.desfecho === "em_branco" || x.desfecho === "fora" || undefined} />
                   ))}
                 </span>
                 <span className="tabular-nums">
-                  {lista.filter((x) => x.desfecho === "acerto").length} de {lista.length}
+                  {lista.filter((x) => x.desfecho === "acerto").length} de {lista.filter((x) => x.desfecho !== "fora").length}
                 </span>
               </li>
             ))}

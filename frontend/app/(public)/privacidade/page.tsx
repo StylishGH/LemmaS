@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 const GUARDADOS: [string, string, string][] = [
   ["Conta (começa com sb-)", "Manter você dentro da sua conta.", "Até você sair"],
-  ["lemmas-volta", "Levar você de volta para a mesma página depois de entrar com o Google.", "10 minutos"],
+  ["lemmas-volta", "Levar você de volta para a mesma página depois de entrar ou criar a conta.", "1 hora"],
   ["lemmas-theme", "Lembrar se você prefere dia ou noite.", "Até você limpar o navegador"],
   ["lemmas-consentimento", "Lembrar a sua resposta sobre medição.", "1 ano"],
   ["lemmas_user_profile e outros do perfil", "Abrir o site já com o seu nome, foto e plano de estudo.", "Até você sair"],
@@ -126,7 +126,7 @@ export default function Pagina() {
             <strong>Supabase:</strong> contas e banco de dados.
           </li>
           <li>
-            <strong>Vercel e Render:</strong> hospedagem. A Vercel também conta visitas às páginas, sem cookies e sem identificar você.
+            <strong>Vercel e Render:</strong> hospedagem. Se você permitir, a Vercel também conta visitas às páginas, sem cookies e sem identificar você.
           </li>
           <li>
             <strong>Google, NVIDIA, Groq, OpenRouter, DeepSeek e River:</strong> modelos de IA. Cada pedido vai para o que estiver disponível.

@@ -8,6 +8,7 @@ import s from "@/components/atlas/lemas.module.css";
 import { Formula } from "@/components/landing/Lema";
 import { ASSUNTOS, enderecoBanco, numero } from "@/components/landing/dados";
 import { porTopico, procurarLemas, type Lema } from "@/lib/lemas";
+import { useFolhaNoCelular } from "@/lib/use-folha";
 
 export default function LemasPage() {
   const [lemas, setLemas] = useState<Lema[] | null>(null);
@@ -17,8 +18,8 @@ export default function LemasPage() {
   const [busca, setBusca] = useState("");
   const [codigo, setCodigo] = useState<string | null>(null);
   const [semLema, setSemLema] = useState("");
-  const [folhaNoCelular, setFolhaNoCelular] = useState(false);
   const folha = useRef<HTMLElement>(null);
+  const [folhaNoCelular, abrirFolha] = useFolhaNoCelular(folha);
 
   useEffect(() => {
     const controle = new AbortController();
@@ -36,8 +37,7 @@ export default function LemasPage() {
             // No celular o link abre a ficha, e o voltar cai na lista em vez de sair do site
             const endereco = location.pathname + location.search;
             window.history.replaceState(window.history.state, "", "/lemas");
-            window.history.pushState({ ...window.history.state, folha: true }, "", endereco);
-            setFolhaNoCelular(true);
+            abrirFolha(endereco);
           }
         }
         else setSemLema(p.get("lema")?.toUpperCase().slice(0, 20) ?? "");
@@ -47,7 +47,7 @@ export default function LemasPage() {
         if (!controle.signal.aborted) setFalhou(true);
       });
     return () => controle.abort();
-  }, [tentativa]);
+  }, [tentativa, abrirFolha]);
 
   const contagem = useMemo(() => {
     const soma = new Map<string, number>();
@@ -67,23 +67,8 @@ export default function LemasPage() {
     setCodigo(l.codigo);
     setSemLema("");
     folha.current?.scrollTo({ top: 0 });
-    const noCelular = window.matchMedia("(max-width: 760px)").matches;
-    const endereco = `/lemas?lema=${l.codigo}`;
-    if (noCelular && !folhaNoCelular) {
-      window.history.pushState({ ...window.history.state, folha: true }, "", endereco);
-      setFolhaNoCelular(true);
-    } else window.history.replaceState(window.history.state, "", endereco);
+    abrirFolha(`/lemas?lema=${l.codigo}`);
   };
-
-  useEffect(() => {
-    if (!folhaNoCelular) return;
-    const voltar = () => setFolhaNoCelular(false);
-    window.addEventListener("popstate", voltar);
-    folha.current?.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
-    return () => {
-      window.removeEventListener("popstate", voltar);
-    };
-  }, [folhaNoCelular]);
 
   return (
     <>
@@ -149,7 +134,7 @@ export default function LemasPage() {
         </div>
       ) : (
         <div className={f.mesa}>
-          <div className={`${f.coluna} ${s.coluna}`} inert={folhaNoCelular}>
+          <div className={`${f.coluna} ${s.coluna}`}>
             {semLema && (
               <p className={s.conta} role="status">
                 O lema {semLema} ainda não está no catálogo. Procure pelo nome ou escolha um da lista.

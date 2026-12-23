@@ -7,7 +7,7 @@ import { generateNvidiaContent, getNvidiaApiKeys } from "@/lib/nvidia";
 import { safeParseJsonWithLatex } from "@/lib/json-safe";
 import { protegerResposta } from "@/lib/avaliacao-sem-resposta";
 import { foiAnulada, gabaritoParaMostrar } from "@/lib/gabarito";
-import { questaoDeReferencia, sobreAFigura } from "@/lib/questao-de-referencia";
+import { paraUmaImagem, questaoDeReferencia, sobreAFigura } from "@/lib/questao-de-referencia";
 
 const BACKEND_URL = tutorBackendUrl();
 
@@ -433,15 +433,11 @@ INSTRUÇÕES:
     // 2.2. Inferência de Resiliência via NVIDIA NIM (Suporta Texto via Nemotron e Imagem via Nemotron Super VL)
     if (getNvidiaApiKeys().length > 0 && tempoParaIa() > 2000) {
       try {
+        const pedido = paraUmaImagem(prompt, referencia, cleanImage ? { mimeType, base64Data: cleanImage } : undefined);
         const nvidiaRes = await generateNvidiaContent({
-          prompt: `${prompt}\n\nIMPORTANTE: Retorne EXCLUSIVAMENTE o objeto JSON válido, sem texto introdutório ou blocos markdown de fechamento fora do JSON.`,
+          prompt: `${pedido.prompt}\n\nIMPORTANTE: Retorne EXCLUSIVAMENTE o objeto JSON válido, sem texto introdutório ou blocos markdown de fechamento fora do JSON.`,
           systemInstruction: PROMPT_SISTEMA_AVALIADOR,
-          inlineImage: cleanImage
-            ? {
-                mimeType,
-                base64Data: cleanImage,
-              }
-            : undefined,
+          inlineImage: pedido.inlineImage,
           temperature: 0.15,
           maxTokens: 2048,
           prazoMs: tempoParaIa(),
