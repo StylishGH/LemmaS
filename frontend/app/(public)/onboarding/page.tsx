@@ -23,6 +23,7 @@ const OPCOES_ESCOLARIDADE = [
 // Subtags Militares
 const CONCURSOS_MILITARES = [
   "ESA",
+  "EEAR",
   "EsPCEx",
   "EFOMM",
   "Colégio Naval",
@@ -46,21 +47,23 @@ const SEGMENTOS_PROFESSOR = [
 
 // Segmentos Profissionais
 const SEGMENTOS_PROFISSIONAL = [
+  "Curiosidade",
   "Ciência de Dados / IA",
   "Finanças / Mercado Financeiro",
   "Engenharia",
   "Carreira Acadêmica",
-  "Curiosidade",
   "Outros",
 ];
 
 // O nome interno da categoria não muda: é ele que o perfil e o banco leem
 const OBJETIVOS = [
   { id: "militar", nome: "Passar em concurso militar", detalhe: "ESA, EEAR, EsPCEx, EFOMM, AFA, Colégio Naval, ITA e IME." },
+  { id: "publico", nome: "Passar em outro concurso público", detalhe: "Prefeitura, banco, tribunal, polícia e outros com matemática na prova." },
   { id: "vestibular", nome: "Passar no ENEM ou no vestibular", detalhe: "ENEM, Fuvest, Unicamp, UERJ e outros." },
   { id: "professor", nome: "Dar aula", detalhe: "Montar listas e achar o lema certo para explicar." },
   { id: "profissional", nome: "Aprender por conta própria", detalhe: "Para o trabalho, para a faculdade ou por curiosidade." },
 ] as const;
+type Objetivo = (typeof OBJETIVOS)[number]["id"];
 
 export default function OnboardingPage() {
   const supabase = createClient();
@@ -73,22 +76,22 @@ export default function OnboardingPage() {
   // Etapa 1: Escolaridade
   const [cpf, setCpf] = useState("");
   const [erroCpf, setErroCpf] = useState("");
-  const [escolaridade, setEscolaridade] = useState("superior_cursando");
+  const [escolaridade, setEscolaridade] = useState("");
   const [instituicaoSuperior, setInstituicaoSuperior] = useState("");
   const [cursoGraduacao, setCursoGraduacao] = useState("");
 
   // Etapa 2: Objetivo
-  const [categoriaObjetivo, setCategoriaObjetivo] = useState<
-    "militar" | "vestibular" | "professor" | "profissional"
-  >("militar");
+  // Nada vem marcado: quem passa direto não pode sair com um plano que não escolheu
+  const [categoriaObjetivo, setCategoriaObjetivo] = useState<Objetivo | null>(null);
+  const [faltaObjetivo, setFaltaObjetivo] = useState(false);
 
   // Subcampos específicos
-  const [concursosSelecionados, setConcursosSelecionados] = useState<string[]>(["EFOMM", "ESA"]);
-  const [statusVestibular, setStatusVestibular] = useState<"medio" | "cursinho">("cursinho");
-  const [focosVestibular, setFocosVestibular] = useState<string[]>(["ENEM"]);
+  const [concursosSelecionados, setConcursosSelecionados] = useState<string[]>([]);
+  const [statusVestibular, setStatusVestibular] = useState<"medio" | "cursinho" | null>(null);
+  const [focosVestibular, setFocosVestibular] = useState<string[]>([]);
   const [segmentoProfessor, setSegmentoProfessor] = useState("Ensino Médio");
   const [instituicaoProfessor, setInstituicaoProfessor] = useState("");
-  const [segmentoProfissional, setSegmentoProfissional] = useState("Ciência de Dados / IA");
+  const [segmentoProfissional, setSegmentoProfissional] = useState("Curiosidade");
 
   const titulo = useRef<HTMLHeadingElement>(null);
   const trocou = useRef(false);
@@ -110,15 +113,21 @@ export default function OnboardingPage() {
   };
 
   const handleConcluir = async () => {
+    if (!categoriaObjetivo) {
+      setFaltaObjetivo(true);
+      return;
+    }
     setSalvando(true);
     setErroSalvar("");
     const escolaridadeFormatada =
       OPCOES_ESCOLARIDADE.find((op) => op.id === escolaridade)?.label || escolaridade;
     const focoConcursoFormatado =
       categoriaObjetivo === "militar"
-        ? concursosSelecionados.join(", ")
+        ? concursosSelecionados.join(", ") || "Concursos militares"
+        : categoriaObjetivo === "publico"
+        ? "Concursos públicos"
         : categoriaObjetivo === "vestibular"
-        ? focosVestibular.join(", ")
+        ? focosVestibular.join(", ") || "ENEM e vestibulares"
         : categoriaObjetivo === "professor"
         ? `${segmentoProfessor}${instituicaoProfessor ? ` - ${instituicaoProfessor}` : ""}`
         : segmentoProfissional;
@@ -237,7 +246,7 @@ export default function OnboardingPage() {
         lado={
           <div>
             <h2>Por que o CPF?</h2>
-            <p>Serve só para manter uma conta por pessoa. Ele não aparece para outros alunos.</p>
+            <p>Serve para manter uma conta por pessoa. Ele não aparece para outros alunos e ninguém é cobrado por causa dele.</p>
             <p className="at-apoio mt-4">Sua escolaridade ajuda a escolher por onde começar. Dá para mudar tudo isso depois, no perfil.</p>
           </div>
         }
@@ -252,7 +261,7 @@ export default function OnboardingPage() {
           onSubmit={(e) => {
             e.preventDefault();
             if (!validarCPF(cpf)) {
-              setErroCpf("Confira o CPF: são 11 números.");
+              setErroCpf(cpf.replace(/\D/g, "").length === 11 ? "Esse CPF não existe. Confira os números." : "O CPF tem 11 números. Confira se falta algum.");
               document.getElementById("cpf")?.focus();
               return;
             }
@@ -284,7 +293,10 @@ export default function OnboardingPage() {
 
           <label className="at-campo">
             Escolaridade
-            <select className="at-entrada" value={escolaridade} onChange={(e) => setEscolaridade(e.target.value)}>
+            <select className="at-entrada" value={escolaridade} onChange={(e) => setEscolaridade(e.target.value)} required>
+              <option value="" disabled>
+                Escolha
+              </option>
               {OPCOES_ESCOLARIDADE.map((op) => (
                 <option key={op.id} value={op.id}>
                   {op.label}
@@ -351,7 +363,7 @@ export default function OnboardingPage() {
           <legend className="sr-only">Objetivo</legend>
           {OBJETIVOS.map((o) => (
             <label key={o.id} className="at-opcao">
-              <input type="radio" name="objetivo" checked={categoriaObjetivo === o.id} onChange={() => setCategoriaObjetivo(o.id)} />
+              <input type="radio" name="objetivo" checked={categoriaObjetivo === o.id} onChange={() => { setCategoriaObjetivo(o.id); setFaltaObjetivo(false); }} />
               <span>
                 <b className="block text-lg">{o.nome}</b>
                 <span className="at-apoio">{o.detalhe}</span>
@@ -407,6 +419,11 @@ export default function OnboardingPage() {
           </label>
         )}
 
+        {faltaObjetivo && (
+          <p role="alert" className="at-aviso" data-erro>
+            Escolha um objetivo para o banco abrir com as questões certas.
+          </p>
+        )}
         {erroSalvar && (
           <p role="alert" className="at-aviso" data-erro>
             {erroSalvar}

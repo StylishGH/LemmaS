@@ -77,6 +77,11 @@ export function Filtros({ busca, assuntos }: { busca: ReactNode; assuntos: Assun
   const ref = useRef<HTMLDivElement>(null);
   const atual = assuntos.find((a) => a.id === aberto);
 
+  const fechar = () => {
+    setAberto(null);
+    ref.current?.querySelector<HTMLElement>(`[data-filtro="${aberto}"]`)?.focus();
+  };
+
   useEffect(() => {
     if (!aberto) return;
     const fora = (e: PointerEvent) => {
@@ -124,7 +129,7 @@ export function Filtros({ busca, assuntos }: { busca: ReactNode; assuntos: Assun
             ))}
           </div>
           <div className={s.painelPe}>
-            <button type="button" className="at-botao at-curto" onClick={() => setAberto(null)}>
+            <button type="button" className="at-botao at-curto" onClick={fechar}>
               Pronto
             </button>
             {atual.escolhido && (

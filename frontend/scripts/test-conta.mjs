@@ -21,12 +21,13 @@ const cadastro = (categoria, detalhes = {}) => JSON.stringify({ objetivo_categor
 test("cada resposta do cadastro cai num objetivo que o perfil conhece", () => {
   const categorias = [...onboarding.matchAll(/\{ id: "(\w+)", nome: "/g)].map((m) => m[1]);
   const segmentos = [...onboarding.match(/SEGMENTOS_PROFISSIONAL = \[([\s\S]*?)\]/)[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(categorias, ["militar", "vestibular", "professor", "profissional"]);
+  assert.deepEqual(categorias, ["militar", "publico", "vestibular", "professor", "profissional"]);
   for (const c of categorias) for (const segmento of segmentos) {
     const [id] = inferirMotivacoes("", [], cadastro(c, { profissional: { segmento } }));
     assert.ok(trilhas.includes(id), `${c} / ${segmento} virou ${id}`);
   }
   assert.deepEqual(inferirMotivacoes("EFOMM, ESA", [], cadastro("militar")), ["concursos_militares"]);
+  assert.deepEqual(inferirMotivacoes("Concursos públicos", [], cadastro("publico")), ["concursos_publicos"]);
   assert.deepEqual(inferirMotivacoes("Ciência de Dados / IA", [], cadastro("profissional", { profissional: { segmento: "Ciência de Dados / IA" } })), ["data_science_ml"]);
 });
 

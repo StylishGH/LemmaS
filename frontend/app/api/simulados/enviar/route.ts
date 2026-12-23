@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { foiAnulada } from "@/lib/gabarito";
 import { resolveAttemptOwner } from "@/lib/attempt-owner";
 import { createClient } from "@/lib/supabase-server";
 import { calcularProximoIntervaloSM2 } from "@/lib/sm2";
@@ -117,8 +118,8 @@ export async function POST(req: NextRequest) {
 
       const respostaUpper = String(respostaAluno).trim().toUpperCase();
 
-      if (!gabaritoOficial) {
-        // Gabarito ausente no banco: não pontua como acerto nem penaliza como erro
+      if (!gabaritoOficial || foiAnulada(gabaritoOficial)) {
+        // Gabarito ausente ou questão anulada: não pontua como acerto nem penaliza como erro
         resultados.push({
           questao_id: question.id,
           acertou: false,

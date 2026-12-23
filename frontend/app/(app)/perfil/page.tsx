@@ -617,7 +617,7 @@ export default function PerfilPage() {
             <li>
               <span>
                 <b>Dados para nota fiscal</b>
-                <span>CPF e endereço, usados só em planos pagos.</span>
+                <span>Só para quem tiver um plano pago. A sua conta é grátis e não precisa disto.</span>
               </span>
               <Link href="/perfil/faturamento" className="at-texto">
                 Abrir

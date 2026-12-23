@@ -20,6 +20,7 @@ export const objetivoAtual = <T extends string | null | undefined>(id: T): T | s
 
 const POR_CATEGORIA: Record<string, string> = {
   militar: "concursos_militares",
+  publico: "concursos_publicos",
   vestibular: "enem_vestibulares",
   professor: "superior_docencia",
 };
@@ -60,6 +61,7 @@ export function inferirMotivacoes(foco: string | null | undefined, salvas: strin
 /* Nome da prova no cadastro para o nome dela no catálogo do perfil. O que não está aqui não tem questão no banco. */
 const PROVAS: Record<string, string> = {
   ESA: "ESA (Sargentos do Exército)",
+  EEAR: "EEAR (Especialistas de Aeronáutica)",
   EsPCEx: "EsPCEx / AMAN (Oficiais do Exército)",
   EFOMM: "EFOMM (Marinha Mercante)",
   "Colégio Naval": "Colégio Naval",

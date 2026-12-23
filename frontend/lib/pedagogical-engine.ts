@@ -88,7 +88,7 @@ export const TRILHAS_MOTIVACOES: TrilhaMotivacao[] = [
   },
   {
     id: "data_science_ml",
-    titulo: "Transição para Ciência de Dados & ML",
+    titulo: "Ciência de Dados e aprendizado de máquina",
     icone: "📊",
     subtitulo: "A matemática prática por trás dos modelos preditivos: álgebra matricial, probabilidade e inferência estatística.",
   },
@@ -626,7 +626,7 @@ export function obterFiltrosApiPerfil(profile: any): {
     switch (objPrincipal) {
       case "data_science_ml":
         result.materia = ["Álgebra Linear", "Probabilidade e Combinatória", "Cálculo"];
-        result.origemDescricao = "Transição para Ciência de Dados & ML";
+        result.origemDescricao = "Ciência de Dados e aprendizado de máquina";
         break;
       case "superior_docencia":
         result.materia = ["Cálculo", "Álgebra Linear", "Teoria dos Números"];

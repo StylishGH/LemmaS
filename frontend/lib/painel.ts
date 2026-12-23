@@ -209,6 +209,17 @@ export function rotaDeHoje(pontos: Ponto[]): Ponto[] {
     .sort((a, b) => AREAS.indexOf(a.area) - AREAS.indexOf(b.area) || a.volta - b.volta);
 }
 
+/** O que volta primeiro, quando não há nada para hoje: "Amanhã voltam 2 questões, de Álgebra e Geometria." */
+export function proximaVolta(pontos: Ponto[]): string {
+  const futuras = pontos.filter((p) => p.volta > 0);
+  if (!futuras.length) return "A próxima volta aparece aqui no dia certo.";
+  const dia = Math.min(...futuras.map((p) => p.volta));
+  const doDia = futuras.filter((p) => p.volta === dia);
+  const areas = AREAS.filter((a) => doDia.some((p) => p.area === a));
+  const lista = areas.length > 1 ? `${areas.slice(0, -1).join(", ")} e ${areas[areas.length - 1]}` : areas[0];
+  return `${dia === 1 ? "Amanhã" : `Em ${dia} dias`} ${doDia.length === 1 ? "volta 1 questão" : `voltam ${doDia.length} questões`}${lista ? `, de ${lista}` : ""}.`;
+}
+
 /** Minutos previstos, pelo tempo que o aluno levou da última vez em cada questão. */
 export function minutosPrevistos(pontos: Ponto[], tempoMedio: number | null): number {
   const soma = pontos.reduce((s, p) => s + Math.min(TETO_SEGUNDOS, p.segundos || tempoMedio || 180), 0);

@@ -305,6 +305,12 @@ export function normalizarQuebrasPdf(texto: string): string {
   // 2. Normaliza quebras para \n
   res = res.replace(/\r\n/g, "\n");
 
+  // Tabela em markdown depende das quebras de linha: sai inteira daqui e volta do jeito que veio
+  const tabelas: string[] = [];
+  res = res.replace(/(^|\n)([ \t]*\$?\|(?:[^\n]|\n(?![ \t]*(?:\n|$)))*)/g, (trecho, _quebra, bloco: string) =>
+    /\|?[ \t]*:?-{2,}:?[ \t]*\|[ \t]*:?-{2,}/.test(bloco) ? `\n\n\u0002${tabelas.push(bloco) - 1}\u0002\n\n` : trecho,
+  );
+
   // 3. Divide em linhas
   const linhas = res.split("\n");
   const resultado: string[] = [];
@@ -360,7 +366,7 @@ export function normalizarQuebrasPdf(texto: string): string {
     }
   }
 
-  return output.trim();
+  return output.trim().replace(/\u0002(\d+)\u0002/g, (_, i) => tabelas[Number(i)]);
 }
 
 /**

@@ -155,6 +155,31 @@ export default function ImmersiveFocusOverlay({
     return () => document.removeEventListener("fullscreenchange", updateFullscreen);
   }, []);
 
+  // O Tab fica dentro do modo foco: a página por baixo continua montada, mas ninguém a vê
+  useEffect(() => {
+    const quemAbriu = document.activeElement as HTMLElement | null;
+    containerRef.current?.querySelector<HTMLElement>("[data-sair]")?.focus();
+    return () => quemAbriu?.focus?.();
+  }, []);
+  useEffect(() => {
+    if (hasBlockingModal) return;
+    const prender = (e: KeyboardEvent) => {
+      const caixa = containerRef.current;
+      if (e.key !== "Tab" || !caixa || document.querySelector("dialog[open]")) return;
+      const paradas = [...caixa.querySelectorAll<HTMLElement>("button, a[href], input, select, textarea, [tabindex='0']")].filter(
+        (el) => !el.hasAttribute("disabled") && el.tabIndex >= 0 && el.checkVisibility({ visibilityProperty: true }),
+      );
+      if (!paradas.length) return;
+      const agora = document.activeElement as HTMLElement | null;
+      const saindo = !caixa.contains(agora) || agora === (e.shiftKey ? paradas[0] : paradas[paradas.length - 1]);
+      if (!saindo) return;
+      e.preventDefault();
+      paradas[e.shiftKey ? paradas.length - 1 : 0].focus();
+    };
+    window.addEventListener("keydown", prender);
+    return () => window.removeEventListener("keydown", prender);
+  }, [hasBlockingModal]);
+
   // Alterna tela cheia nativa do browser para tablets/iPads
   const toggleNativeFullscreen = useCallback(() => {
     if (!document.fullscreenElement) {
@@ -234,7 +259,7 @@ export default function ImmersiveFocusOverlay({
       </div>
 
       <div className={`${f.topo} ${f.solto}`}>
-        <button type="button" className={f.sair} onClick={onClose} title="Sair do modo foco (Esc)" aria-label="Sair do modo foco">
+        <button type="button" className={f.sair} data-sair onClick={onClose} title="Sair do modo foco (Esc)" aria-label="Sair do modo foco">
           <Icone d="M6 6l12 12M18 6L6 18" />
           <span>Sair</span>
         </button>

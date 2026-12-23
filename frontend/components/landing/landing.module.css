@@ -206,6 +206,13 @@
   max-width: 34ch;
   margin-bottom: 26px;
 }
+.pagina .chamada .semConta {
+  margin: 14px 0 0;
+}
+.semConta a {
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
 .pergunta {
   align-self: end;
   max-width: 410px;

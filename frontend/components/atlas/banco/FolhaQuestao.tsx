@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
 import { MathText } from "@/components/math/MathDisplay";
+import { gabaritoParaMostrar } from "@/lib/gabarito";
 import { extrairEnunciadoEAlternativas, hasImageAlternatives } from "@/lib/math-parser";
 import { Figura } from "../Figura";
 import { ProsaLema } from "../ProsaLema";
@@ -94,7 +95,7 @@ export function FolhaQuestao({ q, topo, naTrilha, aoAlternarTrilha, aoReportar }
         </p>
         {revelado && (
           <p className={s.gabarito} role="status">
-            Gabarito: <MathText text={q.gabarito || "sem registro"} />
+            Gabarito: <MathText text={gabaritoParaMostrar(q.gabarito) || "sem registro"} />
           </p>
         )}
         <div className={s.miudos}>

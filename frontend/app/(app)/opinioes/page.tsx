@@ -23,7 +23,7 @@ export default function OpinioesPage() {
     name: "Rigor",
     role: "Demonstração",
     content:
-      "### Parta das áreas\nLigue o incentro $I$ aos três vértices. O triângulo se divide em $AIB$, $BIC$ e $CIA$, todos com altura $r$:\n$$S = \\frac{a r}{2} + \\frac{b r}{2} + \\frac{c r}{2} = p \\cdot r$$\nonde $p$ é o semiperímetro. Logo $r = \\frac{S}{p}$.\n\n### Meça o triângulo\n- Hipotenusa, por Pitágoras: $\\sqrt{6^2 + 8^2} = 10\\text{ cm}$.\n- Área: $S = \\frac{6 \\cdot 8}{2} = 24\\text{ cm}^2$.\n- Semiperímetro: $p = \\frac{6 + 8 + 10}{2} = 12\\text{ cm}$.\n\n### Conclua\n$$r = \\frac{24}{12} = 2\\text{ cm}$$\nNada aqui usou o ângulo reto. A relação $S = p \\cdot r$ vale para qualquer polígono que tenha circunferência inscrita.",
+      "### Parta das áreas\nLigue o incentro $I$ aos três vértices. O triângulo se divide em $AIB$, $BIC$ e $CIA$, todos com altura $r$:\n$$S = \\frac{a r}{2} + \\frac{b r}{2} + \\frac{c r}{2} = p \\cdot r$$\nonde $p$ é o semiperímetro. Logo $r = \\frac{S}{p}$.\n\n### Meça o triângulo\n- Hipotenusa, por Pitágoras: $\\sqrt{6^2 + 8^2} = 10\\text{ cm}$.\n- Área: $S = \\frac{6 \\cdot 8}{2} = 24\\text{ cm}^2$.\n- Semiperímetro: $p = \\frac{6 + 8 + 10}{2} = 12\\text{ cm}$.\n\n### Conclua\n$$r = \\frac{24}{12} = 2\\text{ cm}$$\nO ângulo reto só serviu para medir os lados e a área. A relação $S = p \\cdot r$ vale para qualquer polígono que tenha circunferência inscrita.",
   });
 
   const [modelB, setModelB] = useState<AIModelOpinion>({

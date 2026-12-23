@@ -41,6 +41,13 @@ function Previa({ titulo }: { titulo: string }) {
   );
 }
 
+/** A tela troca sem trocar de página: sobe e avisa quem usa teclado ou leitor de tela. */
+const irParaOTopo = (titulo: HTMLHeadingElement | null) => {
+  if (!titulo) return;
+  window.scrollTo({ top: 0 });
+  titulo.focus({ preventScroll: true });
+};
+
 export function AuthCard() {
   const supabase = createClient();
   const router = useRouter();
@@ -435,7 +442,9 @@ export function AuthCard() {
   if (aguardandoCodigo) {
     return (
       <Entrada passo={0} lado={<Previa titulo="Enquanto isso, é assim que a ajuda chega" />}>
-        <h1>Confirme seu e-mail</h1>
+        <h1 tabIndex={-1} ref={irParaOTopo}>
+          Confirme seu e-mail
+        </h1>
         <p>
           Mandamos um link para <b className="break-all">{email}</b>. Clique nele e esta tela segue sozinha.
         </p>

@@ -50,6 +50,14 @@ REGRAS MANDATÓRIAS DE FORMATAÇÃO MATEMÁTICA E LATEX:
 - NUNCA deixe variáveis ou equações em texto puro sem os delimitadores $...$.
 - Em português brasileiro, use \sen para seno e \tg para tangente.
 
+CONFERIR ANTES DE JULGAR:
+- Primeiro resolva a questão você mesmo e teste a resposta no enunciado: em "maior que", "menor que", "no mínimo", confira também o valor vizinho.
+- Se a resposta final do estudante for diferente da sua ou da resolução de referência, o veredito NÃO pode ser "aprovado", mesmo que o caminho seja bom.
+
+PROIBIDO ENTREGAR A RESPOSTA:
+- Se o veredito não for "aprovado", NUNCA diga qual é a alternativa correta, o valor final ou se o resultado escrito bate com o gabarito. O gabarito é só para você conferir.
+- Nesse caso, "dica_proximo_passo" é UMA pergunta curta que ajuda a achar o próximo passo. Não escreva a fórmula pronta nem a conta já montada.
+
 FORMATO DE RESPOSTA OBRIGATÓRIO (JSON PURO):
 {
   "veredito": "aprovado | parcial | sem_desenvolvimento | incorreto",

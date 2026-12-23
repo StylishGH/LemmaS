@@ -56,6 +56,8 @@ export async function POST(req: NextRequest) {
         .from("questoes")
         .select("id, banca")
         .in("banca", bancas)
+        // Anulada não tem resposta certa: não entra em sorteio
+        .or("gabarito.is.null,gabarito.not.ilike.anulad*")
         .order("id", { ascending: true })
         .limit(Math.max(1, quantidade));
 

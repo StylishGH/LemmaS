@@ -204,6 +204,11 @@
   position: sticky;
   top: 20px;
 }
+/* Resolução aberta: ela é o que se lê agora, então ganha a largura que era da lousa */
+.mesa[data-resolucao] {
+  grid-template-columns: minmax(330px, 0.92fr) minmax(0, 0.95fr) minmax(400px, 1.25fr);
+}
+
 .mesa[data-prova] {
   grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
 }
@@ -544,6 +549,10 @@
     0 0 0 4px var(--fundo),
     0 0 0 6px var(--traco);
 }
+.dica > :global(.at-aviso) {
+  margin-block: 0.25rem 0.875rem;
+}
+
 .dica {
   margin-top: 2px;
 }
@@ -706,6 +715,10 @@
   .conta {
     border-right: 0;
   }
+  .mesa[data-resolucao] {
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 1fr);
+  }
+
   .mesa[data-prova] {
     grid-template-columns: auto minmax(0, 1fr);
   }
@@ -743,6 +756,7 @@
     display: none;
   }
   .mesa,
+  .mesa[data-resolucao],
   .mesa[data-prova] {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -764,6 +778,9 @@
   }
   .contaTopo > * {
     flex: 1 1 100%;
+  }
+  .contaTopo :global(.at-seg) > * {
+    padding-inline: clamp(6px, 2.6vw, 14px);
   }
   .vazia {
     min-height: 240px;

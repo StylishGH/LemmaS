@@ -19,6 +19,8 @@ import { OcrReview } from "@/components/avaliacao/OcrReview";
 import QuestionDiscussion from "@/components/community/QuestionDiscussion";
 import LemaBadge from "@/components/math/LemaBadge";
 import { lemaConferido } from "@/lib/lemas";
+import { limparResolucao, resolucaoEmPortugues } from "@/lib/resolucao-guardada";
+import { AVISO_ANULADA, foiAnulada, gabaritoParaMostrar } from "@/lib/gabarito";
 import { Dificuldade, nomeDaProva } from "@/components/atlas/banco/FolhaQuestao";
 import { Figura } from "@/components/atlas/Figura";
 import { Janela } from "@/components/atlas/Janela";
@@ -26,7 +28,7 @@ import { ConfirmarDesistencia, ConfirmarEntrega, PedirLogin } from "@/components
 import { Cartao, type LinhaCartao } from "@/components/atlas/resolver/Cartao";
 import { Agulha, Direcao } from "@/components/atlas/resolver/Direcao";
 import { Espera } from "@/components/atlas/resolver/Espera";
-import { EscrevendoExplicacao, ExplicacaoNaoChegou, Leitura, LendoResolucao, Trecho } from "@/components/atlas/resolver/Leitura";
+import { ContaDiverge, EscrevendoExplicacao, ExplicacaoNaoChegou, Leitura, LendoResolucao, SemGabarito, Trecho } from "@/components/atlas/resolver/Leitura";
 import { Numeros, type EstadoNumero } from "@/components/atlas/resolver/Numeros";
 import { Resultado, type ItemRevisao } from "@/components/atlas/resolver/Resultado";
 import {
@@ -220,6 +222,14 @@ function ResolverContent() {
   const [geometricCommands, setGeometricCommands] = useState<Record<number, string[]>>({});
   const [lousaHasStrokes, setLousaHasStrokes] = useState<Record<number, boolean>>({});
   const [modoFocoAtivo, setModoFocoAtivo] = useState<boolean>(false);
+  const [naoAbriu, setNaoAbriu] = useState<string>();
+  // O botão Conferir some quando a resposta chega: o foco vai para o resultado, não para o topo da página
+  const acabouDeConferir = useRef(false);
+  const focarResultado = (titulo: HTMLHeadingElement | null) => {
+    if (!titulo || !acabouDeConferir.current) return;
+    acabouDeConferir.current = false;
+    titulo.focus({ preventScroll: true });
+  };
   const bancadaRef = React.useRef<HTMLDivElement>(null);
 
   const handleLousaStrokesChange = useCallback((strokes: Stroke[]) => {
@@ -263,6 +273,7 @@ function ResolverContent() {
     let ignore = false;
     sessionGenerationRef.current += 1;
     setLoading(true);
+    setNaoAbriu(undefined);
 
     const carregarSessao = async () => {
       try {
@@ -281,6 +292,8 @@ function ResolverContent() {
             setSessionMode("active");
             setTotalTimeInitial(nextSessionType === "simulado" ? 30 * 60 : 0);
             setTimeLeft(nextSessionType === "simulado" ? 30 * 60 : 0);
+          } else if (!ignore) {
+            setNaoAbriu(res.status === 404 ? `A questão ${queryId} não existe no banco.` : `A questão ${queryId} não abriu agora. Recarregue a página ou escolha outra.`);
           }
           return;
         }
@@ -799,14 +812,19 @@ function ResolverContent() {
     // Se a 5ª dica já foi revelada nesta questão, nada mais a solicitar
     if (hint5Used[currentIndex]) return;
 
-    // Se o próximo nível for o Nível 5 (Gabarito Oficial), exige confirmação explícita
     if (currentHintLevel === 5) {
-      setHintError(null);
-      setShowHint5ConfirmModal(true);
+      await pedirResolucao();
       return;
     }
 
     await executarRequisicaoDica(currentHintLevel, false);
+  };
+
+  // Desistir vale uma resposta errada, por isso pergunta antes. Quem já respondeu só lê.
+  const pedirResolucao = async () => {
+    setHintError(null);
+    if (submitResults[currentIndex] || foiAnulada(questions[currentIndex]?.gabarito)) await executarRequisicaoDica(5, false);
+    else setShowHint5ConfirmModal(true);
   };
 
   const confirmarEDesbloquearDica5 = async () => {
@@ -864,10 +882,12 @@ function ResolverContent() {
       const hintHeaders: Record<string, string> = { "Content-Type": "application/json" };
       if (accessToken) hintHeaders["Authorization"] = "Bearer " + accessToken;
 
-      const res = await fetch("/api/ai/hint", {
+      // Resolução completa: a do banco, se já estiver em português. As outras a IA explica em português, com a original de referência.
+      const guardada = targetLevel === 5 && resolucaoEmPortugues(q.solucao) ? limparResolucao(q.solucao!) : "";
+      const res = guardada ? null : await fetch(targetLevel === 5 ? "/api/ai/solve" : "/api/ai/hint", {
         method: "POST",
         headers: hintHeaders,
-        body: JSON.stringify({
+        body: JSON.stringify(targetLevel === 5 ? { questao_id: q.id, enunciado: q.enunciado, gabarito: q.gabarito, justificativa: "Resolva a questão passo a passo, até a resposta final.", modo: "explicar" } : {
           exercise_id: q.id,
           id: q.id,
           enunciado: q.enunciado,
@@ -885,15 +905,22 @@ function ResolverContent() {
         }),
       });
 
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || `Erro ${res.status} ao conectar com MathAI Engine`);
+      let data = res ? await res.json().catch(() => ({})) : { dica: guardada, provedor: "banco" };
+      const original = res && !res.ok && res.status !== 401 && targetLevel === 5 ? limparResolucao(q.solucao ?? "") : "";
+      if (original) data = { dica: original, provedor: "banco", original: true };
+      else if (res && !res.ok) {
+        throw new Error(data.error || "A dica não chegou agora. Espere um pouco e tente de novo.");
       }
+      if (targetLevel === 5 && res && !original) data.dica = data.diagnostico;
 
       if (data.dica) {
         const novaDica = {
           nivel: targetLevel,
           dica: data.dica,
+          diverge: data.conta_diverge === true,
+          semReferencia: data.sem_referencia === true,
+          doBanco: data.provedor === "banco",
+          outraLingua: data.original === true,
           modelo: data.modelo || (data.provedor === "nvidia" ? "NVIDIA Nemotron" : data.provedor === "openrouter" ? "OpenRouter" : "MathAI Engine"),
           confianca: typeof data.confianca === "number" ? data.confianca : 0.95,
         };
@@ -923,13 +950,13 @@ function ResolverContent() {
           setHintLevels((prev) => ({ ...prev, [currentIndex]: 5 }));
         }
 
-        // Se a Dica 5 foi solicitada: penalidade pedagógica imediata (computa como incorreta no SM-2)
-        if (isLevel5Penalty || targetLevel === 5) {
+        // Desistiu sem ter respondido: conta como errada. Quem já respondeu fica com a resposta que deu.
+        if (isLevel5Penalty) {
           setHint5Used((prev) => ({ ...prev, [currentIndex]: true }));
           setAnsweredIndices((prev) => new Set(prev).add(currentIndex));
           setAnswers((prev) => ({ ...prev, [q.id]: "DICA_5_REVELADA" }));
 
-          const resOficial = q.solucao || q.gabarito || "Gabarito Oficial";
+          const resOficial = q.gabarito || "";
 
           // 1. Marca tentativa como incorreta no estado da sessão com nota zero no SM-2
           setSubmitResults((prev) => ({
@@ -1088,6 +1115,7 @@ function ResolverContent() {
         method: "POST",
         headers,
         body: JSON.stringify({
+          questao_id: q.id,
           enunciado: q.enunciado,
           gabarito: q.gabarito || "",
           justificativa: justificativaRequest,
@@ -1117,6 +1145,7 @@ function ResolverContent() {
         feedback_latex: data.feedback_latex || data.diagnostico || "Avaliação realizada.",
         precisa_revisao_humana: Boolean(data.precisa_revisao_humana),
         ocr_review_required: data.ocr_review_required === true,
+        sem_referencia: data.sem_referencia === true,
         diagnostico: data.diagnostico,
         modelo: data.modelo,
         confianca: data.confianca,
@@ -1264,7 +1293,7 @@ function ResolverContent() {
       const res = await fetch("/api/ai/solve", {
         method: "POST",
         headers,
-        body: JSON.stringify({ enunciado: q.enunciado, gabarito: q.gabarito, justificativa: pedido, modo: "explicar" }),
+        body: JSON.stringify({ questao_id: q.id, enunciado: q.enunciado, gabarito: q.gabarito, justificativa: pedido, modo: "explicar" }),
       });
       const data = await res.json();
       // Sem o texto, guardar a resposta deixaria uma caixa vazia e sem botão para pedir de novo
@@ -1430,6 +1459,7 @@ function ResolverContent() {
     return (
       <>
         <Espera
+          aviso={naoAbriu}
           aoTreinar={startWorkoutTreino}
           aoSimular={startWorkoutSimulado}
           foco={
@@ -1451,6 +1481,7 @@ function ResolverContent() {
   if (sessionMode === "result") {
     const getQuestionOutcome = (q: Question, idx: number): "acerto" | "erro" | "em_branco" => {
       const resp = answers[q.id];
+      if (foiAnulada(q.gabarito)) return "em_branco";
       if (hint5Used[idx] || resp === "DICA_5_REVELADA") {
         return "erro";
       }
@@ -1583,7 +1614,8 @@ function ResolverContent() {
   const corrigida = !isSimuladoAtivo && !isDiscursiva && !travada ? currentResult : undefined;
   const letraCerta = (corrigida?.gabarito ?? (travada ? currentQ.gabarito : undefined))?.trim().toUpperCase();
   const explicacao = resolucoesIa[currentQ.id];
-  const gabaritoLegivel = currentQ.gabarito && !isSpuriousGabarito(currentQ.gabarito, isDiscursiva) ? currentQ.gabarito : undefined;
+  const gabaritoLegivel = isSpuriousGabarito(currentQ.gabarito, isDiscursiva) ? undefined : gabaritoParaMostrar(currentQ.gabarito);
+  const anulada = !isDiscursiva && foiAnulada(currentQ.gabarito);
   const avaliando = loadingDiscursive || loadingIa;
   // O gabarito da discursiva só aparece com o parecer fechado e, no simulado, só na correção.
   const mostrarGabarito =
@@ -1609,15 +1641,13 @@ function ResolverContent() {
       dicas={hintsHistory[currentIndex] ?? (hints[currentIndex] ? [{ nivel: 1, dica: hints[currentIndex] }] : [])}
       nivel={currentHintLevel}
       desistiu={travada}
+      respondida={!travada && (!!currentResult || foiAnulada(currentQ.gabarito))}
       carregando={loadingHint}
       erro={showHint5ConfirmModal ? null : hintError}
       gabarito={gabaritoLegivel}
       guardada={isSimuladoAtivo}
       aoPedir={pedirDicaSocratica}
-      aoPular={() => {
-        setHintError(null);
-        setShowHint5ConfirmModal(true);
-      }}
+      aoPular={pedirResolucao}
     />
   );
 
@@ -1792,7 +1822,8 @@ function ResolverContent() {
             </div>
           ) : (
             !(travada && discursiveEval.veredito === "incorreto") && (
-              <Leitura {...VEREDITOS[discursiveEval.veredito]} modelo={discursiveEval.modelo} confianca={discursiveEval.confianca}>
+              <Leitura {...VEREDITOS[discursiveEval.veredito]} modelo={discursiveEval.modelo} confianca={discursiveEval.sem_referencia ? undefined : discursiveEval.confianca}>
+                {discursiveEval.sem_referencia && <SemGabarito />}
                 <Trecho
                   titulo="Parecer"
                   texto={
@@ -1857,7 +1888,7 @@ function ResolverContent() {
         />
       )}
 
-      <div className={s.mesa} data-prova={isSimuladoAtivo || undefined}>
+      <div className={s.mesa} data-prova={isSimuladoAtivo || undefined} data-resolucao={(!isSimuladoAtivo && hintsHistory[currentIndex]?.some((d) => d.nivel === 5)) || undefined}>
         {isSimuladoAtivo && <div className={s.lateral}>{cartao}</div>}
 
         <section className={s.questao}>
@@ -1890,7 +1921,7 @@ function ResolverContent() {
                     data-escolhida={(escolhida && !corrigida) || undefined}
                     data-errada={(escolhida && corrigida && !certa) || undefined}
                     data-certa={certa || undefined}
-                    disabled={(!isSimuladoAtivo && currentResult !== undefined) || travada}
+                    disabled={(!isSimuladoAtivo && (currentResult !== undefined || anulada)) || travada}
                     onClick={() => handleSelectOption(letra)}
                   >
                     <i>{letra}</i>
@@ -1912,9 +1943,11 @@ function ResolverContent() {
             </p>
           )}
 
-          {!isSimuladoAtivo && !isDiscursiva && !currentResult && !travada && (
+          {anulada && !isSimuladoAtivo && <p className="at-aviso mt-5">{AVISO_ANULADA}</p>}
+
+          {!isSimuladoAtivo && !isDiscursiva && !anulada && !currentResult && !travada && (
             <div className={s.responder}>
-              <button type="button" className="at-botao" onClick={() => handleSubmitCurrent()} disabled={submitting || !resposta}>
+              <button type="button" className="at-botao" onClick={() => { acabouDeConferir.current = true; handleSubmitCurrent(); }} disabled={submitting || !resposta}>
                 {submitting ? "Conferindo…" : "Conferir"}
               </button>
               {!resposta && <span className="at-apoio">Escolha uma alternativa.</span>}
@@ -1931,7 +1964,7 @@ function ResolverContent() {
 
           {corrigida && (
             <div className={s.resultado}>
-              <h3 role="status">
+              <h3 role="status" tabIndex={-1} ref={focarResultado}>
                 <i className={s.ponto} data-ponto={corrigida.acertou ? "cheio" : "vazado"} />
                 {corrigida.acertou ? "Certa." : "Ainda não."}
               </h3>
@@ -1945,7 +1978,9 @@ function ResolverContent() {
                 Esta questão volta para revisão {quandoRevisar(corrigida.sm2)}.
               </p>
               {explicacao ? (
-                <Leitura titulo="Explicação" modelo={explicacao.modelo} confianca={explicacao.confianca}>
+                <Leitura titulo="Explicação" modelo={explicacao.modelo} confianca={explicacao.conta_diverge || explicacao.sem_referencia ? undefined : explicacao.confianca}>
+                  {explicacao.conta_diverge && <ContaDiverge />}
+                  {explicacao.sem_referencia && <SemGabarito />}
                   <Trecho titulo="Passo a passo" texto={explicacao.diagnostico || ""} />
                   <Trecho titulo="Lema que decide" texto={explicacao.dica_proximo_passo} />
                   <label className="at-campo">

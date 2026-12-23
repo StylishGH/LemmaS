@@ -8,10 +8,15 @@ const Seta = () => (
 );
 
 /** Antes de começar: treinar, fazer um simulado rápido ou montar o seu. */
-export function Espera({ foco, aoTreinar, aoSimular }: { foco: React.ReactNode; aoTreinar: () => void; aoSimular: () => void }) {
+export function Espera({ foco, aviso, aoTreinar, aoSimular }: { foco: React.ReactNode; aviso?: string; aoTreinar: () => void; aoSimular: () => void }) {
   return (
     <div className={`at-pagina ${s.espera}`}>
       <div>
+        {aviso && (
+          <p role="alert" className="at-aviso mb-8" data-erro>
+            {aviso}
+          </p>
+        )}
         <h1 className="at-titulo">Como você quer resolver hoje?</h1>
         {foco}
       </div>

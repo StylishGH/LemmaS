@@ -1,10 +1,14 @@
 import { corrigirLatex, extrairEnunciadoEAlternativas } from "./math-parser";
 import { mathPreviewParts } from "./math-preview";
+import { separarTabelas } from "./tabela-markdown";
 
 /** Começo do enunciado, sem alternativas nem imagens, sem cortar fórmula no meio. */
 export function resumirEnunciado(enunciado: string | null | undefined, limite = 260): string {
   if (!enunciado) return "";
-  const corpo = corrigirLatex(extrairEnunciadoEAlternativas(enunciado).corpo)
+  const semTabela = separarTabelas(extrairEnunciadoEAlternativas(enunciado).corpo)
+    .map((p) => (p.tipo === "texto" ? p.texto : ""))
+    .join(" ");
+  const corpo = corrigirLatex(semTabela)
     .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
     // "\n" escrito como texto no banco, sem tocar em \nu, \neq e outros comandos
     .replace(/\\n(?![a-z])/g, " ")

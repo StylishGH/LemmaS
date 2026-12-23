@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
+import { ContinuarFiltro } from "@/components/atlas/ContinuarFiltro";
 import { Enunciado } from "@/components/atlas/Enunciado";
 import { MapaRevisoes } from "@/components/atlas/MapaRevisoes";
 import { Vistas } from "@/components/atlas/Vistas";
@@ -15,6 +16,7 @@ import {
   fonteDaQuestao,
   haQuanto,
   minutosPrevistos,
+  proximaVolta,
   quandoVolta,
   rotaDeHoje,
   tempoPorExtenso,
@@ -173,6 +175,7 @@ function Painel() {
               {rota.length > 0
                 ? <button type="button" className="at-botao" onClick={() => treinar(rota, "Revisão de hoje")}>Começar a revisão</button>
                 : <Link className="at-botao" href="/questoes">Escolher uma questão</Link>}
+              <ContinuarFiltro />
             </div>
           </section>
           {rota.length > 0 && <Fila rota={rota} />}
@@ -214,7 +217,7 @@ function Painel() {
         <section className={s.novas} aria-labelledby="titulo-novas">
           <h2 id="titulo-novas">{tituloNovas(novas)}</h2>
           <p className="at-apoio">
-            {estado === "pronto" ? "Você ainda não respondeu estas. Começam pela área em que você mais erra." : "Três questões do banco para experimentar."}
+            {estado !== "pronto" ? "Três questões do banco para experimentar." : painel.certas < painel.total ? "Você ainda não respondeu estas. Começam pela área em que você mais erra." : "Você ainda não respondeu estas."}
           </p>
           <ul>
             {novas.map((q) => (
@@ -235,7 +238,7 @@ function Hoje({ painel, rota }: { painel: DadosPainel; rota: Ponto[] }) {
   const paraRever = painel.pontos.filter((p) => p.volta <= 0);
   const frases = rota.length
     ? [`${paraRever.length > rota.length ? `Comece pelas ${rota.length} que esperam há mais tempo: cerca` : "Cerca"} de ${minutosPrevistos(rota, painel.tempoMedio)} min no seu ritmo.`]
-    : ["A próxima volta aparece aqui no dia certo. Enquanto isso, abra uma questão nova."];
+    : [proximaVolta(painel.pontos), "Enquanto isso, abra uma questão nova."];
   if (painel.sequencia > 1) frases.push(`Você está há ${painel.sequencia} dias seguidos estudando.`);
 
   return (

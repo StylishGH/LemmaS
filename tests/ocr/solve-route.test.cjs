@@ -18,6 +18,12 @@ new Function('require','exports',source)((name) => {
   if (name === '@/lib/rate-limit') return {enforceAiRateLimit:async()=> ({allowed:true,limit:30,remaining:29,retryAfterSeconds:60})};
   if (name === '@/lib/supabase-server') return {createClient:async()=> ({})};
   if (name === '@/lib/json-safe') return {safeParseJsonWithLatex:JSON.parse};
+  if (name === '@/lib/questao-de-referencia') return {questaoDeReferencia:async()=>null,sobreAFigura:()=>''};
+  if (name === '@/lib/avaliacao-sem-resposta' || name === '@/lib/gabarito') {
+    const alvo = {};
+    new Function('exports', ts.transpileModule(readFileSync(path.join(root,'frontend',`${name.slice(2)}.ts`),'utf8'), { compilerOptions: {module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022} }).outputText)(alvo);
+    return alvo;
+  }
   return frontendRequire(name);
 },moduleExports);
 function request(extra = {}) { return new NextRequest('http://localhost/api/ai/solve', {method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer fixture'},body:JSON.stringify({enunciado:'Diagonais de 5 e 7 cm. Qual a área?',gabarito:'D',imagem_base64:'data:image/png;base64,fixture',...extra})}); }

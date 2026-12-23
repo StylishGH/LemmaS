@@ -12,7 +12,7 @@ const NVIDIA_TEXT_MODELS = [
 
 const NVIDIA_VISION_MODELS = [
   "nvidia/nemotron-3.5-super-vl-120b-a12b",
-  "meta/llama-3.2-90b-vision-instruct",
+  "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
 ];
 
 export interface NvidiaContentOptions {

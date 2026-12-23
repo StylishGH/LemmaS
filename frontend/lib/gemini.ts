@@ -18,12 +18,19 @@ export interface GeminiContentOptions {
     mimeType: string;
     base64Data: string;
   };
+  /** Figura da questão, separada da foto do caderno. */
+  figura?: { mimeType: string; base64Data: string };
   temperature?: number;
   maxTokens?: number;
   timeoutMs?: number;
   /** Tempo total para a cascata. Texto longo (explicação, comparação) não cabe nos cortes curtos de timeoutMs. */
   prazoMs?: number;
+  /** Questão sem gabarito para conferir, ou com figura: começa pelo modelo mais forte e deixa pensar antes de responder. */
+  pensar?: boolean;
 }
+
+/** O que mais acertou nas questões sem gabarito, medido em 22/12/2026. */
+const MODELO_QUE_PENSA = "gemini-3-flash-preview";
 
 export interface GeminiResponse {
   text: string;
@@ -48,13 +55,16 @@ export async function generateGeminiContent(
     systemInstruction,
     jsonOutput = false,
     inlineImage,
+    figura,
     temperature = 0.2,
     maxTokens = 2048,
     timeoutMs = 10000,
     prazoMs,
+    pensar = false,
   } = options;
 
   const effectiveMaxTokens = jsonOutput ? Math.max(maxTokens, 1536) : maxTokens;
+  const modelos = pensar ? [MODELO_QUE_PENSA, ...GEMINI_MODELS.filter((m) => m !== MODELO_QUE_PENSA)] : GEMINI_MODELS;
 
   const inicio = Date.now();
   // Com prazo, o primeiro modelo pode usar até 65% dele; os outros ficam com o que sobrar
@@ -67,8 +77,8 @@ export async function generateGeminiContent(
   let lastError: Error | null = null;
   const falhas: string[] = [];
 
-  for (let idx = 0; idx < GEMINI_MODELS.length; idx++) {
-    const model = GEMINI_MODELS[idx];
+  for (let idx = 0; idx < modelos.length; idx++) {
+    const model = modelos[idx];
     const perModelTimeoutMs = limiteDoModelo(idx);
     if (idx > 0 && prazoMs && perModelTimeoutMs < prazoMs * 0.1) break;
 
@@ -84,16 +94,18 @@ export async function generateGeminiContent(
           },
         });
       }
+      if (figura) parts.push({ text: "Figura da questão:" }, { inlineData: { mimeType: figura.mimeType, data: figura.base64Data } });
       parts.push({ text: prompt });
 
       const payload: any = {
         contents: [{ parts }],
         generationConfig: {
           temperature,
-          maxOutputTokens: effectiveMaxTokens,
+          // O raciocínio também gasta deste limite
+          maxOutputTokens: pensar ? effectiveMaxTokens + 6144 : effectiveMaxTokens,
           ...(jsonOutput ? { response_mime_type: "application/json" } : {}),
-          ...(model.includes("gemini-3")
-            ? { thinkingConfig: { thinkingBudget: 0 } }
+          ...(pensar || model.includes("gemini-3")
+            ? { thinkingConfig: pensar ? { thinkingLevel: "low" } : { thinkingBudget: 0 } }
             : {}),
         },
       };

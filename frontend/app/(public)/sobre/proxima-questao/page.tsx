@@ -90,6 +90,7 @@ export default function ProximaQuestaoPage() {
       </section>
       <section>
         <h2>O que deu certo</h2>
+        <p>São só 8 questões de partida, as mesmas em que a regra foi escolhida, e o ganho veio de uma delas. Leia como pista, não como prova.</p>
         <table className={s.metodos}>
           <caption>Qualidade da ordem das três sugestões (nDCG@3)</caption>
           <tbody>

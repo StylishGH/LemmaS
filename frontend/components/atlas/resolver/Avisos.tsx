@@ -80,7 +80,7 @@ interface DesistenciaProps {
 export function ConfirmarDesistencia({ carregando, erro, aoFechar, aoDesistir }: DesistenciaProps) {
   return (
     <Janela titulo="Quer mesmo parar aqui?" aoFechar={aoFechar} largura={520} travada={carregando}>
-      <p className="mt-3">Você vai ver a resolução completa e o gabarito. Em troca, a questão conta como errada, não aceita mais resposta e volta para revisão amanhã.</p>
+      <p className="mt-3">Você vai ver a resolução completa. Em troca, a questão conta como errada, fecha para resposta neste treino e volta para revisão amanhã.</p>
       {erro && (
         <div role="alert" className="at-aviso mt-4" data-erro>
           <b>A resolução não carregou.</b>

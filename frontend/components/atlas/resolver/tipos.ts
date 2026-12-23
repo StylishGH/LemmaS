@@ -52,6 +52,10 @@ export interface DiagnosticoIaResult {
   status_resolucao: string;
   transcricao_latex?: string;
   diagnostico: string;
+  /** A IA resolveu por conta própria e chegou em outra resposta. */
+  conta_diverge?: boolean;
+  /** O banco não tem gabarito nem resolução desta questão. */
+  sem_referencia?: boolean;
   linha_do_erro?: string;
   dica_proximo_passo?: string;
   estrategia_identificada?: string;
@@ -68,6 +72,7 @@ export interface DiscursiveEvaluationResult {
   feedback_latex: string;
   precisa_revisao_humana: boolean;
   ocr_review_required?: boolean;
+  sem_referencia?: boolean;
   diagnostico?: string;
   modelo?: string;
   confianca?: number | string;
@@ -81,6 +86,13 @@ export interface Dica {
   dica: string;
   modelo?: string;
   confianca?: number;
+  /** A conta da IA não chegou no gabarito do banco. */
+  diverge?: boolean;
+  semReferencia?: boolean;
+  /** Resolução que veio com a questão, sem IA. */
+  doBanco?: boolean;
+  /** A IA não respondeu e a original está em outra língua. */
+  outraLingua?: boolean;
 }
 
 export type Desfecho = "acerto" | "erro" | "em_branco";

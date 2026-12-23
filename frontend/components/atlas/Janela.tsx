@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, type ReactNode } from "react";
 
 interface Props {
   titulo: string;
@@ -18,7 +18,8 @@ export function Janela({ titulo, aoFechar, children, largura = 560, travada = fa
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
 
-  useEffect(() => {
+  // Antes da pintura: ao sair, o dialog precisa fechar ainda dentro da página para o foco voltar a quem abriu
+  useLayoutEffect(() => {
     const d = ref.current;
     if (d && !d.open) d.showModal();
     return () => d?.close();

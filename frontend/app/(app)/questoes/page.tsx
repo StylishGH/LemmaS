@@ -14,6 +14,7 @@ import { useUserProfile } from "@/lib/use-user";
 import { obterFiltrosApiPerfil } from "@/lib/pedagogical-engine";
 import { QuestionPageCache } from "@/lib/question-page-cache";
 import { resumirEnunciado } from "@/lib/resumo-enunciado";
+import { guardarFiltro } from "@/lib/ultimo-filtro";
 
 const POR_PAGINA = 15;
 const CATEGORIAS = [
@@ -463,6 +464,8 @@ export default function BancoQuestoesPage() {
       subtopicoFiltro.filter((v) => v !== VAL_TODOS).forEach((v) => p.append("subtopico", v));
       if (busca.trim()) p.set("search", busca.trim());
       if (lemaFiltro) p.set("lema", lemaFiltro);
+      const nomes = [bancaFiltro, tipoProvaFiltro, materiaFiltro, topicoFiltro].map((v) => paramFromFiltro(v)).filter(Boolean).slice(0, 2);
+      guardarFiltro({ href: `/questoes?${p}`, nome: nomes.join(", ").replace(/,(?=\S)/g, ", ") });
       if (page > 1) p.set("pagina", String(page));
       const consulta = p.toString();
       const endereco = `${window.location.pathname}${consulta ? `?${consulta}` : ""}`;

@@ -5,13 +5,15 @@ import { useRef } from "react";
 import QuestionDiscussion from "@/components/community/QuestionDiscussion";
 import LemaBadge from "@/components/math/LemaBadge";
 import { lemaConferido } from "@/lib/lemas";
+import { foiAnulada, gabaritoParaMostrar } from "@/lib/gabarito";
 import { MathText } from "@/components/math/MathDisplay";
 import { hasImageAlternatives } from "@/lib/math-parser";
 import { nomeDaProva } from "../banco/FolhaQuestao";
+import { ContinuarFiltro } from "../ContinuarFiltro";
 import { Figura } from "../Figura";
 import { ProsaLema } from "../ProsaLema";
 import { Cartao } from "./Cartao";
-import { EscrevendoExplicacao, ExplicacaoNaoChegou, Leitura, Trecho } from "./Leitura";
+import { ContaDiverge, EscrevendoExplicacao, ExplicacaoNaoChegou, Leitura, SemGabarito, Trecho } from "./Leitura";
 import { quandoRevisar, type Desfecho, type DiagnosticoIaResult, type Question, type SubmitResult } from "./tipos";
 import s from "./resolver.module.css";
 
@@ -59,6 +61,7 @@ const quantas = (n: number, uma: string, varias: string) => `${n} ${n === 1 ? um
 function frase({ q, desfecho, resposta, desistiu, parcial }: ItemRevisao) {
   const certa = letraDo(q);
   if (desfecho === "acerto") return resposta && certa ? `Certa. Você marcou ${resposta}.` : "Certa. Sua resolução foi validada.";
+  if (foiAnulada(q.gabarito)) return "Anulada pela banca. Não conta no seu resultado.";
   if (desfecho === "em_branco") return certa ? `Em branco. O gabarito é ${certa}.` : "Em branco.";
   if (desistiu) return "Errada. Você abriu a resolução completa.";
   if (parcial) return "Certa em parte. Veja o que faltou na resolução.";
@@ -110,15 +113,19 @@ export function Resultado({ treino, itens, visiveis, minutos, segundos, filtro, 
         <div>
           {refazer.length > 0 && (
             <button type="button" className="at-botao" onClick={() => aoRefazer(refazer)}>
-              Refazer {refazer.length === 1 ? "a que faltou" : `as ${refazer.length}`} com ajuda
+              Refazer {quantas(refazer.length, "questão", "questões")} com ajuda
             </button>
           )}
           <button type="button" className="at-texto" onClick={aoVoltar}>
             Começar outra
           </button>
-          <Link href="/questoes" className="at-texto">
-            Ir às questões
-          </Link>
+          <ContinuarFiltro
+            reserva={
+              <Link href="/questoes" className="at-texto">
+                Ir às questões
+              </Link>
+            }
+          />
         </div>
       </div>
 
@@ -201,15 +208,17 @@ export function Resultado({ treino, itens, visiveis, minutos, segundos, filtro, 
                 })}
               </ul>
             )}
-            {!letraDo(aberta.q) && aberta.q.gabarito?.trim() && (
+            {!letraDo(aberta.q) && gabaritoParaMostrar(aberta.q.gabarito) && (
               <p className={`${s.gabarito} mt-5`}>
-                Gabarito: <MathText text={aberta.q.gabarito.trim()} />
+                Gabarito: <MathText text={gabaritoParaMostrar(aberta.q.gabarito)!} />
               </p>
             )}
             {aberta.sm2 && <p className="at-apoio mt-4">Esta questão volta para revisão {quandoRevisar(aberta.sm2)}.</p>}
 
             {explicacoes[aberta.q.id] ? (
-              <Leitura titulo="Explicação" modelo={explicacoes[aberta.q.id].modelo} confianca={explicacoes[aberta.q.id].confianca}>
+              <Leitura titulo="Explicação" modelo={explicacoes[aberta.q.id].modelo} confianca={explicacoes[aberta.q.id].conta_diverge || explicacoes[aberta.q.id].sem_referencia ? undefined : explicacoes[aberta.q.id].confianca}>
+                {explicacoes[aberta.q.id].conta_diverge && <ContaDiverge />}
+                {explicacoes[aberta.q.id].sem_referencia && <SemGabarito />}
                 <Trecho titulo="Passo a passo" texto={explicacoes[aberta.q.id].diagnostico} />
                 <Trecho titulo="Lema que decide" texto={explicacoes[aberta.q.id].dica_proximo_passo} />
               </Leitura>

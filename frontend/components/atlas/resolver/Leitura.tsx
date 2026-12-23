@@ -24,11 +24,25 @@ export function Leitura({ titulo, ponto, modelo, confianca, children }: Props) {
       </h3>
       {children}
       <p className="at-apoio text-xs">
-        Leitura da MathAI Engine{modelo ? ` (${modelo})` : ""}
+        <span title={modelo}>Leitura feita por IA</span>
         {confianca !== undefined && `, confiança ${porcento(confianca)}`}. Pode errar: confira com a sua conta.
       </p>
     </section>
   );
+}
+
+/** A IA resolveu e não chegou na letra do banco. Dizer isso vale mais que inventar uma conta que feche. */
+export function ContaDiverge() {
+  return (
+    <p className="at-aviso" data-erro>
+      A conta da IA não chegou no gabarito do banco. Um dos dois está errado: confira os passos e, se for o gabarito, use Avisar de um erro.
+    </p>
+  );
+}
+
+/** Sem gabarito no banco, a leitura só tem a conta da própria IA para se apoiar. */
+export function SemGabarito() {
+  return <p className="at-aviso">Esta questão não tem gabarito no banco. A IA fez a conta sozinha e pode ter errado: confira cada passo.</p>;
 }
 
 /** Trecho com título dentro de uma leitura. */

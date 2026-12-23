@@ -9,6 +9,7 @@ export async function GET() {
     const { data, error } = await supabase
       .from("questoes")
       .select("*")
+      .or("gabarito.is.null,gabarito.not.ilike.anulad*")
       .limit(50);
 
     if (error || !data || data.length === 0) {

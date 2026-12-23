@@ -13,6 +13,7 @@ const ler = (nome) => readFile(new URL(`../lib/${nome}.ts`, import.meta.url), "u
 const p = await import(compilar(await ler("painel")));
 const { resumirEnunciado } = await import(compilar((await ler("resumo-enunciado"))
   .replace('"./math-parser"', JSON.stringify(compilar(await ler("math-parser"))))
+  .replace('"./tabela-markdown"', JSON.stringify(compilar(await ler("tabela-markdown"))))
   .replace('"./math-preview"', JSON.stringify(compilar(await ler("math-preview"))))));
 
 const questao = (id, materia = "Álgebra", extra = {}) => ({ id, banca: "EEAR", ano: 2017, materia, topico: materia, resumo: `Questão ${id}`, figura: null, ...extra });

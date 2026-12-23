@@ -133,8 +133,9 @@
   b {
     font-weight: 600;
   }
+  /* No acento, e não na cor do texto: em botão cheio a cor do texto é a do fundo, e o contorno sumia */
   :focus-visible {
-    outline: 3px solid currentColor;
+    outline: 3px solid var(--traco);
     outline-offset: 4px;
   }
 
@@ -376,6 +377,10 @@
     border: 2px solid var(--tinta);
     border-radius: 50%;
   }
+  /* Quadrado é para marcar várias; redondo é para escolher uma */
+  .at-opcao:has(input[type="checkbox"])::before {
+    border-radius: 0;
+  }
   .at-opcao:hover::before {
     border-color: var(--traco);
   }
@@ -589,6 +594,34 @@
     padding: 30px var(--respiro) 56px;
   }
   /* Aviso de cookies: fica embaixo, não tranca a página */
+  /* Tabela dentro do enunciado. Se não couber, só ela rola para o lado */
+  .at-tabela {
+    display: block;
+    max-width: 100%;
+    margin: 16px 0;
+    overflow-x: auto;
+  }
+  .at-tabela > [role="table"] {
+    display: table;
+    border-collapse: collapse;
+  }
+  .at-tabela [role="row"] {
+    display: table-row;
+  }
+  .at-tabela :is([role="cell"], [role="columnheader"]) {
+    display: table-cell;
+    min-width: 44px;
+    height: 40px;
+    padding: 8px 14px;
+    border: 1px solid var(--linha);
+    vertical-align: middle;
+    text-align: left;
+  }
+  .at-tabela [role="columnheader"] {
+    background: var(--leve);
+    font-weight: 600;
+  }
+
   .at-cookies {
     position: fixed;
     inset: auto 0 0;

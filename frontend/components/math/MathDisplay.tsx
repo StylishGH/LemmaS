@@ -5,6 +5,7 @@ import katex from "katex";
 import "katex/dist/katex.min.css";
 import { resolveFigureUrl, getFallbackFigureUrl } from "@/lib/image-url";
 import { KATEX_MACROS, cleanLatexForKatex, renderMathText } from "@/lib/math-sanitize";
+import { separarTabelas, type TabelaLida } from "@/lib/tabela-markdown";
 export { KATEX_MACROS, cleanLatexForKatex, sanitizeMathText, renderMathText, TOKEN_REAL } from "@/lib/math-sanitize";
 
 interface MathDisplayProps {
@@ -238,9 +239,45 @@ interface MathTextProps {
   className?: string;
 }
 
+/** Papéis em vez de <table>: o enunciado também aparece dentro de parágrafos, onde <table> não pode entrar. */
+function Tabela({ cabecalho, linhas }: TabelaLida) {
+  return (
+    <span className="at-tabela">
+      <span role="table">
+        {cabecalho && (
+          <span role="row">
+            {cabecalho.map((c, i) => (
+              <span key={i} role="columnheader">
+                {c && <MathText text={c} />}
+              </span>
+            ))}
+          </span>
+        )}
+        {linhas.map((linha, i) => (
+          <span key={i} role="row">
+            {linha.map((c, j) => (
+              <span key={j} role="cell">
+                {c && <MathText text={c} />}
+              </span>
+            ))}
+          </span>
+        ))}
+      </span>
+    </span>
+  );
+}
+
 export function MathText({ text, className = "" }: MathTextProps) {
+  const pedacos = separarTabelas(text);
+  if (pedacos.some((p) => p.tipo === "tabela")) {
+    return (
+      <span className={`block max-w-full ${className}`}>
+        {pedacos.map((p, i) => (p.tipo === "tabela" ? <Tabela key={i} {...p.tabela} /> : <MathText key={i} text={p.texto} />))}
+      </span>
+    );
+  }
   const parts = renderMathText(text);
-  
+
   return (
     <span className={`inline-block max-w-full whitespace-pre-line leading-relaxed ${className}`}>
       {parts.map((part, i) => {

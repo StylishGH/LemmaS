@@ -361,6 +361,9 @@ export function MapaLemas({ lemas, total, porAssunto }: Props) {
           <Link className="at-botao" href="/questoes">
             Escolher uma questão
           </Link>
+          <p className={s.semConta}>
+            Dá para olhar sem conta. <Link href="/login?tab=signup">Criar a sua é grátis</Link>.
+          </p>
         </div>
         <div className={s.pergunta}>
           <p>

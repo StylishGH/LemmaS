@@ -49,6 +49,20 @@ test("se o primeiro modelo trava, o segundo ainda tem tempo e o prazo total vale
   assert.ok(Date.now() - t < 1000);
 });
 
+test("questão sem gabarito começa pelo modelo que pensa, com espaço para o raciocínio", async () => {
+  const pedidos = [];
+  globalThis.fetch = async (url, opcoes) => {
+    pedidos.push([modeloDe(url), JSON.parse(opcoes.body).generationConfig]);
+    return pedidos.length === 1 ? new Response("{}", { status: 429 }) : doGemini();
+  };
+  const r = await generateGeminiContent({ prompt: "x", prazoMs: 5000, maxTokens: 3072, pensar: true });
+  assert.deepEqual(pedidos.map(([m]) => m), ["gemini-3-flash-preview", "gemini-flash-lite-latest"]);
+  assert.deepEqual(pedidos[0][1].thinkingConfig, { thinkingLevel: "low" });
+  assert.ok(pedidos[0][1].maxOutputTokens > 9000);
+  assert.deepEqual(pedidos[1][1].thinkingConfig, { thinkingLevel: "low" });
+  assert.equal(r.model, "gemini-flash-lite-latest");
+});
+
 test("quando todos falham, o erro diz o motivo de cada modelo", async () => {
   globalThis.fetch = async (url) => new Response("{}", { status: modeloDe(url).includes("lite") ? 429 : 503 });
   await assert.rejects(generateGeminiContent({ prompt: "x", prazoMs: 5000 }), (e) => (e.message.match(/HTTP (429|503)/g) || []).length === 3);
@@ -64,7 +78,8 @@ test("a reserva respeita o prazo total somando os modelos", async () => {
 test("explicação e comparação usam o prazo longo, dentro do limite da rota", async () => {
   const solve = await ler("app/api/ai/solve/route.ts");
   assert.match(solve, /PRAZO_DA_ROTA_MS = 28000/);
-  assert.match(solve, /maxDuration = 30/);
+  assert.match(solve, /PRAZO_COM_CALMA_MS = 50000/);
+  assert.match(solve, /maxDuration = 60/);
   assert.equal([...solve.matchAll(/prazoMs:/g)].length, 2);
   assert.match(await ler("app/api/ai/compare/route.ts"), /prazoMs: Math\.max\(2000, remainingMs\(\) - 500\)/);
 });
