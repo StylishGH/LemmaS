@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Portfolio } from "@/components/landing/Portfolio";
 
 const TITULO = "LemmaS por dentro: dados, modelos e código";
-const DESCRICAO = "O projeto de ciência de dados por trás do LemmaS: extração de provas em PDF, classificação de questões, teste de recomendação e IA com conferência.";
+const DESCRICAO = "O painel dizia que 98,8% das questões tinham lema. A maioria era enchimento. O diagnóstico, o teste e o plano com metas do projeto de dados do LemmaS.";
 
 export const metadata: Metadata = {
   title: { absolute: TITULO },

@@ -690,95 +690,6 @@
   transition: transform 200ms var(--curva);
 }
 
-/* O projeto de ciência de dados */
-.projeto {
-  background: var(--folha);
-}
-.projeto h2 {
-  max-width: 17ch;
-}
-.projeto h3 {
-  font-size: 24px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-}
-.etapas {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  margin-top: clamp(40px, 5vw, 64px);
-}
-.etapas li {
-  position: relative;
-  padding: 34px 26px 0 0;
-}
-.etapas li::before {
-  content: "";
-  position: absolute;
-  top: 8px;
-  right: 0;
-  left: 0;
-  height: 4px;
-  background: var(--traco);
-}
-.etapas li:last-child::before {
-  right: auto;
-  width: 10px;
-}
-.etapas li::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: var(--traco);
-}
-.etapas a {
-  text-decoration: underline;
-  text-underline-offset: 0.22em;
-}
-.etapas a:hover {
-  color: var(--traco-texto);
-}
-.etapas b,
-.separados dt {
-  display: block;
-  font-weight: 600;
-}
-.projeto .duas {
-  margin-top: clamp(56px, 6vw, 88px);
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
-}
-.separados {
-  margin: 16px 0 22px;
-}
-.separados > div {
-  padding: 14px 0;
-  border-top: 1px solid var(--linha);
-}
-.barras {
-  margin-top: 14px;
-}
-.barras a {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 5px 16px;
-  padding: 7px 0;
-}
-.barras a > :nth-child(2) {
-  font-variant-numeric: tabular-nums;
-}
-.barras i {
-  grid-column: 1 / -1;
-  height: 8px;
-  background: var(--tinta);
-  transition: background-color 160ms var(--curva);
-}
-.barras a:hover i {
-  background: var(--traco);
-}
-
 /* Quem faz */
 .quemFaz {
   display: grid;
@@ -928,7 +839,6 @@
   }
   .duas,
   .indice .duas,
-  .projeto .duas,
   .indiceTopo,
   .rotasTopo,
   .bussola,
@@ -946,31 +856,6 @@
   }
   .topo > a:first-child {
     font-size: 27px;
-  }
-}
-@media (max-width: 1000px) {
-  /* As etapas viram uma rota de cima para baixo */
-  .etapas {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .etapas li {
-    max-width: 60ch;
-    padding: 0 0 24px 40px;
-  }
-  .etapas li::before,
-  .etapas li:last-child::before {
-    top: 10px;
-    right: auto;
-    bottom: -4px;
-    left: 8px;
-    width: 4px;
-    height: auto;
-  }
-  .etapas li:last-child::before {
-    display: none;
-  }
-  .etapas li::after {
-    top: 3px;
   }
 }
 @media (max-width: 760px) {
@@ -1046,8 +931,7 @@
 @media (prefers-reduced-motion: reduce) {
   .no::before,
   .matriz i,
-  .agulha,
-  .barras i {
+  .agulha {
     transition: none;
   }
   .no::after,

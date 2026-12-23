@@ -1,70 +1,53 @@
-"use client";
-
+import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
 import { LinksLegais } from "@/components/atlas/AvisoCookies";
 import { BotaoNoite } from "@/components/atlas/BotaoNoite";
 import { Marca } from "@/components/atlas/Marca";
 import { PROJETO_DADOS, REPO } from "@/lib/repositorios";
-import { ASSUNTOS, enderecoBanco, numero, porMateria, type DadosVitrine } from "./dados";
+import { CampoQuestoes } from "./CampoQuestoes";
+import { Piloto } from "./Piloto";
+import { numero } from "./dados";
+import { ENCHIMENTO, SEM_LEMA, TOTAL } from "./portfolio-dados";
 import s from "./landing.module.css";
 import p from "./portfolio.module.css";
 
-/** O caminho de uma questão, na ordem em que acontece. */
-const ETAPAS = [
-  ["Extrair", "PyMuPDF tira texto e figuras das provas em PDF. Olimpíada vem de bases prontas, como a MathNet."],
-  ["Limpar", "Pandas e regex separam cada questão. A IA só entra para consertar fórmula quebrada."],
-  ["Classificar", "Cada questão recebe prova, matéria, tópico e dificuldade, e vai para o Postgres."],
-  ["Aproximar", "Texto e lemas em comum apontam a próxima questão. Está em teste."],
-  ["Acompanhar", "Cada resposta vira dado, e o SM‑2 calcula o dia em que a questão volta."],
-];
-
-/* nDCG@3 médio dos cinco avaliadores no piloto. Os detalhes estão em /sobre/proxima-questao. */
-const METODOS: [string, number][] = [
-  ["Só o texto", 0.828],
-  ["Texto, lemas e forma da fórmula", 0.856],
-  ["Texto e lemas", 0.924],
+/** Os nove objetivos do projeto de dados, na ordem. O primeiro está em andamento. */
+const PLANO = [
+  ["Quanto do banco está certo?", "Base recriada com um comando e nenhum lema de enchimento"],
+  ["Um modelo simples classifica pelo enunciado?", "F1 macro de 0,80 em matéria"],
+  ["A IA chega ao gabarito?", "80% de acerto em provas militares de 2026"],
+  ["O lema se acha pela resolução ou pelo enunciado?", "90% de precisão nas ligações publicadas"],
+  ["Uma fórmula supera embeddings sozinhos?", "Vencer em nDCG@3"],
+  ["Qual é a melhor questão para revisar?", "2 úteis entre as 3 primeiras"],
+  ["Buscar o lema melhora a dica?", "Menos erros, sem revelar a resposta"],
+  ["Dá para revisar o lema sem repetir a questão?", "Fluxo testado de ponta a ponta"],
+  ["Uma questão nova acha seu lugar sozinha?", "Até 5% de erro nas que entram direto"],
 ];
 
 const arquivo = (caminho: string) => `${REPO}/blob/main/${caminho}`;
-const PECAS: [string, string, string, string][] = [
-  ["Dados", "Python, Pandas, PyMuPDF", "Das provas em PDF ao banco classificado.", arquivo("docs/data-pipeline.md")],
-  ["Banco", "Postgres, Supabase", "Acesso por linha: cada aluno só lê o que é dele.", arquivo("data/schemas/04_production_rls_hardening.sql")],
-  ["Modelos", "BGE-M3, nDCG", "Vetores de texto e avaliação das sugestões.", arquivo("data/notebooks/classifica%C3%A7%C3%A3o_lemas_quest%C3%B5es.ipynb")],
-  ["IA", "FastAPI, Gemini, Nemotron, DeepSeek", "Escolhe o modelo pelo trabalho e troca quando um cai.", arquivo("backend/app/services/mathai/gateway.py")],
-  ["Conferência", "SymPy", "Refaz a conta por regra, sem depender da IA.", arquivo("backend/app/services/mathai/arithmetic.py")],
-  ["Site", "Next.js, TypeScript, KaTeX", "Lousa, simulados e a revisão espaçada.", arquivo("frontend/lib/sm2.ts")],
+const PECAS = [
+  ["Diagnóstico e plano", "O painel, as nove metas e os arquivos do piloto", "Repositório", PROJETO_DADOS],
+  ["Das provas ao banco", "Python, Pandas e PyMuPDF, com IA só para fórmula quebrada", "Documento", arquivo("docs/data-pipeline.md")],
+  ["Segurança dos dados", "Postgres com regras de acesso linha por linha", "SQL", arquivo("data/schemas/04_production_rls_hardening.sql")],
+  ["IA em produção", "FastAPI que escolhe o modelo pelo trabalho e troca quando um cai", "Python", arquivo("backend/app/services/mathai/gateway.py")],
+  ["Conferência da conta", "SymPy refaz o passo, sem depender da IA", "Python", arquivo("backend/app/services/mathai/arithmetic.py")],
+  ["Revisão espaçada", "SM‑2 calcula o dia em que cada questão volta", "TypeScript", arquivo("frontend/lib/sm2.ts")],
 ];
 
-const Fora = ({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) => (
-  <a href={href} className={className} target="_blank" rel="noreferrer">
+const Fora = ({ href, children }: { href: string; children: React.ReactNode }) => (
+  <a href={href} target="_blank" rel="noreferrer">
     {children}
   </a>
 );
 
 export function Portfolio() {
-  const [dados, setDados] = useState<DadosVitrine | null>(null);
-  useEffect(() => {
-    fetch("/api/vitrine")
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
-      .then(setDados)
-      .catch((e) => console.warn("Portfólio sem dados do acervo:", e));
-  }, []);
-  const linhas = useMemo(() => {
-    const soma = porMateria(dados?.provas);
-    return ASSUNTOS.map((m) => [m, soma[m] || 0] as const)
-      .filter(([, n]) => n > 0)
-      .sort((a, b) => b[1] - a[1]);
-  }, [dados]);
-  const maior = linhas[0]?.[1] || 1;
-
   return (
-    <div className={s.pagina} data-landing>
-      <header className={s.topo}>
+    <div className={s.pagina}>
+      <header className={`${s.topo} ${p.noite}`}>
         <Marca href="/portfolio" rotulo="LemmaS por dentro, início" />
         <nav aria-label="Nesta página">
-          <a href="#resultado">Resultado</a>
-          <a href="#dados">Dados</a>
+          <a href="#teste">O teste</a>
+          <a href="#plano">O plano</a>
           <a href="#codigo">Código</a>
           <a href="#contato">Contato</a>
         </nav>
@@ -75,147 +58,116 @@ export function Portfolio() {
       </header>
 
       <main>
-        <section className={p.abertura}>
-          <h1>Da prova em PDF à próxima questão.</h1>
-          <div>
-            <p>
-              Sou Guilherme Henrique e construí o LemmaS dos dados ao site
-              {dados ? `: ${numero(dados.total)} questões de matemática, modelos em teste e uma IA que passa por conferência.` : ", com modelos em teste e uma IA que passa por conferência."}
-            </p>
-            <Fora className="at-botao" href={REPO}>
-              Ver o código
-            </Fora>
+        <section className={`${p.noite} ${p.abertura}`}>
+          <h1>
+            <span>O número era bom.</span> <span>O dado, não.</span>
+          </h1>
+          <CampoQuestoes>
+            <p>Sou Guilherme Henrique. No meu banco de matemática, 98,8% das questões tinham um lema ligado. Fui ler os lemas, e a maioria não dizia nada.</p>
+          </CampoQuestoes>
+        </section>
+
+        <section className={p.descoberta} id="descoberta">
+          <h2>O painel media se existia. Não se fazia sentido.</h2>
+          <div className={p.quadro}>
+            <div>
+              <Image
+                src="/images/painel-base-crua.webp"
+                width={1315}
+                height={745}
+                sizes="(max-width: 640px) 330vw, 1320px"
+                alt="Painel do Power BI da fase 1. O cartão marcado mostra 1,2% das questões sem lema associado."
+              />
+              <i />
+            </div>
           </div>
-          <ol className={s.etapas}>
-            {ETAPAS.map(([nome, texto]) => (
-              <li key={nome}>
-                <b>{nome}</b>
-                {texto}
+          <div className={p.achado}>
+            <div>
+              <p>Fiz este painel no Power BI. Só 1,2% das questões apareciam sem lema, e parecia resolvido. Aí abri o catálogo e encontrei isto, ligado a 45 questões:</p>
+              <p className={p.falso}>“Lema Combinatório Tático: Padrão #103”</p>
+              <p>Não é um lema. É um nome gerado para encher a tabela. Uma consulta mostrou o tamanho do problema.</p>
+            </div>
+            <div>
+              <div className={p.sql}>
+                <pre tabIndex={0} aria-label="Consulta SQL">
+                  <b>select</b> count(*){"\n"}
+                  <b>from</b> questoes q{"\n"}
+                  <b>join</b> lemmas l{"\n"}
+                  {"  "}
+                  <b>on</b> l.codigo = q.lema_codigo{"\n"}
+                  <b>where</b> l.titulo ~ {"'#\\s*[0-9]+'"};
+                </pre>
+                <p>
+                  <span>Ligações para enchimento</span>
+                  <b>
+                    {numero(ENCHIMENTO)} de {numero(TOTAL - SEM_LEMA)}
+                  </b>
+                </p>
+              </div>
+              <p className={p.fonte}>Contagem de 23 de dezembro de 2026.</p>
+            </div>
+          </div>
+        </section>
+
+        <section id="teste" className={p.teste}>
+          <h2>Com o lema certo, a próxima questão melhora?</h2>
+          <p>
+            Quem erra precisa treinar a mesma ideia, não as mesmas palavras. Comparei duas formas de sugerir, em 8 questões. Escolha uma e veja o que cada forma indicou.
+          </p>
+          <Piloto />
+          <div className={p.limite}>
+            <p>Em 7 das 8, nada mudou. O ganho inteiro veio de uma questão.</p>
+            <div>
+              <p>
+                Na média, a nota foi de 0,83 para 0,92. Tirando essa questão, os dois jeitos empatam. E a regra foi escolhida nas mesmas 8 em que foi testada. É pista, não
+                prova, e por isso a sugestão ainda não está no ar.
+              </p>
+              <p className={p.fonte}>
+                Nota: nDCG@3. Texto comparado com BGE‑M3. Duas pessoas e três IAs avaliaram 65 pares de 0 a 3, sem saber qual método sugeriu cada um. Dois enunciados tinham
+                defeito. Sem eles, a nota vai de 0,70 para 0,79.
+              </p>
+              <Link className="at-texto" href="/sobre/proxima-questao">
+                Ver o teste completo
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        <section id="plano" className={`${p.noite} ${p.plano}`}>
+          <h2>Nove perguntas, com a meta escrita antes.</h2>
+          <ol>
+            {PLANO.map(([pergunta, meta], i) => (
+              <li key={pergunta}>
+                <span>
+                  <b>{pergunta}</b>
+                  {i === 0 && <em> (em andamento)</em>}
+                </span>
+                <span>{meta}</span>
               </li>
             ))}
           </ol>
         </section>
 
-        <section className={s.projeto} id="resultado">
-          <h2>Qual questão ajuda quem acabou de errar?</h2>
-          <div className={s.duas}>
-            <div className={p.texto}>
-              <p>
-                A mais parecida no texto nem sempre treina o mesmo raciocínio. Testei juntar o texto, em vetores do BGE-M3, com os lemas que cada questão usa.
-              </p>
-              <p>Duas pessoas e três IAs deram nota a 65 pares sem saber qual método sugeriu cada um. Texto com lemas ficou na frente.</p>
-              <p>
-                <b>O limite:</b> são só 8 questões de partida, as mesmas em que a regra foi escolhida, e o ganho veio de uma delas. É pista, não prova. Por isso ainda
-                não está no ar.
-              </p>
-              <Link className="at-botao" href="/sobre/proxima-questao">
-                Ver o teste completo
-              </Link>
-            </div>
-            <figure className={p.metodos}>
-              <figcaption>
-                <b>Qualidade da ordem das sugestões</b>
-                nDCG@3 médio. O valor 1 é a ordem perfeita.
-              </figcaption>
-              <dl>
-                {METODOS.map(([nome, valor], i) => (
-                  <div key={nome} data-melhor={i === METODOS.length - 1 || undefined}>
-                    <dt>{nome}</dt>
-                    <dd>
-                      <i style={{ width: `${valor * 100}%` }} />
-                      <span>{valor.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </figure>
-          </div>
-        </section>
-
-        <section id="dados">
-          <h2>O dado errado também conta.</h2>
-          <div className={s.duas}>
-            <div className={p.texto}>
-              <p>
-                Quase toda questão tinha um lema ligado a ela. Fui conferir, e 75% das ligações apontavam para textos de enchimento. Tirei do site e recomecei a
-                classificação, agora com revisão humana.
-              </p>
-              <p>Desde então, três coisas ficam separadas no banco:</p>
-              <dl className={s.separados}>
-                <div>
-                  <dt>O que o aluno fez</dt>
-                  <dd>Fica guardado como chegou.</dd>
-                </div>
-                <div>
-                  <dt>O que a IA achou</dt>
-                  <dd>É hipótese, com o nome do modelo que escreveu.</dd>
-                </div>
-                <div>
-                  <dt>O que foi confirmado</dt>
-                  <dd>Só vale com gabarito, regra de conta ou uma pessoa.</dd>
-                </div>
-              </dl>
-              <Fora className="at-texto" href={PROJETO_DADOS}>
-                Acompanhar a nova classificação
-              </Fora>
-            </div>
-            {linhas.length > 0 && (
-              <div className={p.materias}>
-                <h3>Questões por matéria</h3>
-                <ul className={s.barras}>
-                  {linhas.map(([m, n]) => (
-                    <li key={m}>
-                      <Link href={enderecoBanco(undefined, m)}>
-                        <span>{m}</span>
-                        <span>{numero(n)}</span>
-                        <i style={{ width: `${Math.max(0.6, (n / maior) * 100)}%` }} />
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
-        </section>
-
-        <section className={s.projeto} id="codigo">
-          <h2>Cada peça, com o código aberto.</h2>
+        <section id="codigo">
+          <h2>Onde está cada coisa.</h2>
           <ul className={p.pecas}>
-            {PECAS.map(([nome, usa, faz, href]) => (
+            {PECAS.map(([nome, faz, formato, href]) => (
               <li key={nome}>
                 <Fora href={href}>
                   <b>{nome}</b>
                   <span>{faz}</span>
-                  <span>{usa}</span>
+                  <span>{formato}</span>
                 </Fora>
               </li>
             ))}
           </ul>
         </section>
-
-        <section id="estado">
-          <h2>O que já funciona e o que é teste.</h2>
-          <dl className={p.estado}>
-            <div>
-              <dt>No ar</dt>
-              <dd>Banco de questões, lousa, leitura de foto, dicas, simulados e revisão espaçada por SM‑2.</dd>
-            </div>
-            <div>
-              <dt>Em teste</dt>
-              <dd>Sugestão da próxima questão por lema e um agendador inspirado no FSRS, ainda sem calibração com alunos.</dd>
-            </div>
-            <div>
-              <dt>Em estudo</dt>
-              <dd>Dificuldade por Teoria de Resposta ao Item e previsão do que o aluno já domina.</dd>
-            </div>
-          </dl>
-        </section>
       </main>
 
-      <footer className={s.rodape} id="contato">
+      <footer className={`${s.rodape} ${p.fim}`} id="contato">
         <div>
           <div>
-            <h2>Vamos conversar.</h2>
+            <h2>Vamos conversar?</h2>
             <p>Estudo Licenciatura em Matemática na UFF e Ciência de Dados. O LemmaS é onde as duas se encontram.</p>
           </div>
           <a className="at-botao" href="mailto:ghmendes@id.uff.br">
