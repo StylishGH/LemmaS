@@ -60,7 +60,7 @@ export function Portfolio() {
       <main>
         <section className={`${p.noite} ${p.abertura}`}>
           <h1>
-            <span>O número era bom.</span> <span>O dado, não.</span>
+            <span>O número era bom.</span> <span>Os dados, não.</span>
           </h1>
           <CampoQuestoes>
             <p>Sou Guilherme Henrique. No meu banco de matemática, 98,8% das questões tinham um lema ligado. Fui ler os lemas, e a maioria não dizia nada.</p>
