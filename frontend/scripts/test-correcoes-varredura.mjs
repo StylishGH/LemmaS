@@ -93,3 +93,32 @@ test("progresso só volta para a mesma sessão, e aba cheia não quebra", () => 
     delete globalThis.window;
   }
 });
+
+test("conta curta no nome do lema também vira fórmula", () => {
+  const contas = (t) => pedacosDaProsa(t).filter((x) => x.conta).map((x) => x.texto.replace(/\s+/g, " ").trim());
+  assert.deepEqual(contas("A base média (B + b)/2 do trapézio"), ["(B + b) / 2"]);
+  assert.deepEqual(contas("Quando distribuem-se n+1 objetos em n recipientes"), ["n + 1"]);
+  assert.deepEqual(contas("Raiz complexa a + bi de um polinômio real"), ["a + bi"]);
+  assert.deepEqual(contas("Cateto |r1 - r2| no triângulo"), ["|r_{1} - r_{2}|"]);
+});
+
+test("o nome não repete a mesma conta entre parênteses", () => {
+  const nome = (t) => pedacosDaProsa(t).map((x) => (x.conta ? `$${x.texto.replace(/\s+/g, " ")}$` : x.texto)).join("");
+  assert.equal(nome("Integral de 1/x (1/x)"), "Integral de $1 / x$");
+  assert.equal(nome("Integral de √x (\\sqrt{x})"), "Integral de $\\sqrt{x}$");
+  assert.equal(nome("Integral de x ln x (x \\ln x)"), "Integral de $x\\,\\ln x$");
+  // Parênteses que dizem outra coisa ficam
+  assert.match(nome("Derivada de Recíproco (1/x)"), /Recíproco \$\(1 \/ x\)\$/);
+});
+
+test("nome com traço ou barra não é conta", () => {
+  for (const t of ["Triângulo 30-60-90", "Regra 68-95-99,7", "Intervalos de confiança e testes A/B", "Ângulos Interna/Externa", "Provas IME/ITA", "Teorema de Bolzano-Weierstrass"])
+    assert.equal(pedacosDaProsa(t).some((x) => x.conta), false, t);
+  assert.match(pedacosDaProsa("Quando z^n = 1 (com omega = cis(2pi/n))").map((x) => (x.conta ? "#" : x.texto)).join(""), /\(com #\)/);
+});
+
+test("norma e função que não fechou", () => {
+  const contas = (t) => pedacosDaProsa(t).filter((x) => x.conta).map((x) => x.texto.replace(/\s+/g, " ").trim());
+  assert.deepEqual(contas("o módulo do produto vetorial ||u x v|| (ou vice-versa)"), ["\\|u \\times v\\|"]);
+  assert.deepEqual(contas("Maximizar a log-verossimilhança ln P(y|x, w) equivale"), []);
+});

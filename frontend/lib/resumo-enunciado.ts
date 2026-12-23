@@ -13,6 +13,7 @@ export function resumirEnunciado(enunciado: string | null | undefined, limite = 
     // "\n" escrito como texto no banco, sem tocar em \nu, \neq e outros comandos
     .replace(/\\n(?![a-z])/g, " ")
     .replace(/\*\*/g, "")
+    .replace(/(?<![\w*])\*(\p{L}[^*$\n]{0,60})\*(?!\w)/gu, "$1")
     .replace(/\s+/g, " ")
     .trim();
   return mathPreviewParts(corpo, limite)

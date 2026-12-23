@@ -23,8 +23,8 @@ export function PedirLogin({ sessaoCaiu = false, aoFechar }: { sessaoCaiu?: bool
       </Janela>
     );
   return (
-    <Janela titulo="Entre para responder" aoFechar={aoFechar} largura={480}>
-      <p className="mt-3">Com a conta, sua resposta fica guardada, a questão volta na hora certa de revisar e a MathAI Engine lê a sua resolução. É grátis.</p>
+    <Janela titulo="Entre para continuar" aoFechar={aoFechar} largura={480}>
+      <p className="mt-3">Com a conta, a MathAI Engine lê a sua resolução, suas respostas ficam guardadas e cada questão volta na hora certa de revisar. É grátis.</p>
       <div className={s.acoesJanela}>
         <Link href={`/login?redirectTo=${aqui()}`} className="at-botao">
           Entrar

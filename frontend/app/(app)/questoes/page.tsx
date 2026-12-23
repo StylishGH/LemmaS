@@ -6,6 +6,7 @@ import { CriarSimuladoModal } from "@/components/CriarSimuladoModal";
 import ReportarQuestaoModal from "@/components/ReportarQuestaoModal";
 import { Enunciado } from "@/components/atlas/Enunciado";
 import { ProsaLema } from "@/components/atlas/ProsaLema";
+import { Comecar } from "@/components/atlas/banco/Comecar";
 import { Filtros, type Assunto } from "@/components/atlas/banco/Filtros";
 import { Dificuldade, FolhaQuestao, nomeDaProva, type Question } from "@/components/atlas/banco/FolhaQuestao";
 import { Trilha } from "@/components/atlas/banco/Trilha";
@@ -14,6 +15,7 @@ import { useUserProfile } from "@/lib/use-user";
 import { obterFiltrosApiPerfil } from "@/lib/pedagogical-engine";
 import { QuestionPageCache } from "@/lib/question-page-cache";
 import { resumirEnunciado } from "@/lib/resumo-enunciado";
+import type { RespostaConferida } from "@/lib/conferir-resposta";
 import { guardarFiltro } from "@/lib/ultimo-filtro";
 import { useFolhaNoCelular } from "@/lib/use-folha";
 
@@ -36,6 +38,10 @@ const PRIORITIZED_BANCAS = [
 // O valor coringa ("Todas"/"Todos") sozinho significa "sem filtro".
 // ============================================================
 
+/** As da primeira pergunta. O resto do acervo está no filtro Prova. */
+const PROVAS_DO_COMECO = ["ENEM", "FUVEST", "UNICAMP", "CEDERJ", "EEAR", "ESA", "EsPCEx", "EPCAR", "Colégio Naval", "AFA", "EFOMM", "Escola Naval", "IME", "ITA"];
+const OLIMPIADAS = "Olimpíadas";
+
 const VAL_TODAS = "Todas";
 const VAL_TODOS = "Todos";
 
@@ -55,7 +61,7 @@ const paramFromFiltro = (arr: string[]) => {
 
 export default function BancoQuestoesPage() {
   const router = useRouter();
-  const { profile, loading: userLoading } = useUserProfile();
+  const { profile, isAuthenticated, loading: userLoading } = useUserProfile();
 
   // Estado dos filtros — todos multi-select (arrays)
   const [bancaFiltro, setBancaFiltro] = useState<string[]>([VAL_TODAS]);
@@ -162,6 +168,10 @@ export default function BancoQuestoesPage() {
   const [modalSimuladoAberto, setModalSimuladoAberto] = useState<boolean>(false);
   const [reportQuestaoId, setReportQuestaoId] = useState<number | null>(null);
 
+  // As duas perguntas de quem chega sem filtro, e o que já foi respondido nesta visita
+  const [pulou, setPulou] = useState({ prova: false, assunto: false });
+  const [conferidas, setConferidas] = useState<Record<number, RespostaConferida>>({});
+
   // Estado dos dados da página
   const [questoes, setQuestoes] = useState<Question[]>([]);
   const [total, setTotal] = useState<number>(0);
@@ -265,6 +275,7 @@ export default function BancoQuestoesPage() {
     setDificuldadeFiltro([VAL_TODAS]);
     setBusca("");
     setLemaFiltro(null);
+    setPulou({ prova: false, assunto: false });
     setPage(1);
   };
 
@@ -316,6 +327,8 @@ export default function BancoQuestoesPage() {
     if (personalizationEnabled) {
       new URLSearchParams(profilePreferenceQuery).forEach((value, key) => params.set(key, value));
     }
+    // Sem um plano que ordene a lista, as de marcar vêm antes das discursivas
+    if (!tipoParam && !profilePreferenceQuery) params.set("prefer_tipo", "objetiva");
     const isUnfilteredQuery =
       categoriaBancaFiltro === "Todas" &&
       !tipoProvaParam &&
@@ -694,13 +707,22 @@ export default function BancoQuestoesPage() {
     },
   ];
   const temFiltro = busca.trim() !== "" || lemaFiltro !== null || assuntos.some((a) => a.escolhido);
+  const soProva = !busca.trim() && !lemaFiltro && assuntos.every((a) => a.id === "prova" || !a.escolhido);
+  const semProva = !assuntos[0].escolhido;
+  // Quem já tem um plano no perfil recebe a lista na ordem dele, sem perguntas
+  const passo =
+    perfilAtivoDescricao || !bancasDisponiveis.length || !soProva ? null : semProva && !pulou.prova ? "prova" : !pulou.assunto && materiasDisponiveis.length > 2 ? "assunto" : null;
+  const provasDoComeco = [
+    ...PROVAS_DO_COMECO.filter((nome) => bancasDisponiveis.some((b) => b.name === nome)).map((nome) => ({ valor: nome, nome })),
+    ...(bancasDisponiveis.some((b) => b.categoria === OLIMPIADAS) ? [{ valor: OLIMPIADAS, nome: OLIMPIADAS }] : []),
+  ];
   const plural = (n: number) => `${n.toLocaleString("pt-BR")} ${n === 1 ? "questão" : "questões"}`;
 
   return (
     <>
       <div className={f.cabeca}>
         <h1>Banco de questões</h1>
-        {questoes.length > 0 && escolhidas.length === 0 && (
+        {questoes.length > 0 && escolhidas.length === 0 && !passo && (
           <div className={f.lote}>
             <button type="button" className="at-contorno at-curto" onClick={handleTreinarListaEstudo}>
               Treinar todas
@@ -711,6 +733,21 @@ export default function BancoQuestoesPage() {
           </div>
         )}
       </div>
+      {passo && (
+        <Comecar
+          passo={passo}
+          esperando={loading}
+          opcoes={passo === "prova" ? provasDoComeco : comNome(materiasDisponiveis)}
+          aoEscolher={(valor) => {
+            if (passo === "assunto") handleSelectMateria(valor);
+            else if (valor === OLIMPIADAS) {
+              setCategoriaBancaFiltro(OLIMPIADAS);
+              setPage(1);
+            } else handleSelectBanca(valor);
+          }}
+          aoPular={() => setPulou((antes) => ({ ...antes, [passo]: true }))}
+        />
+      )}
       <Filtros
         assuntos={assuntos}
         busca={
@@ -743,7 +780,7 @@ export default function BancoQuestoesPage() {
             Limpar filtros
           </button>
         )}
-        {questoes.length > 0 && (
+        {questoes.length > 0 && escolhidas.length > 0 && (
           <button type="button" className="at-texto" onClick={alternarPagina}>
             {paginaToda ? "Desmarcar a página" : "Selecionar a página"}
           </button>
@@ -809,7 +846,7 @@ export default function BancoQuestoesPage() {
                           <ProsaLema texto={q.topico || q.materia} />
                         </span>
                       </span>
-                      <Dificuldade nivel={q.dificuldade} />
+                      {conferidas[q.id] ? <span className={f.feita}>{conferidas[q.id].acertou ? "Certa" : "Errada"}</span> : <Dificuldade nivel={q.dificuldade} />}
                     </span>
                     <span className={`at-corte ${f.trecho}`}>
                       <Enunciado texto={resumirEnunciado(q.enunciado)} />
@@ -846,6 +883,11 @@ export default function BancoQuestoesPage() {
                 naTrilha={selectedIds.has(aberta.id)}
                 aoAlternarTrilha={() => alternarNaTrilha(aberta)}
                 aoReportar={() => setReportQuestaoId(aberta.id)}
+                temConta={isAuthenticated || userLoading}
+                conferida={conferidas[aberta.id]}
+                aoConferir={(resposta) => setConferidas((antes) => ({ ...antes, [aberta.id]: resposta }))}
+                convidar={Object.keys(conferidas)[0] === String(aberta.id) && Object.keys(conferidas).length === 1}
+                aoProxima={posicao > 0 && posicao < total ? () => andar(1) : undefined}
                 topo={
                   <div className={f.folhaTopo}>
                     <button type="button" className={`at-texto ${f.volta}`} onClick={() => window.history.back()}>

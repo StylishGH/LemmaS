@@ -20,8 +20,9 @@ import QuestionDiscussion from "@/components/community/QuestionDiscussion";
 import LemaBadge from "@/components/math/LemaBadge";
 import { lemaConferido } from "@/lib/lemas";
 import { limparResolucao, resolucaoEmPortugues } from "@/lib/resolucao-guardada";
-import { AVISO_ANULADA, AVISO_SEM_GABARITO, foiAnulada, gabaritoParaMostrar, temComoCorrigir } from "@/lib/gabarito";
+import { AVISO_ANULADA, AVISO_SEM_GABARITO, foiAnulada, gabaritoParaMostrar, mesmaLetra, temComoCorrigir } from "@/lib/gabarito";
 import { Dificuldade, nomeDaProva } from "@/components/atlas/banco/FolhaQuestao";
+import { Alternativas } from "@/components/atlas/Alternativas";
 import { Figura } from "@/components/atlas/Figura";
 import { Janela } from "@/components/atlas/Janela";
 import { ConfirmarDesistencia, ConfirmarEntrega, PedirLogin } from "@/components/atlas/resolver/Avisos";
@@ -756,7 +757,7 @@ function ResolverContent() {
   const handleSelectOption = (key: string) => {
     // Bloqueia alteração/tentativa de acerto caso a questão já tenha sido rendida no Nível 5
     if (hint5Used[currentIndex]) return;
-    if (!isAuthenticated && !userLoading) {
+    if (sessionType === "simulado" && !isAuthenticated && !userLoading) {
       setShowAuthModal(true);
       return;
     }
@@ -781,6 +782,13 @@ function ResolverContent() {
     const q = questions[currentIndex];
     const userAns = typeof answerOverride === "string" ? answerOverride : (q ? answers[q.id] : undefined);
     if (!q || !userAns || hint5Used[currentIndex]) return;
+
+    // Sem conta a resposta é conferida aqui mesmo, e nada é guardado
+    if (!isAuthenticated && !userLoading) {
+      medir("resposta_enviada", { tipo: "objetiva", conta: "nao" });
+      setSubmitResults((prev) => ({ ...prev, [currentIndex]: { acertou: mesmaLetra(userAns, q.gabarito), gabarito: q.gabarito.trim(), resposta_enviada: userAns } }));
+      return;
+    }
 
     // Rastreamento telemetria de dicas socráticas utilizadas para responder
     const qHints = hintsHistory[currentIndex] || [];
@@ -1951,33 +1959,20 @@ function ResolverContent() {
           {currentQ.figura_path && !corpo.includes("![") && !comImagens && <Figura key={currentQ.id} caminho={currentQ.figura_path} className={s.figura} />}
 
           {Object.keys(alternativas).length > 0 && (
-            <div className={s.alternativas} data-imagens={comImagens || undefined} role="group" aria-label="Alternativas">
-              {Object.entries(alternativas).map(([letra, texto]) => {
-                const escolhida = resposta === letra;
-                const certa = letraCerta === letra;
-                return (
-                  <button
-                    key={letra}
-                    type="button"
-                    aria-pressed={escolhida}
-                    data-escolhida={(escolhida && !corrigida) || undefined}
-                    data-errada={(escolhida && corrigida && !certa) || undefined}
-                    data-certa={certa || undefined}
-                    disabled={(!isSimuladoAtivo && (currentResult !== undefined || !!semCorrecao)) || travada}
-                    onClick={() => handleSelectOption(letra)}
-                  >
-                    <i>{letra}</i>
-                    <MathText text={texto} />
-                    {letraCerta && (certa || escolhida) && <em>{certa ? (escolhida ? "você acertou" : "gabarito") : "sua resposta"}</em>}
-                  </button>
-                );
-              })}
-            </div>
+            <Alternativas
+              alternativas={alternativas}
+              comImagens={comImagens}
+              resposta={resposta}
+              letraCerta={letraCerta}
+              conferida={!!corrigida}
+              travada={(!isSimuladoAtivo && (currentResult !== undefined || !!semCorrecao)) || travada}
+              aoMarcar={handleSelectOption}
+            />
           )}
 
           {!isAuthenticated && !userLoading && (
             <p className="at-aviso mt-5">
-              Para responder,{" "}
+              {isSimuladoAtivo ? "Para fazer o simulado, " : isDiscursiva ? "Para a IA ler a sua resolução, " : "Você já pode responder. Para guardar a resposta e ter a ajuda da IA, "}
               <button type="button" className="underline underline-offset-4" onClick={abrirLogin}>
                 entre ou crie a sua conta
               </button>
@@ -2017,7 +2012,7 @@ function ResolverContent() {
                     O gabarito é <MathText text={corrigida.gabarito} />.{" "}
                   </>
                 )}
-                Esta questão volta para revisão {quandoRevisar(corrigida.sm2)}.
+                {corrigida.sm2 && `Esta questão volta para revisão ${quandoRevisar(corrigida.sm2)}.`}
               </p>
               {explicacao ? (
                 <Leitura titulo="Explicação" modelo={explicacao.modelo} confianca={explicacao.conta_diverge || explicacao.sem_referencia ? undefined : explicacao.confianca}>

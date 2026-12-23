@@ -356,8 +356,15 @@ export function MapaLemas({ lemas, total, porAssunto }: Props) {
           ),
         )}
         {sobre && sobre !== escolhida && (
-          <div className={s.dica} style={{ left: `${sobre.x * 100}%`, top: `${sobre.y * 100}%` }}>
-            <ProsaLema texto={sobre.lema[0]} />
+          // O balão anda para o lado conforme o ponto, para nunca sair do mapa; perto do topo, abre para baixo
+          <div
+            className={s.dica}
+            style={{ left: `${sobre.x * 100}%`, top: `${sobre.y * 100}%`, translate: `${-sobre.x * 100}% ${sobre.y < 0.24 ? "18px" : "calc(-100% - 14px)"}` }}
+          >
+            <b>
+              <ProsaLema texto={sobre.lema[0]} />
+            </b>
+            <Formula key={sobre.lema[0]} texto={sobre.lema[3]} noBalao />
           </div>
         )}
       </div>
@@ -372,10 +379,10 @@ export function MapaLemas({ lemas, total, porAssunto }: Props) {
             olimpíada.
           </p>
           <Link className="at-botao" href="/questoes">
-            Resolver uma questão
+            Fazer questões
           </Link>
           <p className={s.semConta}>
-            Pode olhar sem conta. <Link href="/login?tab=signup">Criar a sua é grátis</Link>.
+            Dá para resolver sem conta. <Link href="/login?tab=signup">Criar a sua é grátis</Link>.
           </p>
         </div>
         <div className={s.pergunta}>
@@ -439,7 +446,7 @@ export function MapaLemas({ lemas, total, porAssunto }: Props) {
             )}
             {assunto && porAssunto[assunto] > 0 && (
               <Link className="at-texto" href={enderecoBanco(undefined, assunto)}>
-                {questoes(porAssunto[assunto])} do assunto
+                Fazer questões do assunto
               </Link>
             )}
           </div>

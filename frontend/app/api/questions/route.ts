@@ -137,6 +137,7 @@ function buildCohorts(searchParams: URLSearchParams): string[] {
   if (preferredSubjects.length > 0) {
     preferenceGroups.push(`or(${preferredSubjects.map(buildPreferMateriaClause).join(",")})`);
   }
+  if (searchParams.get("prefer_tipo") === "objetiva") preferenceGroups.push('or(tipo.ilike."objetiva")');
   if (preferenceGroups.length === 0) return [];
 
   // Explicit non-null checks make each predicate two-valued, keeping the

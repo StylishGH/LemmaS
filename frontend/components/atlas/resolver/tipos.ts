@@ -28,7 +28,8 @@ export interface SubmitResult {
   acertou: boolean;
   gabarito: string;
   resposta_enviada: string;
-  sm2: {
+  /** Só existe quando a resposta foi guardada em uma conta. */
+  sm2?: {
     repeticoes: number;
     fator_facilidade: number;
     intervalo_dias: number;

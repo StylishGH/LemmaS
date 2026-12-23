@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ProsaLema } from "@/components/atlas/ProsaLema";
-import { ASSUNTOS, amostraDaMateria, numero, type LemaVitrine } from "./dados";
+import { ASSUNTOS, amostraDaMateria, enderecoBanco, numero, type LemaVitrine } from "./dados";
 import s from "./landing.module.css";
 
 export function IndiceLemas({ lemas }: { lemas: LemaVitrine[] }) {
@@ -46,9 +46,14 @@ export function IndiceLemas({ lemas }: { lemas: LemaVitrine[] }) {
               </div>
             ))}
           </dl>
-          <Link className="at-botao" href={`/lemas?materia=${encodeURIComponent(materia)}`}>
-            Ver os lemas de {materia}
-          </Link>
+          <div className={s.convite}>
+            <Link className="at-botao" href={`/lemas?materia=${encodeURIComponent(materia)}`}>
+              Ver os lemas de {materia}
+            </Link>
+            <Link className="at-texto" href={enderecoBanco(undefined, materia)}>
+              Fazer questões do assunto
+            </Link>
+          </div>
         </div>
       </div>
     </section>

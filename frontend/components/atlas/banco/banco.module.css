@@ -11,6 +11,51 @@
   font-size: 30px;
   letter-spacing: -0.03em;
 }
+/* As duas perguntas de quem chega sem filtro */
+.comecar {
+  display: grid;
+  gap: 12px;
+  padding: 0 var(--respiro) 20px;
+  transition: opacity 160ms var(--curva);
+}
+.comecar[aria-busy] {
+  opacity: 0.55;
+}
+.comecar > div:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 28px;
+  align-items: center;
+  min-height: 44px;
+}
+.comecar h2 {
+  font-size: 18px;
+  font-weight: 600;
+}
+/* Uma grade só: o fundo aparece entre as opções e faz as linhas */
+.escolhas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 2px;
+  background: var(--tinta);
+}
+.escolhas button {
+  flex: 1 0 auto;
+  min-height: 48px;
+  padding: 0 20px;
+  background: var(--fundo);
+  font-weight: 500;
+}
+.escolhas button:hover {
+  background: var(--leve);
+}
+.escolhas button:focus-visible {
+  outline-offset: -4px;
+}
+.escolhas button:last-child {
+  color: var(--apoio);
+}
 .filtros {
   position: relative;
   padding-inline: var(--respiro);
@@ -207,6 +252,14 @@
 }
 .miolo > span:first-child > span {
   color: var(--apoio);
+}
+/* No banco a linha do resultado acompanha a largura das alternativas */
+.folha .corrigida {
+  max-width: none;
+}
+.feita {
+  flex: none;
+  font-weight: 600;
 }
 .dificuldade {
   display: inline-flex;
@@ -518,6 +571,14 @@
   .cabeca .lote > * {
     flex: 1 1 auto;
   }
+  /* Enquanto a pergunta está na tela, os campos que perguntam o mesmo esperam */
+  .comecar + .filtros .campo {
+    display: none;
+  }
+  .escolhas button {
+    min-height: 46px;
+    padding: 0 13px;
+  }
   .painel {
     padding: 18px 16px 14px;
   }
@@ -624,6 +685,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .comecar,
   .folha,
   .folha[data-aberta],
   .marca i,

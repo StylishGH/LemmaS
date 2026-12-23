@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { LinksLegais } from "@/components/atlas/AvisoCookies";
 import { BotaoNoite } from "@/components/atlas/BotaoNoite";
 import { Marca } from "@/components/atlas/Marca";
@@ -13,19 +13,24 @@ import { IndiceLemas } from "./IndiceLemas";
 import { MapaLemas } from "./MapaLemas";
 import { QuemFaz } from "./QuemFaz";
 import { Rotas } from "./Rotas";
-import { porMateria, type DadosVitrine, type LemaVitrine } from "./dados";
+import { enderecoBanco, porMateria, type DadosVitrine, type LemaVitrine } from "./dados";
 import s from "./landing.module.css";
 
 const VAZIO: LemaVitrine[] = [];
 
-const DUVIDAS = [
+const DUVIDAS: { p: string; r: ReactNode }[] = [
   {
     p: "Estou começando do zero. Serve para mim?",
-    r: "Serve. Comece por Matemática Básica no banco de questões e peça uma dica quando travar. Errar faz parte: a questão volta depois para você tentar de novo.",
+    r: (
+      <>
+        Serve. Comece pelas <Link href={enderecoBanco(undefined, "Matemática Básica")}>questões de Matemática Básica</Link> e peça uma dica quando travar. Errar faz parte:
+        a questão volta depois para você tentar de novo.
+      </>
+    ),
   },
   {
     p: "Preciso criar conta?",
-    r: "Para olhar as questões, não. Com a conta, que é grátis, você tem a ajuda da IA, suas respostas ficam guardadas e o painel mostra o que revisar.",
+    r: "Para resolver, não: você marca a alternativa e confere na hora. Com a conta, que é grátis, suas respostas ficam guardadas, o painel mostra o que revisar e a IA te ajuda.",
   },
   {
     p: "Preciso de tablet ou caneta?",
@@ -45,6 +50,15 @@ export function Landing() {
   const { isAuthenticated } = useUserProfile();
   const [dados, setDados] = useState<DadosVitrine | null>(null);
   const vistas = useRef(new Set<string>());
+  const [desceu, setDesceu] = useState(false);
+
+  // O topo acompanha a página: ganha fundo assim que sai do começo
+  useEffect(() => {
+    const olhar = () => setDesceu(scrollY > 24);
+    olhar();
+    addEventListener("scroll", olhar, { passive: true });
+    return () => removeEventListener("scroll", olhar);
+  }, []);
 
   useEffect(() => {
     // Endereço antigo da vitrine técnica
@@ -89,7 +103,7 @@ export function Landing() {
         if (link) medir("clique_landing", { destino: (link.getAttribute("href") || "").slice(0, 80), secao: link.closest("section, footer, header")?.id || "menu" });
       }}
     >
-      <header className={s.topo}>
+      <header className={s.topo} data-segue data-desceu={desceu || undefined}>
         <Marca href="/landing" rotulo="LemmaS, início" />
         <nav aria-label="Nesta página">
           <a href="#questoes">Questões</a>
@@ -99,6 +113,9 @@ export function Landing() {
         </nav>
         <Link href={isAuthenticated ? "/" : "/login?tab=signin"} className={s.entrar}>
           {isAuthenticated ? "Meu painel" : "Entrar"}
+        </Link>
+        <Link href="/questoes" className={`${desceu ? "at-botao" : "at-contorno"} at-curto ${s.fazer}`}>
+          Fazer questões
         </Link>
         <BotaoNoite />
       </header>
@@ -127,11 +144,16 @@ export function Landing() {
         <div>
           <div>
             <h2>Comece hoje, por uma questão.</h2>
-            <p>O que você acertar fica guardado. O que errar volta no dia certo para revisar.</p>
+            <p>Com a conta, o que você acertar fica guardado e o que errar volta no dia certo para revisar.</p>
           </div>
-          <Link className="at-botao" href={isAuthenticated ? "/" : "/login?tab=signup"}>
-            {isAuthenticated ? "Ir para o meu painel" : "Criar minha conta grátis"}
-          </Link>
+          <div className={s.convite}>
+            <Link className="at-botao" href="/questoes">
+              Fazer questões
+            </Link>
+            <Link className="at-texto" href={isAuthenticated ? "/" : "/login?tab=signup"}>
+              {isAuthenticated ? "Ir para o meu painel" : "Criar minha conta grátis"}
+            </Link>
+          </div>
         </div>
         <nav aria-label="Rodapé">
           <span>© 2026 LemmaS</span>

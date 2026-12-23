@@ -126,6 +126,12 @@ function fator(s: string, i: number, colado: boolean): Pedaco | null {
     const r = indices(s, fim, `${abre}${miolo.tex}${fechaTex}`);
     return { ...r, forte: r.forte || miolo.forte };
   }
+  if (s.startsWith("||", i)) {
+    // "||u x v||": norma, e o x entre vetores é o produto vetorial
+    const fim = s.indexOf("||", i + 2);
+    const miolo = fim > i + 2 ? lista(s.slice(i + 2, fim)) : null;
+    return miolo && { ...indices(s, fim + 2, `\\|${miolo.tex.replace(/\\,x\\,/g, " \\times ")}\\|`), forte: true };
+  }
   if (c === "|") {
     const fim = s.indexOf("|", i + 1);
     const miolo = fim > i + 1 ? lista(s.slice(i + 1, fim)) : null;
@@ -147,6 +153,10 @@ function fator(s: string, i: number, colado: boolean): Pedaco | null {
     return alvo ? { fim: alvo.fim, tex: r.tex + alvo.tex, forte: true } : { ...r, forte: true };
   }
   if (c === "√" && s[i + 1] === "(") return raiz(s, i);
+  if (c === "√") {
+    const m = /^(?:\d+|[a-z](?![A-Za-zÀ-ÿ]))/.exec(s.slice(i + 1));
+    return m && { ...indices(s, i + 1 + m[0].length, `\\sqrt{${m[0]}}`), forte: true };
+  }
   const nome = /^[A-Za-z]+/.exec(s.slice(i))?.[0];
   if (!nome || LETRA.test(s[i + nome.length] || "")) return null;
   const depois = s[i + nome.length] || "";
@@ -166,16 +176,23 @@ function fator(s: string, i: number, colado: boolean): Pedaco | null {
     }
     // "sen x", "ln x"
     const k = espacos(s, r.fim);
-    const alvo = nome !== "sqrt" && k > r.fim ? argumento(s, k) : null;
-    return alvo ? { fim: alvo.fim, tex: `${r.tex} ${alvo.tex}`, forte: true } : null;
+    // "sen²x": depois do expoente, o x vem colado
+    const alvo = nome !== "sqrt" && (k > r.fim || r.forte) ? argumento(s, k) : null;
+    // "ln P(y|x, w)": se o parêntese do argumento não foi lido, a conta sairia pela metade
+    return alvo && s[alvo.fim] !== "(" ? { fim: alvo.fim, tex: `${r.tex} ${alvo.tex}`, forte: true } : null;
   }
   if (SIMBOLOS[nome]) {
     const r = indices(s, i + nome.length, `${SIMBOLOS[nome]} `);
     return { ...r, forte: true };
   }
   if (nome.length > 1 && !colado && PALAVRA.test(nome) && !/[_^]/.test(depois)) return null;
+  // "(com ω = 1)": dentro dos parênteses letra solta é conta, mas estas continuam sendo palavras
+  if (/^(?:com|sem|por|que|dos|das|nos|nas|uma|mas|seu|sua)$/.test(nome)) return null;
   // "2ab", "mn", "XY": produto de letras. Mais que três letras é palavra.
   if (nome.length > 3) return null;
+  // "r1", "PF2": o número colado é índice
+  const indice = nome.length < 3 ? /^\d(?!\d)/.exec(depois)?.[0] : undefined;
+  if (indice) return indices(s, i + nome.length + 1, `${nome}_{${indice}}`);
   return indices(s, i + nome.length, nome);
 }
 
@@ -257,11 +274,14 @@ const SINAL_SOLTO = /<->|<=>|=>|->|>=|<=|!=|[≥≤≠→⇒×±]/g;
 const TEX_DO_SINAL: Record<string, string> = { "→": "\\to", "⇒": "\\Rightarrow", "×": "\\times", ...Object.fromEntries(OPERADORES) };
 const comSinais = (t: string) => t.replace(SINAL_SOLTO, (o) => `$${TEX_DO_SINAL[o]}$`);
 
+/** "30-60-90", "68-95-99,7", "testes A/B": são nomes, não contas. */
+const NOME_COM_SINAL = /^(?:\d+(?:[.,]\d+)?(?:-\d+(?:[.,]\d+)?)+|[A-Z]\/[A-Z])$/;
+
 const JA_FORMATADO = /(\$\$[\s\S]+?\$\$|\$[^$\n]+?\$)/;
 
 export function prosaMatematica(texto: string): string {
   // Sem sinal de conta não há o que fazer: quase todos os textos param aqui.
-  if (!texto || !/[\\^_=<>*≥≤≠→⇒×±√²³]|\b(?:sqrt|pi|omega|theta|alpha|alfa|beta|gamma|delta|lambda|sigma|sum|int)\b/.test(texto)) return texto;
+  if (!texto || !/[\\^_=<>*≥≤≠→⇒×±√²³|]|[\w)]\/[\w(]|[\w)] ?\+ ?[\w(]|[\w)]-\d|\b(?:sqrt|pi|omega|theta|alpha|alfa|beta|gamma|delta|lambda|sigma|sum|int)\b/.test(texto)) return texto;
   return texto
     .split(JA_FORMATADO)
     .map((trecho, n) => {
@@ -272,7 +292,7 @@ export function prosaMatematica(texto: string): string {
       while (i < trecho.length) {
         const inicio = i === 0 || !/[A-Za-zÀ-ÿ0-9_^\\]/.test(trecho[i - 1]);
         const p = inicio && /[-+A-Za-z0-9([{|\\.√]/.test(trecho[i]) ? conta(trecho, i) : null;
-        if (p?.forte && p.fim > i) {
+        if (p?.forte && p.fim > i && !NOME_COM_SINAL.test(trecho.slice(i, p.fim))) {
           saida += `${comSinais(frase)}$${p.tex.trim()}$`;
           frase = "";
           i = p.fim;
@@ -287,9 +307,24 @@ export function prosaMatematica(texto: string): string {
     .join("");
 }
 
+/** "Integral de x ln x (x \ln x)": os parênteses do fim repetem a conta. Fica uma só, a deles, que vem inteira. */
+function semRepeticao(formatado: string): string {
+  const fim = / \$\(([^$]+)\)\$$/.exec(formatado);
+  if (!fim) return formatado;
+  const so = (t: string) => t.replace(/\$|\s|\\,/g, "");
+  const antes = formatado.slice(0, fim.index);
+  const alvo = so(fim[1]);
+  if (!so(antes).endsWith(alvo)) return formatado;
+  let k = antes.length;
+  while (so(antes.slice(k)) !== alvo) k--;
+  // Se o corte caiu logo depois de um "$" que abria a conta, ele sai junto
+  const texto = antes.slice(0, k);
+  return `${(texto.split("$").length - 1) % 2 ? texto.slice(0, -1) : texto}$${fim[1].trim()}$`;
+}
+
 /** A frase em pedaços: conta e texto, na ordem. */
 export const pedacosDaProsa = (texto: string) =>
-  prosaMatematica(texto)
+  semRepeticao(prosaMatematica(texto))
     .split(JA_FORMATADO)
     .map((t, i) => ({ conta: i % 2 === 1, texto: i % 2 ? t.replace(/^\$+|\$+$/g, "") : t }))
     .filter((p) => p.texto);

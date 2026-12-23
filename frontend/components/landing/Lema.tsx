@@ -13,8 +13,8 @@ function partes(latex: string): string[] {
   return pedacos.every(inteiro) ? pedacos : [latex];
 }
 
-/** Fórmula em destaque. Se não couber na largura, encolhe até caber, com piso legível. */
-export function Formula({ texto }: { texto: string }) {
+/** Fórmula em destaque. Se não couber na largura, encolhe até caber, com piso legível. No balão do mapa só entra conta, não enunciado. */
+export function Formula({ texto, noBalao = false }: { texto: string; noBalao?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const soFormula = /^\s*\$\$([\s\S]+)\$\$\s*$/.exec(texto)?.[1];
 
@@ -25,8 +25,9 @@ export function Formula({ texto }: { texto: string }) {
     if (el.scrollWidth > el.clientWidth) el.style.fontSize = `${Math.max(0.68, (el.clientWidth / el.scrollWidth) * 0.98)}em`;
   }, [texto]);
 
+  if (noBalao && !soFormula) return null;
   return (
-    <div className={s.formula}>
+    <div className={noBalao ? s.formulaBalao : s.formula}>
       <div ref={ref} className={s.formulaDentro}>
         {soFormula ? (
           // Em linha, e não em bloco, o KaTeX quebra a conta no = e no + quando a tela é estreita

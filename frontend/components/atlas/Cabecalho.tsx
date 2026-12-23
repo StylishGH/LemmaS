@@ -41,7 +41,10 @@ export function Cabecalho() {
   }, [aberto]);
 
   const atual = (href: string) => (href === "/" ? pathname === "/" || pathname === "/dashboard" : pathname.startsWith(href));
-  const conta = isAuthenticated || loading ? { href: "/perfil", nome: "Perfil" } : { href: "/login?tab=signin", nome: "Entrar" };
+  const temConta = isAuthenticated || loading;
+  // Sem conta não há painel: o endereço só devolveria a pessoa para a página de entrada
+  const links = temConta ? LINKS : LINKS.filter((l) => l.href !== "/");
+  const conta = temConta ? { href: "/perfil", nome: "Perfil" } : { href: "/login?tab=signin", nome: "Entrar" };
 
   return (
     <header className="at-cabecalho" ref={caixa}>
@@ -58,7 +61,7 @@ export function Cabecalho() {
           {aberto ? "Fechar" : "Menu"}
         </button>
         <nav id="at-nav" aria-label="Principal" data-aberto={aberto || undefined}>
-          {[...LINKS, conta].map(({ href, nome }) => (
+          {[...links, conta].map(({ href, nome }) => (
             <Link key={href} href={href} aria-current={atual(href) ? "page" : undefined} onClick={() => setAberto(false)}>
               {nome}
             </Link>

@@ -146,3 +146,53 @@ test("quem cria a conta no meio de uma questão volta para ela", () => {
   assert.equal(destinoSeguro("/onboarding?redirectTo=/onboarding"), null);
   assert.equal(destinoSeguro("//mal.com"), null);
 });
+
+test("sem conta a resposta é conferida na tela, sem falar com o servidor", async () => {
+  const embute = (js) => JSON.stringify(`data:text/javascript;base64,${Buffer.from(js).toString("base64")}`);
+  const fonte = (await ler("lib/conferir-resposta.ts"))
+    .replace('"./consentimento"', embute("export const medir = () => {};"))
+    .replace('"./gabarito"', JSON.stringify(url(await ler("lib/gabarito.ts"))));
+  const { conferirResposta, SessaoTerminou } = await import(url(fonte));
+  const q = { id: 7, gabarito: " c " };
+  const original = globalThis.fetch;
+  const pedidos = [];
+  const responder = (status, corpo) => {
+    globalThis.fetch = async (endereco, opcoes) => {
+      pedidos.push([endereco, JSON.parse(opcoes.body)]);
+      return new Response(JSON.stringify(corpo), { status });
+    };
+  };
+  try {
+    responder(500, {});
+    assert.equal((await conferirResposta(q, "C", { temConta: false, segundos: 3 })).acertou, true);
+    assert.equal((await conferirResposta(q, "A", { temConta: false, segundos: 3 })).acertou, false);
+    assert.equal(pedidos.length, 0);
+
+    // Com conta quem corrige é o servidor, e a data de revisão vem dele
+    const sm2 = { repeticoes: 1, fator_facilidade: 2.5, intervalo_dias: 1, proxima_revisao_data: "2026-12-24" };
+    responder(200, { acertou: true, gabarito: "C", sm2 });
+    assert.deepEqual(await conferirResposta(q, "C", { temConta: true, segundos: 12 }), { letra: "C", acertou: true, gabarito: "C", sm2 });
+    assert.equal(pedidos[0][0], "/api/questions/7/submit");
+    assert.equal(pedidos[0][1].resposta, "C");
+
+    // Se a sessão caiu ou o servidor falhou, a resposta não aparece como guardada
+    responder(401, { error: "x" });
+    await assert.rejects(conferirResposta(q, "C", { temConta: true, segundos: 1 }), SessaoTerminou);
+    responder(409, { error: "Questão anulada." });
+    await assert.rejects(conferirResposta(q, "C", { temConta: true, segundos: 1 }), /anulada/);
+    responder(500, {});
+    await assert.rejects(conferirResposta(q, "C", { temConta: true, segundos: 1 }), /Não deu para conferir/);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test("itálico com sublinhado some do enunciado sem mexer em índice, lacuna ou imagem", () => {
+  const corpo = (t) => extrairEnunciadoEAlternativas(t).corpo;
+  assert.equal(corpo("Um valor _P_ com taxa _i_, no ponto _C1_ do segmento _AB_."), "Um valor $P$ com taxa $i$, no ponto $C_1$ do segmento $AB$.");
+  assert.equal(corpo("A altura **_m_** do prisma."), "A altura $m$ do prisma.");
+  assert.equal(corpo("O jogo _Harry Potter_ e a arte do _origami_."), "O jogo *Harry Potter* e a arte do *origami*.");
+  for (const t of ["Complete: ____ e ____.", "Seja $a_1 + b_1$ a soma.", "![](https://x.test/data/_a_/fig_b_c.png)"]) assert.equal(corpo(t), t);
+  const { alternativas } = extrairEnunciadoEAlternativas("Qual?\n(A) o ponto _P_\n(B) o ponto _Q_\n(C) nenhum");
+  assert.equal(alternativas.A, "o ponto $P$");
+});
