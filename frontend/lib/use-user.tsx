@@ -3,7 +3,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from "react";
 import { PAINEL } from "@/lib/destino";
 import { createClient } from "@/lib/supabase";
-import { inferirMotivacoes, lerMotivos, objetivoAtual, provasDaConta } from "@/lib/objetivos";
+import { inferirMotivacoes, lerMotivos, materiasDaConta, objetivoAtual, provasDaConta } from "@/lib/objetivos";
 
 export interface UserProfile {
   id?: number | string;
@@ -326,9 +326,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
               ? parsedMotivosObj.meta_tipo
               : "questoes";
 
-            const conteudosSelecionadosSalvos = Array.isArray(parsedMotivosObj.conteudos_selecionados)
-              ? parsedMotivosObj.conteudos_selecionados
-              : (conceitosSalvos.length > 0 ? conceitosSalvos : []);
+            const conteudosSelecionadosSalvos = materiasDaConta(parsedMotivosObj);
 
             const conteudosRecomendadosSalvos = Array.isArray(parsedMotivosObj.conteudos_recomendados)
               ? parsedMotivosObj.conteudos_recomendados

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase-server";
-import { inferirMotivacoes, lerMotivos, objetivoAtual, provasDaConta } from "@/lib/objetivos";
+import { inferirMotivacoes, lerMotivos, materiasDaConta, objetivoAtual, provasDaConta } from "@/lib/objetivos";
 import { CPF_REPETIDO, cpfRepetido } from "@/lib/validation";
 
 export async function GET() {
@@ -71,9 +71,7 @@ export async function GET() {
           ? parsedMotivos.disponibilidade_minutos
           : 45,
         metaTipo: parsedMotivos.meta_tipo || "questoes",
-        conteudosSelecionados: Array.isArray(parsedMotivos.conteudos_selecionados)
-          ? parsedMotivos.conteudos_selecionados
-          : (Array.isArray(parsedMotivos.conceitos_selecionados) ? parsedMotivos.conceitos_selecionados : []),
+        conteudosSelecionados: materiasDaConta(parsedMotivos),
         conteudosRecomendados: Array.isArray(parsedMotivos.conteudos_recomendados)
           ? parsedMotivos.conteudos_recomendados
           : [],

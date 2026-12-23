@@ -22,21 +22,23 @@ const POR_CATEGORIA: Record<string, string> = {
   militar: "concursos_militares",
   publico: "concursos_publicos",
   vestibular: "enem_vestibulares",
+  faculdade: "ensino_superior",
   professor: "superior_docencia",
 };
 const POR_SEGMENTO: Record<string, string> = {
   dados_ia: "data_science_ml",
   "Ciência de Dados / IA": "data_science_ml",
   concursos_publicos: "concursos_publicos",
-  Engenharia: "superior_docencia",
-  "Carreira Acadêmica": "superior_docencia",
+  Engenharia: "ensino_superior",
+  "Carreira Acadêmica": "ensino_superior",
 };
 
 /* Só para contas sem as respostas do cadastro: procura palavras inteiras no texto do foco. */
 const POR_PALAVRA: [string, string][] = [
   ["fundamentos_logica_intuicao", "fundamentos?|l[óo]gica|intui[çc][ãa]o"],
   ["concursos_militares", "militar(?:es)?|esa|eear|espcex|ime|ita|afa|efomm|epcar|naval"],
-  ["superior_docencia", "superior|doc[êe]ncia|gradua[çc][ãa]o|licenciatura|c[áa]lculo|[áa]lgebra linear"],
+  ["superior_docencia", "doc[êe]ncia|licenciatura"],
+  ["ensino_superior", "superior|gradua[çc][ãa]o|c[áa]lculo|[áa]lgebra linear"],
   ["data_science_ml", "dados|machine learning|ml|data science"],
   ["olimpiadas_mat", "ol[íi]mp[íi]adas?|obmep|obm|canguru"],
   ["enem_vestibulares", "enem|vestibular(?:es)?|fuvest|unicamp"],
@@ -73,6 +75,22 @@ const PROVAS: Record<string, string> = {
   Fuvest: "FUVEST (USP)",
   Unicamp: "UNICAMP (Comvest)",
 };
+
+/* Nome da matéria no cadastro para o nome dela no catálogo do perfil. */
+const MATERIAS: Record<string, string> = {
+  Cálculo: "Cálculo Diferencial e Integral",
+  "Cálculo 3": "Cálculo 3",
+  "Álgebra Linear": "Álgebra Linear",
+};
+
+/** Matérias da conta: as do perfil, se a pessoa já salvou o perfil; senão, as que ela marcou no cadastro. */
+export function materiasDaConta(motivos: unknown): string[] {
+  const m = lerMotivos(motivos);
+  if (Array.isArray(m.conteudos_selecionados)) return m.conteudos_selecionados;
+  if (Array.isArray(m.conceitos_selecionados) && m.conceitos_selecionados.length) return m.conceitos_selecionados;
+  const doCadastro = m.detalhes_objetivo?.faculdade?.materias;
+  return Array.isArray(doCadastro) ? doCadastro.map((nome: string) => MATERIAS[nome]).filter(Boolean) : [];
+}
 
 /** Provas da conta: as do perfil, se a pessoa já salvou o perfil; senão, as que ela marcou no cadastro. */
 export function provasDaConta(motivos: unknown): string[] {

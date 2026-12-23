@@ -9,7 +9,7 @@ const carregar = async (caminho) => {
   const js = ts.transpileModule(await ler(caminho), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText;
   return import(`data:text/javascript;base64,${Buffer.from(js).toString("base64")}`);
 };
-const { inferirMotivacoes, lerMotivos, objetivoAtual, provasDaConta } = await carregar("lib/objetivos.ts");
+const { inferirMotivacoes, lerMotivos, materiasDaConta, objetivoAtual, provasDaConta } = await carregar("lib/objetivos.ts");
 const { cpfRepetido } = await carregar("lib/validation.ts");
 const { destinoSeguro } = await carregar("lib/destino.ts");
 const motor = await ler("lib/pedagogical-engine.ts");
@@ -21,7 +21,7 @@ const cadastro = (categoria, detalhes = {}) => JSON.stringify({ objetivo_categor
 test("cada resposta do cadastro cai num objetivo que o perfil conhece", () => {
   const categorias = [...onboarding.matchAll(/\{ id: "(\w+)", nome: "/g)].map((m) => m[1]);
   const segmentos = [...onboarding.match(/SEGMENTOS_PROFISSIONAL = \[([\s\S]*?)\]/)[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(categorias, ["militar", "publico", "vestibular", "professor", "profissional"]);
+  assert.deepEqual(categorias, ["militar", "publico", "vestibular", "faculdade", "professor", "profissional"]);
   for (const c of categorias) for (const segmento of segmentos) {
     const [id] = inferirMotivacoes("", [], cadastro(c, { profissional: { segmento } }));
     assert.ok(trilhas.includes(id), `${c} / ${segmento} virou ${id}`);
@@ -49,6 +49,34 @@ test("provas do cadastro aparecem marcadas no perfil até a pessoa salvar outras
   for (const p of [...provas, ...provasDaConta(cadastro("vestibular", { vestibular: { focos: vestibulares } }))]) assert.ok(nomes.includes(p), p);
   assert.deepEqual(provasDaConta({ concursos_selecionados: [], detalhes_objetivo: { concursos_militares: ["ESA"] } }), []);
   for (const ruim of [null, "", "{", "[]", "3"]) assert.deepEqual([lerMotivos(ruim), provasDaConta(ruim)], [{}, []]);
+});
+
+test("curso superior abre com as questões da faculdade, e a matéria marcada no cadastro vale até salvar o perfil", async () => {
+  const { obterFiltrosApiPerfil, calcularRecomendacoesConceituais, TRILHAS_CONCEITUAIS_CATALOGO } = await carregar("lib/pedagogical-engine.ts");
+  const doCadastro = [...onboarding.match(/MATERIAS_FACULDADE = \[([^\]]*)\]/)[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+  const conta = (materias) => cadastro("faculdade", { faculdade: { materias } });
+  const plano = (materias, extra) => obterFiltrosApiPerfil({ objetivoPrincipal: inferirMotivacoes("", [], conta(materias))[0], conteudosSelecionados: materiasDaConta(conta(materias)), ...extra });
+
+  // Toda matéria do cadastro tem de existir no perfil, com questão, senão ela sumiria calada
+  assert.equal(materiasDaConta(conta(doCadastro)).length, doCadastro.length);
+  for (const nome of materiasDaConta(conta(doCadastro))) assert.ok(TRILHAS_CONCEITUAIS_CATALOGO.find((c) => c.label === nome)?.disponivel, nome);
+
+  assert.deepEqual(plano([]), { materia: ["Cálculo", "Cálculo 3", "Álgebra Linear", "Álgebra Linear I"], categoria_banca: "Vestibular & Superior", origemDescricao: "Curso superior" });
+  assert.deepEqual(plano(["Cálculo"]), { materia: ["Cálculo"], categoria_banca: "Vestibular & Superior", origemDescricao: "Cálculo" });
+  assert.deepEqual(plano(["Álgebra Linear"]), { materia: ["Álgebra Linear", "Álgebra Linear I"], categoria_banca: "Vestibular & Superior", origemDescricao: "Álgebra Linear" });
+  // Prova marcada no perfil manda mais que a categoria, e matéria da escola não pode puxar só vestibular
+  assert.equal(plano(["Cálculo"], { concursosSelecionados: ["ITA (Engenharia Aeronáutica)"] }).categoria_banca, undefined);
+  assert.equal(plano([], { conteudosSelecionados: ["Cálculo 3", "Geometria Plana"] }).categoria_banca, undefined);
+  assert.equal(plano(["Cálculo"], { objetivoPrincipal: "concursos_militares" }).categoria_banca, undefined);
+
+  assert.deepEqual(materiasDaConta({ conteudos_selecionados: [], detalhes_objetivo: { faculdade: { materias: ["Cálculo"] } } }), []);
+  assert.deepEqual(materiasDaConta({ conceitos_selecionados: ["Álgebra"] }), ["Álgebra"]);
+  for (const ruim of [null, "", "{", cadastro("militar")]) assert.deepEqual(materiasDaConta(ruim), []);
+
+  const comeco = calcularRecomendacoesConceituais({ objetivoPrincipal: "ensino_superior" }).filter((r) => r.categoria === "prioritaria").map((r) => r.topicId);
+  assert.deepEqual(comeco.sort(), ["algebra_linear", "calculo", "calculo_3"]);
+  assert.deepEqual(inferirMotivacoes("Licenciatura em Matemática", []), ["superior_docencia"]);
+  assert.deepEqual(inferirMotivacoes("Ensino Superior", []), ["ensino_superior"]);
 });
 
 test("CPF repetido é reconhecido, outros conflitos não", () => {

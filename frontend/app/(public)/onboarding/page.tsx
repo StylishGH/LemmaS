@@ -38,6 +38,9 @@ const CONCURSOS_MILITARES = [
 // Foco Vestibulares
 const FOCOS_VESTIBULAR = ["ENEM", "Fuvest", "Unicamp", "UERJ", "Vunesp", "Outros"];
 
+// Matérias da faculdade que já têm questão no banco
+const MATERIAS_FACULDADE = ["Cálculo", "Cálculo 3", "Álgebra Linear"];
+
 // Segmentos Educadores
 const SEGMENTOS_PROFESSOR = [
   "Ensino Fundamental",
@@ -61,8 +64,9 @@ const OBJETIVOS = [
   { id: "militar", nome: "Passar em concurso militar", detalhe: "ESA, EEAR, EsPCEx, EFOMM, AFA, Colégio Naval, ITA e IME." },
   { id: "publico", nome: "Passar em outro concurso público", detalhe: "Prefeitura, banco, tribunal, polícia e outros com matemática na prova." },
   { id: "vestibular", nome: "Passar no ENEM ou no vestibular", detalhe: "ENEM, Fuvest, Unicamp, UERJ e outros." },
+  { id: "faculdade", nome: "Ir bem no curso superior", detalhe: "Cálculo, Cálculo 3 e Álgebra Linear, com questões de prova do CEDERJ." },
   { id: "professor", nome: "Dar aula", detalhe: "Montar listas e achar o lema certo para explicar." },
-  { id: "profissional", nome: "Aprender por conta própria", detalhe: "Para o trabalho, para a faculdade ou por curiosidade." },
+  { id: "profissional", nome: "Aprender por conta própria", detalhe: "Para o trabalho ou por curiosidade." },
 ] as const;
 type Objetivo = (typeof OBJETIVOS)[number]["id"];
 
@@ -90,6 +94,7 @@ export default function OnboardingPage() {
   const [concursosSelecionados, setConcursosSelecionados] = useState<string[]>([]);
   const [statusVestibular, setStatusVestibular] = useState<"medio" | "cursinho" | null>(null);
   const [focosVestibular, setFocosVestibular] = useState<string[]>([]);
+  const [materiasFaculdade, setMateriasFaculdade] = useState<string[]>([]);
   const [segmentoProfessor, setSegmentoProfessor] = useState("Ensino Médio");
   const [instituicaoProfessor, setInstituicaoProfessor] = useState("");
   const [segmentoProfissional, setSegmentoProfissional] = useState("Curiosidade");
@@ -113,6 +118,12 @@ export default function OnboardingPage() {
     );
   };
 
+  const toggleMateria = (item: string) => {
+    setMateriasFaculdade((prev) =>
+      prev.includes(item) ? prev.filter((c) => c !== item) : [...prev, item]
+    );
+  };
+
   const handleConcluir = async () => {
     if (!categoriaObjetivo) {
       setFaltaObjetivo(true);
@@ -129,6 +140,8 @@ export default function OnboardingPage() {
         ? "Concursos públicos"
         : categoriaObjetivo === "vestibular"
         ? focosVestibular.join(", ") || "ENEM e vestibulares"
+        : categoriaObjetivo === "faculdade"
+        ? materiasFaculdade.join(", ") || "Curso superior"
         : categoriaObjetivo === "professor"
         ? `${segmentoProfessor}${instituicaoProfessor ? ` - ${instituicaoProfessor}` : ""}`
         : segmentoProfissional;
@@ -145,6 +158,7 @@ export default function OnboardingPage() {
           categoriaObjetivo === "vestibular"
             ? { status: statusVestibular, focos: focosVestibular }
             : null,
+        faculdade: categoriaObjetivo === "faculdade" ? { materias: materiasFaculdade } : null,
         professor:
           categoriaObjetivo === "professor"
             ? { segmento: segmentoProfessor, instituicao: instituicaoProfessor }
@@ -391,6 +405,8 @@ export default function OnboardingPage() {
             </fieldset>
           </>
         )}
+
+        {categoriaObjetivo === "faculdade" && marcaveis("Quais matérias?", MATERIAS_FACULDADE, materiasFaculdade, toggleMateria)}
 
         {categoriaObjetivo === "professor" && (
           <div className="grid max-w-[440px] gap-[18px]">
