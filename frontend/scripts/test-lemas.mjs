@@ -71,6 +71,7 @@ const carregar = async (caminho) => {
 const { fracoes } = await carregar("../lib/fracoes.ts");
 const { prosaMatematica } = await carregar("../lib/prosa-matematica.ts");
 const { CONSTELACOES, proximaQuestao } = await carregar("../components/landing/constelacoes.ts");
+const { ASSUNTOS, abrirResumo, resumir } = await carregar("../components/landing/dados.ts");
 
 test("divisão com barra vira fração em pé, com os parênteses que sobram fora", () => {
   const casos = {
@@ -137,4 +138,14 @@ test("as questões do mapa: resposta refeita na conta, erros que não acusam a c
     assert.equal(c.nos.filter((n) => n.lema).length, 2);
   });
   assert.equal(new Set(CONSTELACOES.map((c) => c.pergunta)).size, CONSTELACOES.length);
+});
+
+test("os pontos vão com a página em uma letra cada e voltam na mesma ordem dos lemas", () => {
+  const lemas = [...ASSUNTOS, "Cálculo", "Matéria nova", "Álgebra"].map((m, i) => [`Lema ${i}`, m, "Quando usar", "$$x$$", "Por que vale", `LEMA-${i}`]);
+  const inicio = resumir({ total: 7, provas: { ITA: { Cálculo: 7 } }, lemas });
+  assert.equal(inicio.pontos.length, lemas.length);
+  const volta = abrirResumo(JSON.parse(JSON.stringify(inicio)));
+  assert.deepEqual({ total: volta.total, provas: volta.provas }, { total: 7, provas: { ITA: { Cálculo: 7 } } });
+  assert.deepEqual(volta.lemas.map((l) => l[1]), lemas.map((l) => (ASSUNTOS.includes(l[1]) ? l[1] : "")));
+  assert.ok(volta.lemas.every((l) => l[0] === "" && l[3] === ""));
 });

@@ -8,7 +8,7 @@ import s from "./landing.module.css";
 
 export function IndiceLemas({ lemas }: { lemas: LemaVitrine[] }) {
   const [materia, setMateria] = useState("Geometria Plana");
-  const lista = useMemo(() => amostraDaMateria(lemas, materia), [lemas, materia]);
+  const lista = useMemo(() => amostraDaMateria(lemas.filter((l) => l[0]), materia), [lemas, materia]);
 
   return (
     <section className={s.indice} id="lemas">

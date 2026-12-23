@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { LinksLegais } from "@/components/atlas/AvisoCookies";
 import { BotaoNoite } from "@/components/atlas/BotaoNoite";
 import { Marca } from "@/components/atlas/Marca";
@@ -14,7 +14,7 @@ import { IndiceLemas } from "./IndiceLemas";
 import { MapaLemas } from "./MapaLemas";
 import { QuemFaz } from "./QuemFaz";
 import { Rotas } from "./Rotas";
-import { enderecoBanco, porMateria, type DadosVitrine, type LemaVitrine } from "./dados";
+import { abrirResumo, enderecoBanco, porMateria, type DadosVitrine, type InicioVitrine, type LemaVitrine } from "./dados";
 import s from "./landing.module.css";
 
 const VAZIO: LemaVitrine[] = [];
@@ -47,9 +47,12 @@ const DUVIDAS: { p: string; r: ReactNode }[] = [
   },
 ];
 
-export function Landing() {
+export function Landing({ inicio }: { inicio: InicioVitrine | null }) {
   const { isAuthenticated } = useUserProfile();
-  const [dados, setDados] = useState<DadosVitrine | null>(null);
+  const [completos, setCompletos] = useState<DadosVitrine | null>(null);
+  const [falhou, setFalhou] = useState(false);
+  const resumo = useMemo(() => inicio && abrirResumo(inicio), [inicio]);
+  const dados = completos ?? resumo;
   const vistas = useRef(new Set<string>());
   const [desceu, setDesceu] = useState(false);
 
@@ -61,14 +64,25 @@ export function Landing() {
     return () => removeEventListener("scroll", olhar);
   }, []);
 
+  const buscar = useCallback(() => {
+    fetch("/api/vitrine")
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
+      .then(setCompletos)
+      .catch((e) => {
+        console.warn("Vitrine sem dados do acervo:", e);
+        setFalhou(true);
+      });
+  }, []);
+  const tentarDeNovo = () => {
+    setFalhou(false);
+    buscar();
+  };
+
   useEffect(() => {
     // Endereço antigo da vitrine técnica
     if (/^#(portfolio|tech|projeto)$/.test(location.hash)) location.replace("/portfolio");
-    fetch("/api/vitrine")
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
-      .then(setDados)
-      .catch((e) => console.warn("Vitrine sem dados do acervo:", e));
-  }, []);
+    buscar();
+  }, [buscar]);
 
   /* Até onde a pessoa desce: um evento por seção, uma vez por visita à página. */
   const mede = useEscolha() === "sim";
@@ -122,7 +136,7 @@ export function Landing() {
       </header>
 
       <main>
-        <MapaLemas temConta={isAuthenticated} lemas={lemas} total={dados?.total ?? null} porAssunto={porAssunto} />
+        <MapaLemas temConta={isAuthenticated} lemas={lemas} total={dados?.total ?? null} porAssunto={porAssunto} tentarDeNovo={falhou ? tentarDeNovo : undefined} />
         {dados && <BancoPorProva provas={dados.provas} />}
         <Rotas />
         <IndiceLemas lemas={lemas} />

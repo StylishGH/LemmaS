@@ -15,6 +15,8 @@ interface Estrela {
   y: number;
   raio: number;
   lema: LemaVitrine;
+  /** Lugar no céu. Os pontos chegam antes dos textos, e é por ele que cada um acha o seu. */
+  i?: number;
 }
 
 const VOLTA = Math.PI * 2;
@@ -33,13 +35,39 @@ function montarCeu(lemas: LemaVitrine[]) {
   }
   const estrelas: Estrela[] = lemas
     .filter((l) => setores.has(l[1]))
-    .map((lema) => {
+    .map((lema, i) => {
       const [a, w] = setores.get(lema[1])!;
       const t = a + w * (0.05 + 0.9 * sorteio());
       const r = 0.14 + 0.83 * Math.sqrt(sorteio());
-      return { x: 0.5 + Math.cos(t) * r * 0.47, y: 0.5 + Math.sin(t) * r * 0.47, raio: sorteio() ** 4 * 3.2 + 1, lema };
+      return { x: 0.5 + Math.cos(t) * r * 0.47, y: 0.5 + Math.sin(t) * r * 0.47, raio: sorteio() ** 4 * 3.2 + 1, lema, i };
     });
   return { estrelas, angulos: [...setores.values()].map(([a]) => a) };
+}
+
+/** O mesmo céu em SVG. Já vem desenhado na página e sai de cena quando o canvas assume, para ninguém ver o mapa vazio. */
+function CeuPronto({ estrelas, angulos }: ReturnType<typeof montarCeu>) {
+  const mil = (v: number) => Math.round(v * 1000);
+  const raia = (a: number, r: number) => `${mil(0.5 + Math.cos(a) * r)} ${mil(0.5 + Math.sin(a) * r)}`;
+  // Pontos de tamanho parecido dividem um traçado só: são sete no lugar de mais de mil círculos
+  const tamanhos = new Map<number, string>();
+  for (const p of estrelas) {
+    const raio = Math.round(p.raio * 2) / 2;
+    tamanhos.set(raio, `${tamanhos.get(raio) || ""}M${mil(p.x)} ${mil(p.y)}h0`);
+  }
+  return (
+    <svg className={s.ceuPronto} viewBox="0 0 1000 1000" fill="none" stroke="var(--tinta)" strokeLinecap="round" aria-hidden="true">
+      <g stroke="var(--linha)">
+        {[160, 320, 470].map((r) => (
+          <circle key={r} cx="500" cy="500" r={r} vectorEffect="non-scaling-stroke" />
+        ))}
+        <path d={angulos.map((a) => `M${raia(a, 0.07)}L${raia(a, 0.47)}`).join("")} vectorEffect="non-scaling-stroke" suppressHydrationWarning />
+      </g>
+      <circle cx="500" cy="500" r="485" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
+      {[...tamanhos].map(([raio, d]) => (
+        <path key={raio} d={d} strokeWidth={(raio * 2000) / 950} suppressHydrationWarning />
+      ))}
+    </svg>
+  );
 }
 
 /* A questão desta visita. No servidor ainda não há uma: ela só aparece depois de escolhida, para não trocar na frente da pessoa. */
@@ -66,9 +94,11 @@ interface Props {
   total: number | null;
   porAssunto: Record<string, number>;
   temConta: boolean;
+  /** Só existe quando os textos dos lemas não vieram. */
+  tentarDeNovo?: () => void;
 }
 
-export function MapaLemas({ lemas, total, porAssunto, temConta }: Props) {
+export function MapaLemas({ lemas, total, porAssunto, temConta, tentarDeNovo }: Props) {
   const { isLight } = useTheme();
   const tela = useRef<HTMLCanvasElement>(null);
   const caixa = useRef<HTMLDivElement>(null);
@@ -79,11 +109,16 @@ export function MapaLemas({ lemas, total, porAssunto, temConta }: Props) {
   const [passo, setPasso] = useState(0);
   const [recado, setRecado] = useState("");
   const [valor, setValor] = useState("");
-  const [escolhida, setEscolhida] = useState<Estrela | null>(null);
-  const [sobre, setSobre] = useState<Estrela | null>(null);
+  const [marcada, setEscolhida] = useState<Estrela | null>(null);
+  const [apontada, setSobre] = useState<Estrela | null>(null);
   const [lugar, setLugar] = useState<{ left: number; top: number } | null>(null);
+  const [desenhado, setDesenhado] = useState(false);
 
   const { estrelas, angulos } = useMemo(() => montarCeu(lemas), [lemas]);
+  // Quem tocou num ponto antes de o texto chegar vê o texto entrar no mesmo lugar
+  const comTexto = (e: Estrela | null) => (e?.i === undefined ? e : (estrelas[e.i] ?? null));
+  const escolhida = comTexto(marcada);
+  const sobre = comTexto(apontada);
   const c = CONSTELACOES[qual];
   const dica = passo < 4 ? recado || c.dicas[passo] : "Você resolveu, e o caminho foi todo seu. É assim em cada questão daqui.";
 
@@ -163,7 +198,10 @@ export function MapaLemas({ lemas, total, porAssunto, temConta }: Props) {
 
   useEffect(() => {
     // O tema troca as variáveis de cor no html; o quadro seguinte já lê as novas
-    const id = requestAnimationFrame(desenhar);
+    const id = requestAnimationFrame(() => {
+      desenhar();
+      setDesenhado(true);
+    });
     const olho = new ResizeObserver(desenhar);
     if (caixa.current) olho.observe(caixa.current);
     return () => {
@@ -253,6 +291,7 @@ export function MapaLemas({ lemas, total, porAssunto, temConta }: Props) {
   return (
     <section className={s.heroi} ref={heroi} id="inicio">
       <div className={s.carta} ref={caixa}>
+        {!desenhado && <CeuPronto estrelas={estrelas} angulos={angulos} />}
         <canvas
           ref={tela}
           tabIndex={0}
@@ -261,11 +300,14 @@ export function MapaLemas({ lemas, total, porAssunto, temConta }: Props) {
           style={{ cursor: sobre ? "pointer" : "crosshair" }}
           onPointerMove={(e) => setSobre(perto(e))}
           onPointerLeave={() => setSobre(null)}
-          onClick={(e) => setEscolhida(perto(e))}
+          onClick={(e) => {
+            setEscolhida(perto(e));
+            tentarDeNovo?.();
+          }}
           onKeyDown={andar}
         />
         <p className="sr-only" aria-live="polite">
-          {escolhida && (
+          {escolhida?.lema[0] && (
             <>
               <ProsaLema texto={escolhida.lema[0]} />, {escolhida.lema[1]}
             </>
@@ -293,7 +335,7 @@ export function MapaLemas({ lemas, total, porAssunto, temConta }: Props) {
             </button>
           ),
         )}
-        {sobre && sobre !== escolhida && (
+        {sobre?.lema[0] && sobre !== escolhida && (
           // O balão anda para o lado conforme o ponto, para nunca sair do mapa; perto do topo, abre para baixo
           <div
             className={s.dica}
@@ -360,15 +402,14 @@ export function MapaLemas({ lemas, total, porAssunto, temConta }: Props) {
 
       {escolhida && (
         <aside className={s.ficha} ref={ficha} aria-label="Lema escolhido" style={lugar || undefined}>
-          <h2 tabIndex={-1}>
-            <ProsaLema texto={escolhida.lema[0]} />
-          </h2>
+          <h2 tabIndex={-1}>{escolhida.lema[0] ? <ProsaLema texto={escolhida.lema[0]} /> : tentarDeNovo ? "Este lema não abriu" : "Abrindo o lema"}</h2>
           <button type="button" className={`at-ic ${s.fechar}`} aria-label="Fechar" onClick={() => setEscolhida(null)}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
               <path d="M5 5l14 14M19 5L5 19" />
             </svg>
           </button>
-          <Formula texto={escolhida.lema[3]} />
+          {!escolhida.lema[0] && <p>{tentarDeNovo ? "Toque no ponto de novo para tentar outra vez." : `Lema de ${assunto}.`}</p>}
+          {escolhida.lema[3] && <Formula texto={escolhida.lema[3]} />}
           {escolhida.lema[2] && (
             <p>
               <b>Quando usar</b>
@@ -382,9 +423,11 @@ export function MapaLemas({ lemas, total, porAssunto, temConta }: Props) {
             </p>
           )}
           <div className={s.fichaLinks}>
-            <button type="button" className="at-texto" onClick={outro}>
-              Outro lema de {assunto}
-            </button>
+            {escolhida.lema[0] && (
+              <button type="button" className="at-texto" onClick={outro}>
+                Outro lema de {assunto}
+              </button>
+            )}
             {escolhida.lema[5] && (
               <Link className="at-texto" href={`/lemas?lema=${escolhida.lema[5]}`}>
                 Abrir em Lemas

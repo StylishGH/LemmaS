@@ -7,6 +7,13 @@ export interface DadosVitrine {
   lemas: LemaVitrine[];
 }
 
+/** O que vai junto com a página: os números e a matéria de cada lema, uma letra por ponto do mapa. */
+export interface InicioVitrine {
+  total: number;
+  provas: DadosVitrine["provas"];
+  pontos: string;
+}
+
 export const PROVAS = [
   "ENEM",
   "FUVEST",
@@ -39,6 +46,19 @@ export const ASSUNTOS = [
   "Álgebra Linear",
   "Cálculo",
 ];
+
+export const resumir = ({ total, provas, lemas }: DadosVitrine): InicioVitrine => ({
+  total,
+  provas,
+  pontos: lemas.map((l) => (ASSUNTOS.indexOf(l[1]) + 1).toString(36)).join(""),
+});
+
+/** Desfaz o resumo. Os lemas vêm na mesma ordem, ainda sem texto, e por isso o céu já é o definitivo. */
+export const abrirResumo = ({ total, provas, pontos }: InicioVitrine): DadosVitrine => ({
+  total,
+  provas,
+  lemas: Array.from(pontos, (p) => ["", ASSUNTOS[parseInt(p, 36) - 1] || "", "", "", ""]),
+});
 
 /** Questões de cada matéria, somando todas as provas. */
 export function porMateria(provas: DadosVitrine["provas"] = {}) {
