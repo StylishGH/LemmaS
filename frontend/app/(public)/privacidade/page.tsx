@@ -12,6 +12,7 @@ const GUARDADOS: [string, string, string][] = [
   ["Conta (começa com sb-)", "Manter você dentro da sua conta.", "Até você sair"],
   ["lemmas-volta", "Levar você de volta para a mesma página depois de entrar ou criar a conta.", "1 hora"],
   ["lemmas-theme", "Lembrar se você prefere dia ou noite.", "Até você limpar o navegador"],
+  ["lemmas-questao-do-mapa", "Abrir a página inicial com uma questão diferente a cada visita.", "Até você limpar o navegador"],
   ["lemmas-consentimento", "Lembrar a sua resposta sobre medição.", "1 ano"],
   ["lemmas_user_profile e outros do perfil", "Abrir o site já com o seu nome, foto e plano de estudo.", "Até você sair"],
   ["lemmas_active_treino, lemmas_active_simulado, lemmas_progresso", "Não perder o treino ou o simulado aberto.", "Até fechar a aba"],

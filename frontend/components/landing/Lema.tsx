@@ -1,8 +1,9 @@
 "use client";
 
 import { useLayoutEffect, useRef } from "react";
-import { Enunciado } from "@/components/atlas/Enunciado";
+import { ProsaLema } from "@/components/atlas/ProsaLema";
 import { MathDisplay } from "@/components/math/MathDisplay";
+import { fracoes } from "@/lib/fracoes";
 import s from "./landing.module.css";
 
 /** "A = B, \\quad C = D" vira duas partes, que descem de linha quando não cabem lado a lado. */
@@ -31,9 +32,9 @@ export function Formula({ texto, noBalao = false }: { texto: string; noBalao?: b
       <div ref={ref} className={s.formulaDentro}>
         {soFormula ? (
           // Em linha, e não em bloco, o KaTeX quebra a conta no = e no + quando a tela é estreita
-          partes(soFormula).map((p, i) => <MathDisplay key={i}>{`\\displaystyle ${p}`}</MathDisplay>)
+          partes(soFormula).map((p, i) => <MathDisplay key={i}>{`\\displaystyle ${fracoes(p)}`}</MathDisplay>)
         ) : (
-          <Enunciado texto={texto} />
+          <p><ProsaLema texto={texto} /></p>
         )}
       </div>
     </div>

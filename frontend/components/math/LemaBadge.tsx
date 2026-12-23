@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Janela } from "@/components/atlas/Janela";
 import { ProsaLema } from "@/components/atlas/ProsaLema";
+import { fracoes } from "@/lib/fracoes";
 import { MathText } from "@/components/math/MathDisplay";
 
 export interface LemmaData {
@@ -76,7 +77,8 @@ function sanitizeLemmaLatex(raw: string): string {
   clean = clean.replace(/(?:^|[\s=+\-*/])_\s*\{/g, " {}_{");
   // Corrige barras verticais duplas espaçadas | | para \|
   clean = clean.replace(/\|\s*\|/g, "\\|");
-  return clean;
+  // Divisão com barra vira fração em pé
+  return clean.replace(/^\$\$([\s\S]+)\$\$$/, (_, conta: string) => `$$${fracoes(conta)}$$`);
 }
 
 interface LemaBadgeProps {

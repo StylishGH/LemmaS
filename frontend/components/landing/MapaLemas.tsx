@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { ProsaLema } from "@/components/atlas/ProsaLema";
 import { useTheme } from "@/components/theme-provider";
 import { PAINEL } from "@/lib/destino";
+import { CONSTELACOES, abrirQuestao } from "./constelacoes";
 import { ASSUNTOS, enderecoBanco, questoes, type LemaVitrine } from "./dados";
 import { Formula } from "./Lema";
 import s from "./landing.module.css";
@@ -15,93 +16,8 @@ interface Estrela {
   raio: number;
   lema: LemaVitrine;
 }
-interface No {
-  x: number;
-  y: number;
-  nome: string;
-  /** Onde o nome fica, sempre fora do caminho dos traços. O padrão é à direita. */
-  lado?: "esquerda" | "cima" | "cimaDireita" | "cimaEsquerda";
-  lema?: LemaVitrine;
-}
-interface Constelacao {
-  pergunta: string;
-  nos: [No, No, No, No];
-  dicas: [string, string, string, string];
-  resposta: number;
-  erros: Record<number, string>;
-}
 
 const VOLTA = Math.PI * 2;
-
-/* Dois problemas de verdade. O aluno liga os dados a dois lemas e faz a última conta. */
-const CONSTELACOES: Constelacao[] = [
-  {
-    pergunta: "Um triângulo tem lados 13, 14 e 15. Qual é o raio do círculo inscrito?",
-    nos: [
-      { x: 0.3, y: 0.62, nome: "13, 14 e 15" },
-      {
-        x: 0.41,
-        y: 0.33,
-        nome: "Fórmula de Heron",
-        lado: "cima",
-        lema: ["Fórmula de Heron", "Geometria Plana", "Quando você conhece os três lados do triângulo.", "$$A = \\sqrt{p(p-a)(p-b)(p-c)}$$", "A área sai só dos lados e do semiperímetro p."],
-      },
-      {
-        x: 0.63,
-        y: 0.42,
-        nome: "Área pelo raio inscrito",
-        lado: "cimaDireita",
-        lema: ["Área pelo raio inscrito", "Geometria Plana", "Quando aparece o círculo que toca os três lados.", "$$A = p \\cdot r$$", "Ligue o centro do círculo aos vértices: são três triângulos de altura r."],
-      },
-      { x: 0.72, y: 0.68, nome: "Sua conta", lado: "esquerda" },
-    ],
-    dicas: [
-      "Cada ponto do mapa é um lema, um resultado pronto. Comece pelos dados: toque no ponto que pulsa.",
-      "Só com os três lados já sai uma medida do triângulo inteiro. Qual?",
-      "A mesma área também se escreve usando o raio. Como?",
-      "Duas formas para a mesma área. O último traço é seu.",
-    ],
-    resposta: 4,
-    erros: {
-      2: "Você dividiu por 42? Esse é o perímetro inteiro. O que é o p da fórmula?",
-      8: "Deu o dobro. Confira se a área entrou inteira ou se sobrou um 2.",
-      84: "84 é a área. Falta usar essa área para achar o raio.",
-      21: "21 é o semiperímetro. Ele entra na conta, mas não é o raio.",
-    },
-  },
-  {
-    pergunta: "As raízes de x³ − 6x² + 11x − 6 são a, b e c. Quanto vale a² + b² + c²?",
-    nos: [
-      { x: 0.66, y: 0.27, nome: "6, 11 e 6", lado: "cima" },
-      {
-        x: 0.36,
-        y: 0.36,
-        nome: "Relações de Girard",
-        lado: "cimaEsquerda",
-        lema: ["Relações de Girard", "Polinômios e Complexos", "Quando você precisa da soma ou do produto das raízes, sem achar cada uma.", "$$a + b + c = 6, \\quad ab + bc + ca = 11$$", "Abra (x − a)(x − b)(x − c) e compare os coeficientes."],
-      },
-      {
-        x: 0.52,
-        y: 0.56,
-        nome: "Quadrado da soma de três termos",
-        lema: ["Quadrado da soma de três termos", "Álgebra", "Quando você tem a soma e quer a soma dos quadrados.", "$$(a+b+c)^2 = a^2+b^2+c^2+2(ab+bc+ca)$$", "Multiplique a soma por ela mesma e junte os termos iguais."],
-      },
-      { x: 0.33, y: 0.74, nome: "Sua conta" },
-    ],
-    dicas: [
-      "Cada ponto do mapa é um lema, um resultado pronto. Comece pelos coeficientes: toque no ponto que pulsa.",
-      "Dá para saber a soma das raízes sem achar nenhuma. Como?",
-      "Eleve essa soma ao quadrado. O que aparece além dos quadrados?",
-      "O que sobrou também está nos coeficientes. O último traço é seu.",
-    ],
-    resposta: 14,
-    erros: {
-      36: "Esse é o quadrado da soma. O que sobra nele além de a², b² e c²?",
-      25: "Você tirou ab + bc + ca uma vez. Quantas vezes eles aparecem no quadrado?",
-      58: "O sinal trocou. O que sobra sai ou entra?",
-    },
-  },
-];
 
 /** Cada lema vira um ponto; o setor é a matéria. A semente fixa mantém o céu igual em toda visita. */
 function montarCeu(lemas: LemaVitrine[]) {
@@ -126,6 +42,25 @@ function montarCeu(lemas: LemaVitrine[]) {
   return { estrelas, angulos: [...setores.values()].map(([a]) => a) };
 }
 
+/* A questão desta visita. No servidor ainda não há uma: ela só aparece depois de escolhida, para não trocar na frente da pessoa. */
+let desta: number | null = null;
+const ouvintes = new Set<() => void>();
+const questaoDaVisita = {
+  ouvir(avisar: () => void) {
+    ouvintes.add(avisar);
+    return () => {
+      ouvintes.delete(avisar);
+      if (!ouvintes.size) desta = null;
+    };
+  },
+  ler: () => (desta ??= abrirQuestao()),
+  noServidor: () => null,
+  outra() {
+    desta = abrirQuestao();
+    ouvintes.forEach((avisar) => avisar());
+  },
+};
+
 interface Props {
   lemas: LemaVitrine[];
   total: number | null;
@@ -139,7 +74,8 @@ export function MapaLemas({ lemas, total, porAssunto, temConta }: Props) {
   const caixa = useRef<HTMLDivElement>(null);
   const heroi = useRef<HTMLElement>(null);
   const ficha = useRef<HTMLElement>(null);
-  const [qual, setQual] = useState(0);
+  const sorteada = useSyncExternalStore(questaoDaVisita.ouvir, questaoDaVisita.ler, questaoDaVisita.noServidor);
+  const qual = sorteada ?? 0;
   const [passo, setPasso] = useState(0);
   const [recado, setRecado] = useState("");
   const [valor, setValor] = useState("");
@@ -336,7 +272,7 @@ export function MapaLemas({ lemas, total, porAssunto, temConta }: Props) {
           )}
         </p>
         {c.nos.map((no, i) =>
-          i > passo ? null : (
+          sorteada === null || i > passo ? null : (
             <button
               key={`${qual}-${i}`}
               type="button"
@@ -395,7 +331,7 @@ export function MapaLemas({ lemas, total, porAssunto, temConta }: Props) {
             )}
           </p>
         </div>
-        <div className={s.pergunta}>
+        <div className={s.pergunta} data-espera={sorteada === null || undefined}>
           <p>
             <b>{c.pergunta}</b>
           </p>
@@ -410,7 +346,7 @@ export function MapaLemas({ lemas, total, porAssunto, temConta }: Props) {
             type="button"
             className="at-texto"
             onClick={() => {
-              setQual(1 - qual);
+              questaoDaVisita.outra();
               setPasso(0);
               setRecado("");
               setValor("");

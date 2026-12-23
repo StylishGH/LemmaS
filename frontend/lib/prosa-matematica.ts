@@ -14,9 +14,13 @@ const SIMBOLOS: Record<string, string> = {
   pi: "\\pi", omega: "\\omega", theta: "\\theta", alpha: "\\alpha", alfa: "\\alpha", beta: "\\beta", gamma: "\\gamma", delta: "\\delta", lambda: "\\lambda", mu: "\\mu", sigma: "\\sigma", phi: "\\varphi",
   rho: "\\rho", epsilon: "\\varepsilon", infinito: "\\infty", inf: "\\infty", infinity: "\\infty", oo: "\\infty",
 };
+/** Os mesmos símbolos quando vêm como caractere: "|α − p/q| < C/q^n". */
+const CARACTERES: Record<string, string> = {
+  α: "\\alpha", β: "\\beta", γ: "\\gamma", δ: "\\delta", ε: "\\varepsilon", θ: "\\theta", λ: "\\lambda", μ: "\\mu", π: "\\pi", ρ: "\\rho", σ: "\\sigma", τ: "\\tau", φ: "\\varphi", ω: "\\omega", Δ: "\\Delta", Ω: "\\Omega", "∞": "\\infty",
+};
 const OPERADORES: [string, string][] = [
   ["<=>", "\\iff"], ["<->", "\\leftrightarrow"], ["=>", "\\Rightarrow"], ["->", "\\to"], [">=", "\\ge"], ["<=", "\\le"], ["!=", "\\ne"], ["+-", "\\pm"], ["...", "\\dots"],
-  ["=", "="], ["<", "<"], [">", ">"], ["+", "+"], ["-", "-"], ["*", "\\cdot"], ["/", "/"], ["~", "\\approx"], ["≥", "\\ge"], ["≤", "\\le"], ["≠", "\\ne"], ["±", "\\pm"], ["·", "\\cdot"], ["−", "-"],
+  ["=", "="], ["<", "<"], [">", ">"], ["+", "+"], ["-", "-"], ["*", "\\cdot"], ["/", "/"], ["~", "\\approx"], ["≥", "\\ge"], ["≤", "\\le"], ["≠", "\\ne"], ["±", "\\pm"], ["·", "\\cdot"], ["−", "-"], ["≡", "\\equiv"], ["≢", "\\not\\equiv"], ["→", "\\to"],
 ];
 /** Palavras curtas do português que não são letras de uma conta. */
 const PALAVRA = /^(?:a|e|o|as|os|ao|da|de|do|em|se|ou|um|na|no|que|com|por|sem|são|vez|par|via|uma|dos|das|nos|nas|mas|seu|sua|for|ser|tem|ele|ela|há|é|à|às|até|já|só|ex|lei|IME|ITA|CN|AFA|EN|EFOMM|OBM|IMO|PA|PG|MA|MG|MH|MQ|LAL|LLL|ALA|AA|TFA|TVM)$/i;
@@ -152,6 +156,16 @@ function fator(s: string, i: number, colado: boolean): Pedaco | null {
     const alvo = COM_ARGUMENTO.test(m[0]) && s[r.fim] === " " ? argumento(s, espacos(s, r.fim)) : null;
     return alvo ? { fim: alvo.fim, tex: r.tex + alvo.tex, forte: true } : { ...r, forte: true };
   }
+  if (CARACTERES[c]) return indices(s, i + 1, `${CARACTERES[c]} `);
+  if (c === "⌊") {
+    const fim = s.indexOf("⌋", i);
+    const miolo = fim > 0 ? lista(s.slice(i + 1, fim)) : null;
+    return miolo && { ...indices(s, fim + 1, `\\lfloor ${miolo.tex} \\rfloor`), forte: true };
+  }
+  if (c === "Σ" || c === "∫") {
+    const corpo = fatores(s, espacos(s, i + 1), false);
+    return corpo && { fim: corpo.fim, tex: `${c === "Σ" ? "\\sum" : "\\int"} ${corpo.tex}`, forte: true };
+  }
   if (c === "√" && s[i + 1] === "(") return raiz(s, i);
   if (c === "√") {
     const m = /^(?:\d+|[a-z](?![A-Za-zÀ-ÿ]))/.exec(s.slice(i + 1));
@@ -215,7 +229,7 @@ function fatores(s: string, i: number, colado: boolean, dentro = false): Pedaco 
       r = { fim: outro.fim, tex: `${r.tex}\\,${outro.tex}`, forte: r.forte || outro.forte };
       continue;
     }
-    if (!c || !/[A-Za-z0-9([{\\√]/.test(c)) break;
+    if (!c || !(CARACTERES[c] || /[A-Za-z0-9([{\\√⌊]/.test(c))) break;
     const outro = fator(s, r.fim, true);
     if (!outro) break;
     r = { fim: outro.fim, tex: r.tex + outro.tex, forte: r.forte || outro.forte };
@@ -228,7 +242,7 @@ function fatores(s: string, i: number, colado: boolean, dentro = false): Pedaco 
 function conta(s: string, i: number, dentro = false): Pedaco | null {
   let tex = "";
   let k = i;
-  if (/[-+]/.test(s[k] || "") && /[\w(\\]/.test(s[k + 1] || "")) tex = s[k++];
+  if (/[-+−]/.test(s[k] || "") && /[\w(\\]/.test(s[k + 1] || "")) tex = s[k++].replace("−", "-");
   if (s.startsWith("...", k)) {
     tex = "\\dots";
     k += 3;
@@ -281,7 +295,7 @@ const JA_FORMATADO = /(\$\$[\s\S]+?\$\$|\$[^$\n]+?\$)/;
 
 export function prosaMatematica(texto: string): string {
   // Sem sinal de conta não há o que fazer: quase todos os textos param aqui.
-  if (!texto || !/[\\^_=<>*≥≤≠→⇒×±√²³|]|[\w)]\/[\w(]|[\w)] ?\+ ?[\w(]|[\w)]-\d|\b(?:sqrt|pi|omega|theta|alpha|alfa|beta|gamma|delta|lambda|sigma|sum|int)\b/.test(texto)) return texto;
+  if (!texto || !/[\\^_=<>*≥≤≠→⇒×±√²³|Σ∫⌊≡]|[\w)]\/[\w(]|[\w)] ?\+ ?[\w(]|[\w)]-\d|\b(?:sqrt|pi|omega|theta|alpha|alfa|beta|gamma|delta|lambda|sigma|sum|int)\b/.test(texto)) return texto;
   return texto
     .split(JA_FORMATADO)
     .map((trecho, n) => {
@@ -291,7 +305,7 @@ export function prosaMatematica(texto: string): string {
       let i = 0;
       while (i < trecho.length) {
         const inicio = i === 0 || !/[A-Za-zÀ-ÿ0-9_^\\]/.test(trecho[i - 1]);
-        const p = inicio && /[-+A-Za-z0-9([{|\\.√]/.test(trecho[i]) ? conta(trecho, i) : null;
+        const p = inicio && (CARACTERES[trecho[i]] || /[-+−A-Za-z0-9([{|\\.√⌊Σ∫]/.test(trecho[i])) ? conta(trecho, i) : null;
         if (p?.forte && p.fim > i && !NOME_COM_SINAL.test(trecho.slice(i, p.fim))) {
           saida += `${comSinais(frase)}$${p.tex.trim()}$`;
           frase = "";

@@ -63,3 +63,78 @@ test("o lema só aparece na questão depois de conferido", () => {
   assert.equal(lemaConferido({ lema_codigo: null, lema_provenance: "human_verified" }), false);
   assert.equal(lemaConferido({ lema_codigo: "LEMA-0001", lema_provenance: "human_verified" }), true);
 });
+
+const carregar = async (caminho) => {
+  const codigo = ts.transpileModule(await readFile(new URL(caminho, import.meta.url), "utf8"), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText;
+  return import(`data:text/javascript;base64,${Buffer.from(codigo).toString("base64")}`);
+};
+const { fracoes } = await carregar("../lib/fracoes.ts");
+const { prosaMatematica } = await carregar("../lib/prosa-matematica.ts");
+const { CONSTELACOES, proximaQuestao } = await carregar("../components/landing/constelacoes.ts");
+
+test("divisão com barra vira fração em pé, com os parênteses que sobram fora", () => {
+  const casos = {
+    "\\frac{d}{dx}(\\ln(ax)) = 1/x": "\\frac{d}{dx}(\\ln(ax)) = \\frac{1}{x}",
+    "\\frac{d}{dx}(1/x) = -1/x^2": "\\frac{d}{dx}\\left(\\frac{1}{x}\\right) = -\\frac{1}{x^2}",
+    "\\int (2x+1)/(x^2+x+1) \\, dx": "\\int \\frac{2x+1}{x^2+x+1} \\, dx",
+    "-1/(1+x)^2": "-\\frac{1}{(1+x)^2}",
+    "\\log_a x = \\ln x / \\ln a": "\\log_a x = \\frac{\\ln x}{\\ln a}",
+    "2/\\sin 2x": "\\frac{2}{\\sin 2x}",
+    "P(A|B) = P(A∩B)/P(B), P(B)>0": "P(A|B) = \\frac{P(A∩B)}{P(B)}, P(B)>0",
+    "|z_1/z_2| = |z_1|/|z_2|": "\\left|\\frac{z_1}{z_2}\\right| = \\frac{|z_1|}{|z_2|}",
+    "\\lfloor n/p^k \\rfloor": "\\left\\lfloor \\frac{n}{p^k} \\right\\rfloor",
+    "e^{-λ}λ^k/k!": "\\frac{e^{-λ}λ^k}{k!}",
+    "x \\in [0, 1/2)": "x \\in [0, \\frac{1}{2})",
+    "a/b/c": "\\frac{\\frac{a}{b}}{c}",
+    "\\left(1 + p/100\\right)^n": "\\left(1 + \\frac{p}{100}\\right)^n",
+  };
+  for (const [de, para] of Object.entries(casos)) assert.equal(fracoes(de), para);
+});
+
+test("expoente, índice, texto e conta ambígua ficam como vieram", () => {
+  for (const f of ["\\sqrt[n]{a} = a^{1/n}", "x_{(n+1)/2}", "\\frac{3a^2}{4\\tan(\\pi/3)}", "\\text{km/h}", "1/2x", "1/a(b+c)", "1/", "/x", "\\begin{cases} 1/x & x>0 \\end{cases}", "x^2"]) assert.equal(fracoes(f), f);
+});
+
+test("símbolo escrito como caractere também vira conta no meio da frase", () => {
+  const casos = {
+    "Se α é irracional, |α − p/q| < 1/q^(2+ε) tem soluções.": "Se α é irracional, $|\\alpha  - p / q| < 1 / q^{2 + \\varepsilon }$ tem soluções.",
+    "Σ(−1)^n a_n converge": "$\\sum (-1)^{n}\\,a_{n}$ converge",
+    "tem tamanho C(n, ⌊n/2⌋).": "tem tamanho $C(n, \\lfloor n / 2 \\rfloor)$.",
+    "A letra π e a letra Δ na frase": "A letra π e a letra Δ na frase",
+  };
+  for (const [de, para] of Object.entries(casos)) assert.equal(prosaMatematica(de), para);
+});
+
+test("cada visita abre a questão seguinte, e a primeira vai no sorteio", () => {
+  assert.equal(proximaQuestao("3", 12), 4);
+  assert.equal(proximaQuestao("11", 12), 0);
+  for (const estranho of [null, "", "abc", "-1", "99", "1.5"]) assert.equal(proximaQuestao(estranho, 12, () => 0.5), 6);
+  assert.equal(proximaQuestao(null, 12, () => 0.9999), 11);
+});
+
+test("as questões do mapa: resposta refeita na conta, erros que não acusam a certa e dicas sem o resultado", () => {
+  const log = (b, x) => Math.log(x) / Math.log(b);
+  const naConta = [
+    Math.sqrt(21 * 8 * 7 * 6) / 21,
+    100 * (1 - 1 / 1.25),
+    1 + 4 + 9,
+    35 - 4,
+    1.2 ** 2 - 1,
+    Number(7n ** 2026n % 10n),
+    Math.abs(3 * 5 + 4 * 5 - 10) / Math.hypot(3, 4),
+    Math.max(...Array.from({ length: 401 }, (_, i) => (i / 20) * (20 - i / 20))),
+    2 * Math.log(1) + 1,
+    log(2, 3) * log(3, 8),
+    ((5 * Math.sqrt(3)) / Math.sqrt(3)) ** 3,
+    2 ** 3 / 2,
+  ];
+  assert.equal(CONSTELACOES.length, naConta.length);
+  CONSTELACOES.forEach((c, i) => {
+    assert.ok(Math.abs(c.resposta - naConta[i]) < 1e-9, `${c.pergunta} ${naConta[i]}`);
+    assert.ok(!(c.resposta in c.erros), c.pergunta);
+    const soNumero = new RegExp(`(?<![\\d,])${String(c.resposta).replace(".", ",")}(?![\\d,%])`);
+    for (const t of c.dicas) assert.ok(!soNumero.test(t) || c.pergunta.includes(String(c.resposta)), `${c.pergunta} | ${t}`);
+    assert.equal(c.nos.filter((n) => n.lema).length, 2);
+  });
+  assert.equal(new Set(CONSTELACOES.map((c) => c.pergunta)).size, CONSTELACOES.length);
+});

@@ -187,6 +187,12 @@
   text-align: center;
   translate: -50% 0;
 }
+.no[data-lado="baixo"] span {
+  top: 48px;
+  left: 50%;
+  text-align: center;
+  translate: -50% 0;
+}
 .no[data-lado="cimaDireita"] span {
   left: 16px;
   text-align: left;
@@ -254,6 +260,10 @@
   padding-top: 18px;
   border-top: 2px solid var(--tinta);
   background: var(--fundo);
+}
+/* Enquanto a questão da visita não foi escolhida, o lugar dela já está guardado */
+.pergunta[data-espera] {
+  visibility: hidden;
 }
 .pergunta output {
   display: block;
@@ -325,6 +335,9 @@
   display: flex;
   flex-wrap: wrap;
   gap: 12px 2em;
+  /* Folga para o parêntese alto não perder a ponta no corte */
+  margin-block: -6px;
+  padding-block: 6px;
   overflow-x: auto;
   overflow-y: hidden;
 }
@@ -693,25 +706,60 @@
   color: var(--claro);
 }
 
-/* A bússola */
+/* A bússola: os quatro pontos são as quatro dicas, e o aro mostra quantas já foram usadas */
 .bussola {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: clamp(28px, 6vw, 96px);
-  align-items: center;
+  grid-template: "texto rosa" auto "exemplo rosa" auto "fim rosa" auto / minmax(0, 1fr) minmax(0, 1fr);
+  gap: 40px clamp(28px, 6vw, 96px);
+  align-content: center;
   background: #f5320a;
   color: #0b0e13;
+  font-weight: 500;
   overflow: clip;
 }
-.bussola p {
-  margin-top: 26px;
-  font-weight: 500;
+.bussolaTexto {
+  grid-area: texto;
 }
-.bussola p + p {
-  margin-top: 16px;
+.bussolaTexto p {
+  margin-top: 26px;
+}
+.bussolaExemplo {
+  grid-area: exemplo;
+  padding-top: 20px;
+  border-top: 2px solid;
+}
+.bussolaExemplo output {
+  display: block;
+  margin-top: 18px;
+}
+.bussolaExemplo b {
+  display: block;
+  font-weight: 600;
+}
+/* Altura para a dica mais longa: o que vem embaixo não pula */
+.pista {
+  display: block;
+  min-height: 3.45em;
+  max-width: 24ch;
+  margin-top: 4px;
+  font-size: clamp(1.6rem, 2.3vw, 2.1rem);
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.bussola :global(.at-texto) {
+  margin-top: 6px;
+  font-weight: 600;
+}
+.bussola :global(.at-texto):hover {
+  color: #0b0e13;
+  text-decoration-thickness: 3px;
+}
+.bussolaFim {
+  grid-area: fim;
 }
 .bussola a {
-  margin-top: 30px;
+  margin-top: 18px;
   background: #0b0e13;
   color: #fff;
 }
@@ -719,13 +767,74 @@
   background: #fff;
   color: #0b0e13;
 }
-.bussola svg {
-  width: min(100%, 520px);
+.rosa {
+  position: relative;
+  grid-area: rosa;
+  align-self: center;
   justify-self: center;
-  overflow: visible;
+  width: min(100%, 580px);
+  aspect-ratio: 1;
+}
+.rosa svg {
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.rosa label {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding-inline: 8px;
+  line-height: 1.1;
+  text-align: center;
+  cursor: pointer;
+  translate: -50% -50%;
+}
+.rosa label:nth-of-type(1) {
+  top: 18%;
+  left: 50%;
+}
+.rosa label:nth-of-type(2) {
+  top: 50%;
+  left: 84%;
+}
+.rosa label:nth-of-type(3) {
+  top: 82%;
+  left: 50%;
+}
+.rosa label:nth-of-type(4) {
+  top: 50%;
+  left: 18.5%;
+}
+.rosa label:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.rosa label:has(:checked) {
+  font-weight: 700;
+}
+.pagina .rosa label:has(:focus-visible) {
+  outline-color: #0b0e13;
+}
+.arco {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 14;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 420ms var(--curva);
+}
+.arco[data-usada] {
+  stroke-dashoffset: 0;
 }
 .agulha {
   transform-origin: 0 0;
+  transition: transform 420ms cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+/* Com o mouse em cima, a agulha acompanha de perto */
+.rosa:hover .agulha {
   transition: transform 200ms var(--curva);
 }
 
@@ -845,6 +954,16 @@
   text-underline-offset: 0.3em;
 }
 
+/* No aro menor, a agulha encolhe para o nome caber entre ela e os riscos */
+@media (max-width: 1200px) {
+  .rosa label:nth-of-type(4) {
+    left: 20%;
+  }
+  .agulha > g {
+    scale: 0.84;
+  }
+}
+
 @media (max-width: 1000px) {
   .pagina .heroi {
     display: flex;
@@ -890,13 +1009,16 @@
   .indice .duas,
   .indiceTopo,
   .rotasTopo,
-  .bussola,
   .quemFaz,
   .duvidas {
     grid-template-columns: minmax(0, 1fr);
   }
   .questao {
     min-height: 0;
+  }
+  .bussola {
+    grid-template: "texto" auto "exemplo" auto "rosa" auto "fim" auto / minmax(0, 1fr);
+    gap: 32px;
   }
 }
 @media (max-width: 920px) {
@@ -966,6 +1088,22 @@
     width: 6px;
     height: auto;
   }
+  /* Os nomes ocupam mais do aro, e a agulha encolhe para não passar por cima */
+  .rosa {
+    font-size: 16px;
+  }
+  .rosa label {
+    padding-inline: 0;
+  }
+  .rosa label:nth-of-type(3) {
+    top: 80%;
+  }
+  .rosa label:nth-of-type(4) {
+    left: 21%;
+  }
+  .agulha > g {
+    scale: 0.72;
+  }
   .no span {
     max-width: 118px;
     font-size: 16px;
@@ -987,12 +1125,26 @@
   .topo[data-desceu] > button {
     display: none;
   }
+  .pista {
+    min-height: 4.6em;
+  }
+  .rosa label:nth-of-type(2) {
+    left: 82%;
+  }
+  .rosa label:nth-of-type(4) {
+    left: 23.5%;
+  }
+  .agulha > g {
+    scale: 0.6;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .topo,
   .no::before,
   .matriz i,
-  .agulha {
+  .arco,
+  .agulha,
+  .rosa:hover .agulha {
     transition: none;
   }
   .no::after,
