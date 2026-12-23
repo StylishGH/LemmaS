@@ -21,12 +21,12 @@ export function Bussola() {
   return (
     <section className={s.bussola} id="ajuda" onPointerMove={seguir}>
       <div>
-        <h2>A IA aponta. Você anda.</h2>
+        <h2>Travou? Você não está só.</h2>
         <p>
-          Ela lê a sua resolução, acha o passo que falhou e devolve uma pergunta. São quatro dicas antes da resolução completa, e nenhuma delas mostra o
-          resultado.
+          A IA lê a sua resolução, acha o passo que falhou e devolve uma pergunta. São quatro dicas antes da resolução completa, e nenhuma mostra o resultado. Quem
+          chega lá é você, e é isso que fica para a prova.
         </p>
-        <p>No modo foco, a tela inteira vira lousa e a questão flutua onde você quiser.</p>
+        <p>Quer silêncio? No modo foco, a tela inteira vira lousa: só você e a questão.</p>
         <Link className="at-botao" href="/resolver">
           Abrir a lousa
         </Link>

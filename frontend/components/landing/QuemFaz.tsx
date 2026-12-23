@@ -1,4 +1,5 @@
-import { REPO } from "./Projeto";
+import Link from "next/link";
+import { REPO } from "@/lib/repositorios";
 import s from "./landing.module.css";
 
 const LINKS = [
@@ -18,6 +19,9 @@ export function QuemFaz() {
         <p>
           Comecei porque duas pessoas erram a mesma questão por motivos diferentes, e a nota não mostra isso. Cuido dos dados, da IA e do site. Achou um erro ou
           quer conversar sobre o projeto? Me escreve.
+        </p>
+        <p className="mt-4">
+          <Link href="/portfolio">Ver o projeto por dentro</Link>
         </p>
         <ul>
           <li>

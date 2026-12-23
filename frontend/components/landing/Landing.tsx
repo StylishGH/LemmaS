@@ -11,18 +11,21 @@ import { BancoPorProva } from "./BancoPorProva";
 import { Bussola } from "./Bussola";
 import { IndiceLemas } from "./IndiceLemas";
 import { MapaLemas } from "./MapaLemas";
-import { Projeto } from "./Projeto";
 import { QuemFaz } from "./QuemFaz";
 import { Rotas } from "./Rotas";
-import type { DadosVitrine, LemaVitrine } from "./dados";
+import { porMateria, type DadosVitrine, type LemaVitrine } from "./dados";
 import s from "./landing.module.css";
 
 const VAZIO: LemaVitrine[] = [];
 
 const DUVIDAS = [
   {
+    p: "Estou começando do zero. Serve para mim?",
+    r: "Serve. Comece por Matemática Básica no banco de questões e peça uma dica quando travar. Errar faz parte: a questão volta depois para você tentar de novo.",
+  },
+  {
     p: "Preciso criar conta?",
-    r: "Não para olhar o banco e testar esta página. Com a conta, que é grátis, suas respostas ficam guardadas, o painel monta as revisões e a ajuda da IA abre.",
+    r: "Para olhar as questões, não. Com a conta, que é grátis, você tem a ajuda da IA, suas respostas ficam guardadas e o painel mostra o que revisar.",
   },
   {
     p: "Preciso de tablet ou caneta?",
@@ -45,7 +48,7 @@ export function Landing() {
 
   useEffect(() => {
     // Endereço antigo da vitrine técnica
-    if (/^#(portfolio|tech)$/.test(location.hash)) location.replace("#projeto");
+    if (/^#(portfolio|tech|projeto)$/.test(location.hash)) location.replace("/portfolio");
     fetch("/api/vitrine")
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
       .then(setDados)
@@ -75,11 +78,7 @@ export function Landing() {
   }, [mede, temDados]);
 
   const lemas = dados?.lemas || VAZIO;
-  const porAssunto = useMemo(() => {
-    const soma: Record<string, number> = {};
-    for (const p of Object.values(dados?.provas || {})) for (const [m, n] of Object.entries(p)) soma[m] = (soma[m] || 0) + n;
-    return soma;
-  }, [dados]);
+  const porAssunto = useMemo(() => porMateria(dados?.provas), [dados]);
 
   return (
     <div
@@ -96,7 +95,6 @@ export function Landing() {
           <a href="#questoes">Questões</a>
           <a href="#lemas">Lemas</a>
           <a href="#ajuda">Como a IA ajuda</a>
-          <a href="#projeto">O projeto</a>
           <a href="#quem-faz">Quem faz</a>
         </nav>
         <Link href={isAuthenticated ? "/" : "/login?tab=signin"} className={s.entrar}>
@@ -111,7 +109,6 @@ export function Landing() {
         <Rotas />
         <IndiceLemas lemas={lemas} />
         <Bussola />
-        <Projeto porAssunto={porAssunto} />
         <QuemFaz />
         <section className={s.duvidas} id="duvidas">
           <h2>Antes de começar</h2>
@@ -128,9 +125,12 @@ export function Landing() {
 
       <footer className={s.rodape} id="fim">
         <div>
-          <h2>Escolha um ponto.</h2>
-          <Link className="at-botao" href="/questoes">
-            Escolher uma questão
+          <div>
+            <h2>Comece hoje, por uma questão.</h2>
+            <p>O que você acertar fica guardado. O que errar volta no dia certo para revisar.</p>
+          </div>
+          <Link className="at-botao" href={isAuthenticated ? "/" : "/login?tab=signup"}>
+            {isAuthenticated ? "Ir para o meu painel" : "Criar minha conta grátis"}
           </Link>
         </div>
         <nav aria-label="Rodapé">

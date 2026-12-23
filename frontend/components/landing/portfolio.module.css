@@ -1,0 +1,96 @@
+/* Página técnica: usa a base da landing e acrescenta só o que é dela. */
+.abertura > h1 {
+  max-width: 13ch;
+  margin-top: 56px;
+  font-size: clamp(3.2rem, 9vw, 8.6rem);
+  line-height: 0.94;
+}
+.abertura > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px 48px;
+  margin-top: 32px;
+}
+.texto {
+  display: grid;
+  align-content: start;
+  gap: 18px;
+  justify-items: start;
+}
+.texto dl {
+  width: 100%;
+  margin-block: 0 6px;
+}
+.metodos figcaption b {
+  display: block;
+  font-weight: 600;
+}
+.metodos dl {
+  margin-top: 18px;
+}
+.metodos dl > div {
+  padding: 16px 0 20px;
+  border-top: 1px solid var(--linha);
+}
+.metodos dd {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 8px;
+  padding-right: 3.4rem;
+  font-variant-numeric: tabular-nums;
+}
+.metodos i {
+  flex: none;
+  height: 20px;
+  background: var(--tinta);
+}
+.metodos [data-melhor] i {
+  background: var(--traco);
+}
+.metodos [data-melhor] {
+  font-weight: 600;
+}
+.materias h3 {
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.pecas {
+  margin-top: clamp(32px, 4vw, 56px);
+  border-bottom: 1px solid var(--linha);
+}
+.pecas a {
+  display: grid;
+  grid-template-columns: 1fr 2fr 1.6fr;
+  gap: 4px 32px;
+  padding: 20px 0;
+  border-top: 1px solid var(--linha);
+}
+.pecas b,
+.estado dt {
+  font-weight: 600;
+}
+.pecas a:hover b {
+  color: var(--traco-texto);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.estado {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px clamp(28px, 4vw, 64px);
+  margin-top: clamp(32px, 4vw, 56px);
+}
+.estado > div {
+  padding-top: 16px;
+  border-top: 2px solid var(--tinta);
+}
+@media (max-width: 760px) {
+  .pecas a,
+  .estado {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

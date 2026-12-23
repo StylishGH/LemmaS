@@ -757,13 +757,6 @@
   padding: 14px 0;
   border-top: 1px solid var(--linha);
 }
-.projetoLinks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 28px;
-  align-items: center;
-  margin-top: 28px;
-}
 .barras {
   margin-top: 14px;
 }
@@ -870,6 +863,9 @@
   justify-content: space-between;
   gap: 32px;
   padding-block: clamp(80px, 10vw, 150px) clamp(44px, 6vw, 80px);
+}
+.pagina .rodape > div p {
+  margin-top: 18px;
 }
 .rodape nav {
   display: flex;

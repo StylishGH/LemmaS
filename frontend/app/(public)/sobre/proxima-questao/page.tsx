@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Documento } from "@/components/atlas/Documento";
-import { PROJETO_DADOS } from "@/components/landing/Projeto";
+import { PROJETO_DADOS } from "@/lib/repositorios";
 import s from "./teste.module.css";
 
 export const metadata: Metadata = {

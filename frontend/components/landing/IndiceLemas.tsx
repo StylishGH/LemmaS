@@ -13,10 +13,10 @@ export function IndiceLemas({ lemas }: { lemas: LemaVitrine[] }) {
   return (
     <section className={s.indice} id="lemas">
       <div className={s.indiceTopo}>
-        <h2>O que é um lema?</h2>
+        <h2>Saiba qual ferramenta usar.</h2>
         <p>
-          É um resultado curto, já provado, que você usa para encurtar a conta. Eles moram em uma página só deles, separada das questões: a fórmula, quando usar e por
-          que vale.
+          Muita questão trava porque falta uma ideia, não uma conta. Lema é isso: um resultado curto, já provado, que encurta o caminho. Aqui cada um vem com a fórmula,
+          quando usar e por que vale.
         </p>
       </div>
       <div className={s.duas}>

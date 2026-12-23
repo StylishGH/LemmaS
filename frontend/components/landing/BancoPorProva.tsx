@@ -64,9 +64,9 @@ export function BancoPorProva({ provas }: { provas: DadosVitrine["provas"] }) {
 
   return (
     <section className={s.banco} id="questoes">
-      <h2>Escolha a prova e o assunto.</h2>
+      <h2>Treine para a sua prova.</h2>
       <p className={s.bancoNota}>
-        Quanto maior o círculo, mais questões existem naquele encontro. Olimpíada fica fora da escala, porque são{" "}
+        Escolha a prova e o assunto e já resolva uma questão. Quanto maior o círculo, mais questões ali. Olimpíada fica fora da escala, porque são{" "}
         {questoes(ASSUNTOS.reduce((a, m) => a + quantas("Olimpíadas", m), 0))}.
       </p>
       <div className={s.duas}>

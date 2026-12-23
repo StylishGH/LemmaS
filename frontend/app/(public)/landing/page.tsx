@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import { Landing } from "@/components/landing/Landing";
 
 const DESCRICAO =
-  "Questões de olimpíada, vestibular e concurso para resolver na lousa, um mapa de lemas para consultar e uma IA que pergunta em vez de entregar a resposta.";
+  "Treine matemática com questões de concurso, vestibular e olimpíada. Travou? A IA acha o passo que falhou e te ajuda a chegar na resposta por conta própria.";
 
 export const metadata: Metadata = {
-  title: { absolute: "LemmaS: matemática resolvida por você" },
+  title: { absolute: "LemmaS: aprenda matemática resolvendo" },
   description: DESCRICAO,
   alternates: { canonical: "https://lemmas.com.br/landing" },
-  openGraph: { title: "LemmaS: matemática resolvida por você", description: DESCRICAO, url: "https://lemmas.com.br/landing", siteName: "LemmaS", locale: "pt_BR", type: "website" },
+  openGraph: { title: "LemmaS: aprenda matemática resolvendo", description: DESCRICAO, url: "https://lemmas.com.br/landing", siteName: "LemmaS", locale: "pt_BR", type: "website" },
 };
 
 const DADOS_ESTRUTURADOS = JSON.stringify({

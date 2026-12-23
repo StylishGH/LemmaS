@@ -41,7 +41,7 @@ export function PreferenciasCookies({ children = "Cookies", className }: { child
 export function LinksLegais() {
   return (
     <>
-      <Link href="/sobre">Como é feito</Link>
+      <Link href="/portfolio">Como é feito</Link>
       <Link href="/regras">Regras</Link>
       <Link href="/termos">Termos</Link>
       <Link href="/privacidade">Privacidade</Link>

@@ -40,6 +40,13 @@ export const ASSUNTOS = [
   "Cálculo",
 ];
 
+/** Questões de cada matéria, somando todas as provas. */
+export function porMateria(provas: DadosVitrine["provas"] = {}) {
+  const soma: Record<string, number> = {};
+  for (const p of Object.values(provas)) for (const [m, n] of Object.entries(p)) soma[m] = (soma[m] || 0) + n;
+  return soma;
+}
+
 export const numero = (n: number) => n.toLocaleString("pt-BR");
 export const questoes = (n: number) => `${numero(n)} ${n === 1 ? "questão" : "questões"}`;
 

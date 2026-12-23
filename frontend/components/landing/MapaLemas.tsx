@@ -147,7 +147,7 @@ export function MapaLemas({ lemas, total, porAssunto }: Props) {
 
   const { estrelas, angulos } = useMemo(() => montarCeu(lemas), [lemas]);
   const c = CONSTELACOES[qual];
-  const dica = passo < 4 ? recado || c.dicas[passo] : "Chegou, e o caminho foi todo seu. Guarde esses dois lemas para a próxima.";
+  const dica = passo < 4 ? recado || c.dicas[passo] : "Você resolveu, e o caminho foi todo seu. É assim em cada questão daqui.";
 
   const desenhar = useCallback(() => {
     const cv = tela.current;
@@ -365,16 +365,17 @@ export function MapaLemas({ lemas, total, porAssunto }: Props) {
       <div className={s.heroiTexto}>
         <div className={s.chamada}>
           <h1>
-            <span>Ligue os</span> <span>pontos.</span>
+            <span>Aprenda a</span> <span>resolver.</span>
           </h1>
           <p>
-            {total ? `São ${questoes(total)} de matemática` : "Milhares de questões de matemática"} e uma IA que guia a sua conta sem entregar a resposta.
+            Travou? A IA acha o passo que falhou e te ajuda a chegar na resposta. São {total ? questoes(total) : "milhares de questões"} de concurso, vestibular e
+            olimpíada.
           </p>
           <Link className="at-botao" href="/questoes">
-            Escolher uma questão
+            Resolver uma questão
           </Link>
           <p className={s.semConta}>
-            Dá para olhar sem conta. <Link href="/login?tab=signup">Criar a sua é grátis</Link>.
+            Pode olhar sem conta. <Link href="/login?tab=signup">Criar a sua é grátis</Link>.
           </p>
         </div>
         <div className={s.pergunta}>

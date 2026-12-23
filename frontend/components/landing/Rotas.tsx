@@ -10,9 +10,9 @@ type XY = [number, number];
 const SAIDA: XY = [16, 240];
 const CHEGADA: XY = [1262, 58];
 const JEITOS = [
-  ["Aprender de verdade", "Passa por cada ideia e entende por que ela vale."],
-  ["Passar no concurso", "Bizu, rapidez e o menor número de contas."],
-  ["Matar a curiosidade", "Dá a volta que for preciso, porque o desvio é bonito."],
+  ["Aprender de verdade", "Entenda por que cada passo vale e pare de depender de decoreba."],
+  ["Passar no concurso", "Bizu, rapidez e menos conta, para sobrar tempo na prova."],
+  ["Matar a curiosidade", "Dê a volta que quiser e descubra outro jeito de ver a mesma questão."],
 ];
 
 function curva(P: XY[]) {
@@ -68,7 +68,7 @@ export function Rotas() {
 
   return (
     <section id="rotas">
-      <h2>Mesmo destino, rota do seu jeito.</h2>
+      <h2>Estude do jeito que funciona para você.</h2>
       <div className={s.rotasTopo}>
         <p className={s.questaoTexto}>
           <Enunciado texto={q.enunciado} />
@@ -127,7 +127,7 @@ export function Rotas() {
         </li>
       </ol>
       <p className={s.rotasPe}>
-        Aqui o caminho está aberto para você comparar. Resolvendo, a ajuda começa por uma pergunta, como <b>{passos[0].pergunta}</b>{" "}
+        Aqui o caminho está aberto para você comparar. Na sua vez, a ajuda começa por uma pergunta, como <b>{passos[0].pergunta}</b>{" "}
         <Link href={`/resolver?id=${id}`}>Tentar esta questão</Link>
       </p>
     </section>
