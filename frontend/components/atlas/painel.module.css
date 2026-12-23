@@ -29,6 +29,27 @@
   gap: 4px 24px;
 }
 
+/* Como o aluno está indo */
+.numeros {
+  margin-top: 26px;
+  padding: 22px 26px 24px;
+  background: var(--faixa);
+  color: var(--faixa-texto);
+}
+.numeros ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 20px 32px;
+}
+.numeros b {
+  display: block;
+  font-size: clamp(30px, 3vw, 40px);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
 /* Mapa */
 .mapa {
   display: grid;
@@ -391,6 +412,17 @@
 @media (max-width: 760px) {
   .pagina {
     padding-top: 22px;
+  }
+  .numeros {
+    margin-inline: calc(var(--respiro) * -1);
+    padding-inline: var(--respiro);
+  }
+  .numeros ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 20px;
+  }
+  .numeros b {
+    font-size: 24px;
   }
   .acoes,
   .acoes > :first-child {

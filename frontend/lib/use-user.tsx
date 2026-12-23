@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from "react";
+import { PAINEL } from "@/lib/destino";
 import { createClient } from "@/lib/supabase";
 import { inferirMotivacoes, lerMotivos, objetivoAtual, provasDaConta } from "@/lib/objetivos";
 
@@ -716,8 +717,8 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
     }
     try {
       const redirectUri = typeof window !== "undefined"
-        ? `${window.location.origin}/auth/callback?next=/questoes`
-        : "/auth/callback?next=/questoes";
+        ? `${window.location.origin}/auth/callback?next=${PAINEL}`
+        : `/auth/callback?next=${PAINEL}`;
 
       const { error } = await supabase.auth.resend({
         type: "signup",

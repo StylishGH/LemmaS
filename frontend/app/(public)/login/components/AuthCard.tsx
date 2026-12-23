@@ -9,7 +9,7 @@ import s from "@/components/atlas/entrada.module.css";
 import { BotaoGoogle } from "./BotaoGoogle";
 import { CampoSenha } from "./CampoSenha";
 import { LegalConsentCheckbox } from "@/components/LegalConsentCheckbox";
-import { COOKIE_VOLTA, destinoSeguro, irParaOnboarding } from "@/lib/destino";
+import { COOKIE_VOLTA, PAINEL, destinoSeguro, irParaOnboarding } from "@/lib/destino";
 import { createClient, createRecoveryClient } from "@/lib/supabase";
 import { emailCompleto, validarRequisitosSenha } from "@/lib/validation";
 
@@ -208,7 +208,7 @@ export function AuthCard() {
     try {
       const email = session?.user?.email;
       if (!email) {
-        router.push("/questoes");
+        router.push(PAINEL);
         return;
       }
 
@@ -219,12 +219,12 @@ export function AuthCard() {
         .maybeSingle();
         
       if (dbUser && (dbUser.cpf || dbUser.escolaridade)) {
-        router.push(destino ?? "/questoes");
+        router.push(destino ?? PAINEL);
       } else {
         router.push(aposCadastro);
       }
     } catch {
-      router.push(destino ?? "/questoes");
+      router.push(destino ?? PAINEL);
     }
   };
 
@@ -526,7 +526,7 @@ export function AuthCard() {
       lado={<Previa titulo={criando ? "É assim que a ajuda chega" : "A ajuda é uma pergunta, não a resposta"} />}
     >
       <h1>{criando ? "Crie sua conta" : "Entre na sua conta"}</h1>
-      <p>{criando ? "Grátis para começar. Depois são duas perguntas e a primeira questão já abre." : "Suas questões e revisões continuam de onde pararam."}</p>
+      <p>{criando ? "Grátis para começar. Depois são duas perguntas e o seu painel já abre." : "Seu painel abre com o que rever hoje e como você está indo."}</p>
 
       <div className={s.campos}>
         <div className="at-seg" role="group" aria-label="Conta">

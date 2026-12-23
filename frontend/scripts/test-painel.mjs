@@ -55,6 +55,15 @@ test("ponto junta a revisão com a última resposta", () => {
   assert.deepEqual(d.areas[0], { area: "Álgebra", respostas: 2, certas: 1 });
 });
 
+test("área mais fraca só aparece com respostas suficientes para comparar", () => {
+  const areas = (...linhas) => linhas.map(([area, certas, respostas]) => ({ area, certas, respostas }));
+  assert.deepEqual(p.areaMaisFraca(areas(["Álgebra", 8, 10], ["Geometria", 4, 10], ["Cálculo", 0, 1])), { area: "Geometria", taxa: 40 }, "uma resposta errada em Cálculo é acaso");
+  assert.equal(p.areaMaisFraca(areas(["Álgebra", 1, 10])), null, "sem outra área, não há comparação");
+  assert.equal(p.areaMaisFraca(areas(["Álgebra", 3, 3], ["Geometria", 5, 5])), null, "tudo certo");
+  assert.equal(p.areaMaisFraca(areas(["Álgebra", 2, 4], ["Geometria", 3, 6])), null, "empate não tem pior");
+  assert.equal(p.areaMaisFraca(p.PAINEL_VAZIO.areas), null);
+});
+
 test("tipo de erro gravado vale mais que o tempo", () => {
   assert.equal(p.tipoDoErro("conceitual", 10), "conceito");
   assert.equal(p.tipoDoErro("conta_sinal", 10), "conta");

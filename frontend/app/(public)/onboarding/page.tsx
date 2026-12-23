@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Entrada } from "@/components/atlas/Entrada";
 import s from "@/components/atlas/entrada.module.css";
-import { destinoSeguro } from "@/lib/destino";
+import { PAINEL, destinoSeguro } from "@/lib/destino";
 import { createClient } from "@/lib/supabase";
 import { useUserProfile } from "@/lib/use-user";
 import { CPF_REPETIDO, cpfRepetido, validarCPF, formatarCPF } from "@/lib/validation";
@@ -212,7 +212,7 @@ export default function OnboardingPage() {
           return;
         }
         if (recusa) throw recusa;
-        // O banco de questões abre já com o objetivo escolhido aqui
+        // O painel e o banco de questões abrem já com o objetivo escolhido aqui
         await refresh();
       }
     } catch (err) {
@@ -222,7 +222,7 @@ export default function OnboardingPage() {
       return;
     }
     medir("cadastro_concluido");
-    router.push(destinoSeguro(new URLSearchParams(location.search).get("redirectTo")) ?? "/questoes");
+    router.push(destinoSeguro(new URLSearchParams(location.search).get("redirectTo")) ?? PAINEL);
   };
 
   const marcaveis = (nome: string, itens: string[], escolhidos: string[], alternar: (item: string) => void) => (
@@ -347,8 +347,8 @@ export default function OnboardingPage() {
         <div>
           <h2>O que muda com isso</h2>
           <ol className="at-rota">
-            <li>O banco abre com as questões do seu objetivo na frente.</li>
-            <li>O painel sugere o que resolver e o que rever a partir delas.</li>
+            <li>Seu painel abre com questões do seu objetivo e, depois, com seus números e o que rever.</li>
+            <li>O banco também mostra essas questões na frente.</li>
             <li>O resto do acervo continua aberto. Dá para trocar de objetivo no perfil.</li>
           </ol>
         </div>
@@ -422,7 +422,7 @@ export default function OnboardingPage() {
 
         {faltaObjetivo && (
           <p role="alert" className="at-aviso" data-erro>
-            Escolha um objetivo para o banco abrir com as questões certas.
+            Escolha um objetivo para o painel abrir com as questões certas.
           </p>
         )}
         {erroSalvar && (
@@ -432,7 +432,7 @@ export default function OnboardingPage() {
         )}
         <div className="flex flex-wrap items-center gap-x-7 gap-y-2">
           <button type="button" onClick={handleConcluir} disabled={salvando} className="at-botao">
-            {salvando ? "Salvando" : "Começar a resolver"}
+            {salvando ? "Salvando" : "Começar"}
           </button>
           <button type="button" onClick={() => setEtapa(1)} className="at-texto">
             Voltar

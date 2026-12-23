@@ -226,6 +226,17 @@ export function minutosPrevistos(pontos: Ponto[], tempoMedio: number | null): nu
   return Math.max(1, Math.round(soma / 60));
 }
 
+/** Menos respostas que isso numa área é acaso, não ponto fraco. */
+const MIN_POR_AREA = 3;
+
+/** A área em que o aluno mais erra. Nula enquanto não há duas áreas para comparar ou nenhum erro nelas. */
+export function areaMaisFraca(areas: DadosPainel["areas"]): { area: Area; taxa: number } | null {
+  const medidas = areas.filter((a) => a.respostas >= MIN_POR_AREA).map((a) => ({ area: a.area, taxa: Math.round((a.certas / a.respostas) * 100) }));
+  if (medidas.length < 2) return null;
+  const [pior, seguinte] = medidas.sort((a, b) => a.taxa - b.taxa);
+  return pior.taxa < seguinte.taxa ? pior : null;
+}
+
 /** Três questões novas, começando pela área em que o aluno mais erra. */
 export function escolherNovas<Q extends { id: number; materia?: string | null; topico?: string | null }>(
   candidatas: Q[],

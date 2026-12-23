@@ -6,6 +6,7 @@ import { LinksLegais } from "@/components/atlas/AvisoCookies";
 import { BotaoNoite } from "@/components/atlas/BotaoNoite";
 import { Marca } from "@/components/atlas/Marca";
 import { medir, useEscolha } from "@/lib/consentimento";
+import { PAINEL } from "@/lib/destino";
 import { useUserProfile } from "@/lib/use-user";
 import { BancoPorProva } from "./BancoPorProva";
 import { Bussola } from "./Bussola";
@@ -111,8 +112,8 @@ export function Landing() {
           <a href="#ajuda">Como a IA ajuda</a>
           <a href="#quem-faz">Quem faz</a>
         </nav>
-        <Link href={isAuthenticated ? "/" : "/login?tab=signin"} className={s.entrar}>
-          {isAuthenticated ? "Meu painel" : "Entrar"}
+        <Link href={isAuthenticated ? PAINEL : "/login?tab=signin"} className={s.entrar}>
+          Área do aluno
         </Link>
         <Link href="/questoes" className={`${desceu ? "at-botao" : "at-contorno"} at-curto ${s.fazer}`}>
           Fazer questões
@@ -121,7 +122,7 @@ export function Landing() {
       </header>
 
       <main>
-        <MapaLemas lemas={lemas} total={dados?.total ?? null} porAssunto={porAssunto} />
+        <MapaLemas temConta={isAuthenticated} lemas={lemas} total={dados?.total ?? null} porAssunto={porAssunto} />
         {dados && <BancoPorProva provas={dados.provas} />}
         <Rotas />
         <IndiceLemas lemas={lemas} />
@@ -147,11 +148,11 @@ export function Landing() {
             <p>Com a conta, o que você acertar fica guardado e o que errar volta no dia certo para revisar.</p>
           </div>
           <div className={s.convite}>
-            <Link className="at-botao" href="/questoes">
-              Fazer questões
+            <Link className="at-botao" href={isAuthenticated ? PAINEL : "/questoes"}>
+              {isAuthenticated ? "Abrir meu painel" : "Fazer questões"}
             </Link>
-            <Link className="at-texto" href={isAuthenticated ? "/" : "/login?tab=signup"}>
-              {isAuthenticated ? "Ir para o meu painel" : "Criar minha conta grátis"}
+            <Link className="at-texto" href={isAuthenticated ? "/questoes" : "/login?tab=signup"}>
+              {isAuthenticated ? "Fazer questões" : "Criar minha conta grátis"}
             </Link>
           </div>
         </div>

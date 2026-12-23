@@ -14,6 +14,9 @@ export function destinoSeguro(bruto: string | null | undefined): string | null {
   }
 }
 
+/** Onde o aluno começa depois de entrar. Não é "/": para visitante ela volta à landing, e o navegador pode ter guardado essa volta. */
+export const PAINEL = "/dashboard";
+
 /** As duas perguntas de quem acabou de chegar, sem perder a página em que a pessoa estava. */
 export const irParaOnboarding = (destino: string | null) => (destino ? `/onboarding?redirectTo=${encodeURIComponent(destino)}` : "/onboarding");
 

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Entrada } from "@/components/atlas/Entrada";
 import s from "@/components/atlas/entrada.module.css";
 import { CampoSenha } from "@/app/(public)/login/components/CampoSenha";
+import { PAINEL } from "@/lib/destino";
 import { createClient } from "@/lib/supabase";
 import { validarRequisitosSenha } from "@/lib/validation";
 
@@ -49,7 +50,7 @@ export function NovaSenha() {
     // Quem trocou por medo de invasão não quer a sessão antiga aberta em outro aparelho
     await supabase.auth.signOut({ scope: "others" }).catch(() => {});
     setEstado("feito");
-    setTimeout(() => router.push("/dashboard"), 1500);
+    setTimeout(() => router.push(PAINEL), 1500);
   };
 
   let conteudo: ReactNode;

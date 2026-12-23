@@ -11,6 +11,7 @@ import s from "@/components/atlas/painel.module.css";
 import {
   MAX_REVISAO,
   PAINEL_VAZIO,
+  areaMaisFraca,
   areaDaMateria,
   escolherNovas,
   fonteDaQuestao,
@@ -152,7 +153,7 @@ function Painel() {
         <section className={s.topo}>
           <div>
             <h1>Comece por uma questão</h1>
-            <p>{estado === "visitante" ? "Com uma conta, o LemmaS guarda o que você resolve e avisa o dia certo de rever." : "O LemmaS guarda o que você resolve e avisa o dia certo de rever."}</p>
+            <p>{estado === "visitante" ? "Com uma conta, este painel mostra seu acerto, seu tempo e o que rever." : "Depois da primeira resposta, seu acerto, seu tempo e o que rever aparecem aqui."}</p>
           </div>
           <div className={s.acoes}>
             {estado === "visitante" ? (
@@ -178,6 +179,7 @@ function Painel() {
               <ContinuarFiltro />
             </div>
           </section>
+          <Numeros painel={painel} />
           {rota.length > 0 && <Fila rota={rota} />}
         </>
       )}
@@ -239,13 +241,30 @@ function Hoje({ painel, rota }: { painel: DadosPainel; rota: Ponto[] }) {
   const frases = rota.length
     ? [`${paraRever.length > rota.length ? `Comece pelas ${rota.length} que esperam há mais tempo: cerca` : "Cerca"} de ${minutosPrevistos(rota, painel.tempoMedio)} min no seu ritmo.`]
     : [proximaVolta(painel.pontos), "Enquanto isso, abra uma questão nova."];
-  if (painel.sequencia > 1) frases.push(`Você está há ${painel.sequencia} dias seguidos estudando.`);
 
   return (
     <div>
       <h1>{rota.length === 0 ? "Nada para rever hoje" : paraRever.length === 1 ? "1 questão para rever hoje" : `${paraRever.length} questões para rever hoje`}</h1>
       <p>{frases.join(" ")}</p>
     </div>
+  );
+}
+
+/** Como o aluno está indo, à vista assim que ele entra. O detalhe fica em Desempenho. */
+function Numeros({ painel }: { painel: DadosPainel }) {
+  const { total, certas, tempoMedio, sequencia, areas } = painel;
+  if (total === 0) return null;
+  const fraca = areaMaisFraca(areas);
+  return (
+    <section className={s.numeros} aria-labelledby="titulo-numeros">
+      <h2 id="titulo-numeros" className="sr-only">Seus números</h2>
+      <ul>
+        <li><b>{Math.round((certas / total) * 100)}%</b> de acerto em {total} {total === 1 ? "resposta" : "respostas"}</li>
+        {tempoMedio ? <li><b>{tempoPorExtenso(tempoMedio)}</b> por questão, em média</li> : null}
+        <li><b>{sequencia} {sequencia === 1 ? "dia" : "dias"}</b> de estudo em sequência</li>
+        {fraca && <li><b>{fraca.taxa}%</b> em {fraca.area}, onde você mais erra</li>}
+      </ul>
+    </section>
   );
 }
 

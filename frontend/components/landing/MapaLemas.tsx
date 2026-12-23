@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ProsaLema } from "@/components/atlas/ProsaLema";
 import { useTheme } from "@/components/theme-provider";
+import { PAINEL } from "@/lib/destino";
 import { ASSUNTOS, enderecoBanco, questoes, type LemaVitrine } from "./dados";
 import { Formula } from "./Lema";
 import s from "./landing.module.css";
@@ -129,9 +130,10 @@ interface Props {
   lemas: LemaVitrine[];
   total: number | null;
   porAssunto: Record<string, number>;
+  temConta: boolean;
 }
 
-export function MapaLemas({ lemas, total, porAssunto }: Props) {
+export function MapaLemas({ lemas, total, porAssunto, temConta }: Props) {
   const { isLight } = useTheme();
   const tela = useRef<HTMLCanvasElement>(null);
   const caixa = useRef<HTMLDivElement>(null);
@@ -378,11 +380,19 @@ export function MapaLemas({ lemas, total, porAssunto }: Props) {
             Travou? A IA acha o passo que falhou e te ajuda a chegar na resposta. São {total ? questoes(total) : "milhares de questões"} de concurso, vestibular e
             olimpíada.
           </p>
-          <Link className="at-botao" href="/questoes">
-            Fazer questões
+          <Link className="at-botao" href={temConta ? PAINEL : "/questoes"}>
+            {temConta ? "Abrir meu painel" : "Fazer questões"}
           </Link>
           <p className={s.semConta}>
-            Dá para resolver sem conta. <Link href="/login?tab=signup">Criar a sua é grátis</Link>.
+            {temConta ? (
+              <>
+                Seus números e o que rever hoje. Ou vá direto <Link href="/questoes">às questões</Link>.
+              </>
+            ) : (
+              <>
+                Dá para resolver sem conta. <Link href="/login?tab=signup">Criar a sua é grátis</Link>.
+              </>
+            )}
           </p>
         </div>
         <div className={s.pergunta}>

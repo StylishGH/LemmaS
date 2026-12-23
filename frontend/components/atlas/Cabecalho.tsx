@@ -5,10 +5,11 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { BotaoNoite } from "@/components/atlas/BotaoNoite";
 import { Marca } from "@/components/atlas/Marca";
+import { PAINEL } from "@/lib/destino";
 import { useUserProfile } from "@/lib/use-user";
 
 const LINKS = [
-  { href: "/", nome: "Painel" },
+  { href: PAINEL, nome: "Painel" },
   { href: "/questoes", nome: "Questões" },
   { href: "/lemas", nome: "Lemas" },
   { href: "/resolver", nome: "Simulado" },
@@ -40,16 +41,16 @@ export function Cabecalho() {
     };
   }, [aberto]);
 
-  const atual = (href: string) => (href === "/" ? pathname === "/" || pathname === "/dashboard" : pathname.startsWith(href));
+  const atual = (href: string) => (href === PAINEL && pathname === "/") || pathname.startsWith(href);
   const temConta = isAuthenticated || loading;
-  // Sem conta não há painel: o endereço só devolveria a pessoa para a página de entrada
-  const links = temConta ? LINKS : LINKS.filter((l) => l.href !== "/");
+  // Sem conta não há números para mostrar
+  const links = temConta ? LINKS : LINKS.filter((l) => l.href !== PAINEL);
   const conta = temConta ? { href: "/perfil", nome: "Perfil" } : { href: "/login?tab=signin", nome: "Entrar" };
 
   return (
     <header className="at-cabecalho" ref={caixa}>
       <div>
-        <Marca />
+        {temConta ? <Marca href={PAINEL} rotulo="LemmaS, painel" /> : <Marca href="/landing" rotulo="LemmaS, início" />}
         <button
           ref={botaoMenu}
           type="button"

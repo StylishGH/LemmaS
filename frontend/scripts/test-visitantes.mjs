@@ -19,7 +19,7 @@ const { separarTabelas } = await abrir("lib/tabela-markdown.ts");
 const { extrairEnunciadoEAlternativas } = await abrir("lib/math-parser.ts");
 const { lerFiltro } = await abrir("lib/ultimo-filtro.ts");
 const { proximaVolta } = await abrir("lib/painel.ts");
-const { destinoSeguro, irParaOnboarding } = await abrir("lib/destino.ts");
+const { PAINEL, destinoSeguro, irParaOnboarding } = await abrir("lib/destino.ts");
 const { enderecoDaFigura, paraUmaImagem, sobreAFigura } = await abrir("lib/questao-de-referencia.ts", { "./image-url": "lib/image-url.ts" });
 
 test("escrever só o resultado na lousa não rende parecer nem gabarito", () => {
@@ -137,6 +137,17 @@ test("o plano B só diz que vê a figura quando ela foi junto", () => {
   assert.match(comRascunho.prompt, /NÃO está vendo/);
   assert.doesNotMatch(comRascunho.prompt, /está anexada/);
   assert.deepEqual(paraUmaImagem("x", null, undefined), { prompt: "x", inlineImage: undefined });
+});
+
+test("quem entra na conta cai no painel, não na lista de questões", async () => {
+  // "/" não serve: como visitante ela leva à landing, e o navegador guarda essa volta
+  assert.equal(PAINEL, "/dashboard");
+  for (const arquivo of ["app/(public)/login/components/AuthCard.tsx", "app/auth/callback/route.ts", "app/(public)/onboarding/page.tsx", "lib/use-user.tsx"]) {
+    const codigo = await ler(arquivo);
+    assert.match(codigo, /PAINEL/, arquivo);
+    assert.doesNotMatch(codigo, /(push\(|\?\? |next=)"?\/questoes/, arquivo);
+  }
+  assert.match(await ler("components/atlas/Cabecalho.tsx"), /href: PAINEL, nome: "Painel"/);
 });
 
 test("quem cria a conta no meio de uma questão volta para ela", () => {

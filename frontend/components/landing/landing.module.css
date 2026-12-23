@@ -964,7 +964,7 @@
   .rodape nav span {
     width: 100%;
   }
-  /* No alto o botão grande já está à vista; depois de descer, ele toma o lugar do Entrar */
+  /* No alto o botão grande já está à vista; depois de descer, ele toma o lugar da Área do aluno */
   .topo:not([data-desceu]) .fazer,
   .topo[data-desceu] .entrar {
     display: none;

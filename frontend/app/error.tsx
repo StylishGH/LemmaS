@@ -19,7 +19,7 @@ export default function Erro({ error, retry }: { error: Error & { digest?: strin
           <button type="button" className="at-botao" onClick={retry}>
             Tentar de novo
           </button>
-          <Link href="/" className="at-texto">
+          <Link href="/" prefetch={false} className="at-texto">
             Voltar ao começo
           </Link>
         </div>

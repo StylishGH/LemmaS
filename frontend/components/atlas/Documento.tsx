@@ -18,7 +18,7 @@ export function Documento({ titulo, resumo, children }: Props) {
       <header className="at-cabecalho">
         <div>
           <Marca href="/landing" rotulo="LemmaS, início" />
-          <Link className="at-texto" href="/">
+          <Link className="at-texto" href="/" prefetch={false}>
             Voltar ao site
           </Link>
           <BotaoNoite />

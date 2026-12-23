@@ -10,7 +10,7 @@ export function Simbolo({ className }: { className?: string }) {
   );
 }
 
-export function Marca({ href = "/", rotulo = "LemmaS, painel" }: { href?: string; rotulo?: string }) {
+export function Marca({ href, rotulo }: { href: string; rotulo: string }) {
   return (
     <Link className="at-marca" href={href} aria-label={rotulo}>
       <Simbolo />

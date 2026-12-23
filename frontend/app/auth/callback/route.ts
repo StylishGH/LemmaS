@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import type { EmailOtpType } from "@supabase/supabase-js";
-import { COOKIE_VOLTA, destinoSeguro, irParaOnboarding } from "@/lib/destino";
+import { COOKIE_VOLTA, PAINEL, destinoSeguro, irParaOnboarding } from "@/lib/destino";
 import { DEFAULT_SUPABASE_URL, getSafeAnonKey } from "@/lib/supabase";
 
 /**
@@ -110,7 +110,7 @@ export async function GET(request: Request) {
                   .eq("email", user.email);
               }
               if (next === "/onboarding" && (existingUser.cpf || existingUser.escolaridade)) {
-                redirectPath = volta ?? "/questoes";
+                redirectPath = volta ?? PAINEL;
               }
             } else {
               const nomeUsuario =
