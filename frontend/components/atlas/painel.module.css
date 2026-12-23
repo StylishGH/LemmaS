@@ -363,21 +363,16 @@
 .novas ul {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
   margin-top: 16px;
-  border-top: 2px solid var(--tinta);
 }
 .novas li {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 12px;
-  padding: 18px 26px 8px;
-}
-.novas li:first-child {
-  padding-left: 0;
-}
-.novas li + li {
-  border-left: 1px solid var(--linha);
+  padding: 20px 24px 12px;
+  background: var(--folha);
 }
 .novas li > :last-child {
   margin-top: auto;
@@ -417,12 +412,5 @@
   }
   .novas ul {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .novas li {
-    padding: 18px 0;
-  }
-  .novas li + li {
-    border-top: 1px solid var(--linha);
-    border-left: 0;
   }
 }

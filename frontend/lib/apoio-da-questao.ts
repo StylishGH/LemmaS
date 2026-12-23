@@ -30,6 +30,8 @@ const LIMITE_APOIO = 9000;
 const LIMITE_CANDIDATOS = 40;
 export const LIMITE_PERGUNTAS = 6;
 export const LIMITE_PERGUNTA = 500;
+export const LIMITE_ENUNCIADO = 2500;
+export const LIMITE_MINHA_RESPOSTA = 200;
 const STOP = new Set("para como qual quais uma com que das dos por seja sejam calcule determine valor valores igual questao alternativa correta seguinte sobre entre cada todos todas pelo pela esta este tem sao ser foi numero numeros dado dados sendo onde quando sabendo considere assinale afirmar".split(" "));
 
 const semAcento = (texto: string) => texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();

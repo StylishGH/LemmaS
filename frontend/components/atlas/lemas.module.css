@@ -36,7 +36,10 @@
   font-variant-numeric: tabular-nums;
 }
 .coluna h2 {
-  padding: 22px 22px 8px var(--respiro);
+  margin-top: 18px;
+  padding: 10px 22px 10px var(--respiro);
+  border-top: 1px solid var(--linha);
+  background: var(--leve);
   font-size: 18px;
 }
 .coluna li button {
@@ -75,6 +78,13 @@
 .lema h2 {
   max-width: 28ch;
   margin-bottom: 18px;
+}
+/* A fórmula é o que se veio buscar: fica no azul do que explica */
+.lema > h2 + * {
+  margin-bottom: 22px;
+  padding: 18px 24px;
+  border: 0;
+  background: var(--agua-fundo);
 }
 .lema h3 {
   margin-top: 22px;

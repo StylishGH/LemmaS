@@ -1,51 +1,181 @@
-.resposta {
-  margin-top: 56px;
-  border-top: 2px solid var(--tinta);
+/* O pedido: a questão de um lado, a resposta da pessoa e o botão do outro */
+.pedido {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 360px);
+  margin-top: 24px;
+  border: 2px solid var(--tinta);
+  background: var(--folha);
 }
-.resposta[aria-busy="true"] {
+.pedido label {
+  display: grid;
+  grid-template-rows: auto 1fr;
+}
+.pedido label > span {
+  padding: 14px 18px 0;
+  font-weight: 600;
+}
+.pedido :is(textarea, input) {
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 18px 14px;
+  background: none;
+}
+.pedido textarea {
+  min-height: 128px;
+  resize: vertical;
+}
+.pedido :is(textarea, input):focus-visible {
+  outline-offset: -3px;
+}
+.lado {
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--linha);
+}
+.lado > :last-child {
+  margin-top: auto;
+}
+
+/* Da questão até a resposta: faixa escura na partida e na chegada, os dois caminhos no meio */
+.resultado {
+  margin-top: 36px;
+  scroll-margin-top: 12px;
+  transition: opacity 160ms var(--curva);
+}
+.resultado:focus {
+  outline: none;
+}
+.resultado[aria-busy="true"] {
   opacity: 0.45;
 }
-.origem {
+.partida,
+.chegada {
   display: grid;
-  gap: 4px;
-  max-width: 65ch;
-  padding: 20px 0 28px;
+  grid-template-columns: 14px minmax(0, 1fr);
+  gap: 16px;
+  padding: 22px clamp(20px, 3vw, 40px) 24px;
+  background: var(--faixa);
+  color: var(--faixa-texto);
 }
-.origem p:first-child {
-  color: var(--apoio);
+.partida > i {
+  margin-top: 5px;
+}
+.partida p {
+  margin-bottom: 6px;
+}
+.questao {
+  max-width: 68ch;
+  font-size: 18px;
+  font-weight: 500;
+}
+.escolha {
+  display: none;
 }
 .lados {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-.lados article {
-  min-width: 0;
-  padding: 26px clamp(20px, 3vw, 44px) 34px;
-  background: var(--folha);
-  border-top: 4px solid var(--tinta);
+.chegada > i {
+  margin-top: 12px;
 }
-.lados article + article {
-  border-top-color: var(--traco);
-  box-shadow: inset 1px 0 var(--linha);
+.chegada > div > p {
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
 }
-.texto {
-  max-width: 62ch;
+.valor {
+  letter-spacing: 0;
+}
+.minha {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr);
+  gap: 12px;
+  max-width: 68ch;
   margin-top: 14px;
-  overflow-x: auto;
 }
-.sintese {
-  padding-top: 30px;
+.minha > i {
+  margin-top: 6px;
+  background: currentColor;
+}
+.minha > i[data-errada] {
+  border-color: currentColor;
+  background: none;
+}
+.minha b {
+  display: block;
+}
+
+.usar {
+  margin-top: 36px;
+}
+.usar dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px clamp(24px, 4vw, 56px);
+  margin-top: 14px;
+}
+.usar dl > div {
+  padding-top: 12px;
+  border-top: 6px solid var(--agua);
+}
+.usar dl > div[data-tipo="atalho"] {
+  border-color: var(--estrada);
+}
+.usar dt {
+  font-weight: 600;
+}
+.usar dd {
+  max-width: 58ch;
+}
+.extra {
+  max-width: 768px;
+  margin-top: 32px;
 }
 
 @media (max-width: 860px) {
-  .lados {
+  .pedido {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .lado {
+    border-top: 1px solid var(--linha);
+    border-left: 0;
+  }
+  .partida,
+  .chegada,
+  .lados,
+  .escolha {
     margin-inline: calc(-1 * var(--respiro));
   }
-  .lados article {
+  .partida,
+  .chegada {
     padding-inline: var(--respiro);
   }
-  .lados article + article {
-    box-shadow: none;
+  /* Um caminho por vez: empilhados, o segundo ficava longe demais para comparar */
+  .escolha {
+    display: flex;
+    border-inline: 0;
+  }
+  .escolha > :first-child:has(:checked) {
+    background: var(--agua-fundo);
+    color: var(--tinta);
+    box-shadow: inset 0 -5px var(--agua);
+  }
+  .escolha > :last-child:has(:checked) {
+    background: var(--estrada-fundo);
+    color: var(--tinta);
+    box-shadow: inset 0 -5px var(--estrada);
+  }
+  .lados {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lados[data-aberto="ideia"] > :last-child,
+  .lados[data-aberto="atalho"] > :first-child {
+    display: none;
+  }
+  .lados h2 {
+    display: none;
+  }
+  .usar dl {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

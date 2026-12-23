@@ -3,8 +3,9 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Atlas: o visual do LemmaS. Uma fonte, tinta sobre papel frio e um só acento,
- * o traço vermelho que marca o caminho. Ponto cheio é certo, vazado é errado.
+ * Atlas: o visual do LemmaS. Uma fonte, tinta sobre papel frio e as três cores de um
+ * mapa: vermelho é onde você está e o caminho escolhido, azul (água) é o que explica,
+ * amarelo (estrada) é o atalho. Ponto cheio é certo, vazado é errado.
  *
  * Texto corrido 16px, destaque 18px, título de seção 24px. 14px só em barra de
  * ferramentas. Cantos retos e sem sombra.
@@ -59,6 +60,13 @@
     --leve: #e2e7ec;
     --traco: #f5320a;
     --traco-texto: #c22200;
+    --agua: #1d53d8;
+    --agua-fundo: #dbe6fd;
+    --estrada: #ffc629;
+    --estrada-fundo: #fce9ae;
+    --contorno-estrada: #0b0e13;
+    --faixa: #0b0e13;
+    --faixa-texto: #eef1f4;
     --respiro: clamp(20px, 4vw, 56px);
     --curva: cubic-bezier(0.22, 1, 0.36, 1);
     --alerta: color-mix(in srgb, var(--traco) 10%, var(--folha));
@@ -73,6 +81,12 @@
     --leve: #222935;
     --traco: #ff5a36;
     --traco-texto: #ff8468;
+    --agua: #82a8ff;
+    --agua-fundo: #16264d;
+    --estrada: #f2b632;
+    --estrada-fundo: #3b2d0a;
+    --contorno-estrada: transparent;
+    --faixa: #2b3342;
   }
 
   html {
@@ -492,6 +506,7 @@
   /* Cabeçalho */
   .at-cabecalho {
     border-bottom: 1px solid var(--linha);
+    background: var(--folha);
   }
   .at-cabecalho > div {
     position: relative;
@@ -564,7 +579,7 @@
     width: 100%;
   }
 
-  /* O botão de feedback flutua no canto: o rodapé termina antes dele */
+  /* Onde o botão de feedback flutua no canto, o rodapé termina antes dele */
   .at-rodape {
     display: flex;
     flex-wrap: wrap;
@@ -573,6 +588,9 @@
     padding: 10px 0 84px;
     border-top: 1px solid var(--linha);
     color: var(--apoio);
+  }
+  body:has(.at-pagina) .at-rodape {
+    padding-bottom: 28px;
   }
   .at-rodape > :is(a, button:not(.at-feedback)) {
     display: inline-flex;
@@ -677,52 +695,44 @@
       padding-bottom: 230px;
     }
   }
+  /* Em página de leitura e na tela pequena ele cobria o texto: ali é mais um link do rodapé */
   .at-feedback {
-    position: fixed;
-    right: 20px;
-    bottom: 20px;
-    z-index: 40;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 48px;
-    padding: 0 18px;
-    background: var(--folha);
-    color: var(--tinta);
-    border: 2px solid var(--tinta);
-    font-weight: 600;
-    cursor: pointer;
+    min-height: 44px;
+    text-decoration: underline;
+    text-decoration-color: var(--linha);
+    text-underline-offset: 0.28em;
   }
   .at-feedback:hover {
-    background: var(--tinta);
-    color: var(--fundo);
+    color: var(--tinta);
+  }
+  @media (min-width: 861px) {
+    body:not(:has(.at-pagina)) .at-feedback {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 40;
+      min-height: 48px;
+      padding: 0 18px;
+      background: var(--folha);
+      color: var(--tinta);
+      border: 2px solid var(--tinta);
+      font-weight: 600;
+      text-decoration: none;
+    }
+    body:not(:has(.at-pagina)) .at-feedback:hover {
+      background: var(--tinta);
+      color: var(--fundo);
+    }
   }
   /* Com a barra da questão na tela, o botão mora dentro dela */
-  body:has([data-barra]) .at-feedback {
+  body:not(:has(.at-pagina)):has([data-barra]) .at-feedback {
     bottom: 6px;
   }
-  body:has([data-barra="alta"]) .at-feedback {
+  body:not(:has(.at-pagina)):has([data-barra="alta"]) .at-feedback {
     bottom: 26px;
   }
 
   @media (max-width: 860px) {
-    /* Na tela pequena ele cobria botões: vira mais um link do rodapé */
-    .at-feedback {
-      position: static;
-      min-height: 44px;
-      padding: 0;
-      border: 0;
-      background: none;
-      color: inherit;
-      font-weight: inherit;
-      text-decoration: underline;
-      text-decoration-color: var(--linha);
-      text-underline-offset: 0.28em;
-    }
-    .at-feedback:hover {
-      background: none;
-      color: var(--tinta);
-    }
     body:not(:has([data-barra])) .at-rodape {
       padding-bottom: 20px;
     }

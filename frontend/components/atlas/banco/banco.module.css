@@ -218,6 +218,7 @@
 }
 .lista > li[data-aberta] {
   background: var(--folha);
+  box-shadow: inset 4px 0 var(--traco);
 }
 .lista > li > button {
   display: grid;

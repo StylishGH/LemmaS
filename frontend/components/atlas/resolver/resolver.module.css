@@ -197,8 +197,12 @@
   background: var(--folha);
   scroll-margin-top: 8px;
 }
+/* A ajuda fica em azul, separada da questão e da conta. Quem está dentro usa as mesmas variáveis */
 .direcao {
+  --fundo: var(--agua-fundo);
+  --linha: color-mix(in srgb, var(--agua) 38%, var(--agua-fundo));
   padding-right: var(--respiro);
+  background: var(--agua-fundo);
 }
 .direcao > div {
   position: sticky;
@@ -481,6 +485,7 @@
 
 /* Direção: a rota das dicas até a resolução */
 .doisCaminhos {
+  --agua-fundo: var(--folha);
   min-width: 0;
   margin-top: 28px;
   padding-top: 24px;
@@ -491,8 +496,10 @@
   margin-bottom: 8px;
   font-weight: 600;
 }
-.doisCaminhos .dica {
-  margin-top: 20px;
+.doisCaminhos > article,
+.doisCaminhos > :global(.at-aviso),
+.doisCaminhos > :last-child:not(:first-child) {
+  margin-top: 16px;
 }
 .fontes {
   margin-top: 20px;
@@ -501,15 +508,6 @@
   font-weight: 500;
   text-decoration: underline;
   text-underline-offset: 4px;
-}
-.troca {
-  margin-top: 20px;
-  padding-top: 16px;
-  border-top: 1px solid var(--linha);
-}
-.troca b {
-  display: block;
-  margin-bottom: 6px;
 }
 .agulha {
   transform-origin: 12px 12px;

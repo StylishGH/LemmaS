@@ -139,7 +139,8 @@ test('resolver explicit sessions ignore late profile hydration while standby mod
 });
 
 test('opinioes compare CTA and questoes UI minor guards are intact', () => {
-  assert.match(opinioes, /<button\s+type="button"\s+onClick=\{handleCompare\}[\s\S]*?disabled:cursor-not-allowed/);
+  // Enquanto a IA resolve, o botão trava: dois cliques não viram dois pedidos
+  assert.match(opinioes, /<button type="submit" className="at-botao" disabled=\{ocupado\}>/);
   assert.match(questoes, /sp\s*\.\s*getAll\("topico"\)/);
   assert.match(questoes, /a\.ano > 0 && \(a\.count > 0 \|\| anoFiltro\.includes\(a\.ano\.toString\(\)\)\)/);
   assert.match(questoes, /Busca: &ldquo;\{buscaPronta\}&rdquo;/);

@@ -287,7 +287,8 @@ export function MathText({ text, className = "" }: MathTextProps) {
           case "inline":
             return <MathInline key={`inline-${i}`} latex={part.content.trim()} className="px-0.5" />;
           case "text":
-            return <FormattedTextChunk key={`text-${i}`} content={part.content} />;
+            // A fórmula em bloco já quebra a linha: o "\n" que vem depois dela abria um buraco
+            return <FormattedTextChunk key={`text-${i}`} content={parts[i - 1]?.type === "block" ? part.content.replace(/^[ \t]*\n/, "") : part.content} />;
         }
       })}
     </span>
