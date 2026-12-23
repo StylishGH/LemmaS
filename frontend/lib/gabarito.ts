@@ -8,4 +8,8 @@ export function gabaritoParaMostrar(gabarito?: string | null): string | undefine
   return foiAnulada(texto) ? "anulada pela banca, sem resposta certa" : texto;
 }
 
+/** Sem letra oficial não dá para dizer que alguém errou. A discursiva é outra história: quem corrige é a leitura da resolução. */
+export const temComoCorrigir = (gabarito?: string | null, discursiva = false) => !foiAnulada(gabarito) && (discursiva || gabaritoParaMostrar(gabarito) !== undefined);
+
+export const AVISO_SEM_GABARITO = "Ainda não temos o gabarito oficial desta questão, então ela não conta como certa nem como errada. Dá para treinar a conta e pedir a resolução.";
 export const AVISO_ANULADA = "A banca anulou esta questão: ela não tem resposta certa. Vale para treinar a conta, mas não entra no seu resultado.";

@@ -61,8 +61,8 @@ export function Cartao({ linhas, atual, ir, corrigido = false }: Props) {
       )}
       <ol>
         {linhas.map((l) => {
-          const resposta = l.semLetra ? (l.respondida ? "com resolução" : "em branco") : l.marcada ? `marcada ${l.marcada}` : "em branco";
-          const correcao = corrigido ? `, ${l.desfecho === "acerto" ? "certa" : l.desfecho === "erro" ? "errada" : "sem resposta"}${l.gabarito ? `, gabarito ${l.gabarito}` : ""}` : "";
+          const resposta = l.semLetra && l.desfecho !== "fora" ? (l.respondida ? "com resolução" : "em branco") : l.marcada ? `marcada ${l.marcada}` : "em branco";
+          const correcao = corrigido ? `, ${l.desfecho === "acerto" ? "certa" : l.desfecho === "erro" ? "errada" : l.desfecho === "fora" ? "não conta" : "sem resposta"}${l.gabarito ? `, gabarito ${l.gabarito}` : ""}` : "";
           return (
             <li key={l.i}>
               <button type="button" aria-current={l.i === atual ? "true" : undefined} aria-label={`Questão ${l.i + 1}, ${resposta}${correcao}${l.voltar ? ", voltar depois" : ""}`} onClick={() => ir(l.i)}>
@@ -70,7 +70,7 @@ export function Cartao({ linhas, atual, ir, corrigido = false }: Props) {
                 {l.semLetra ? (
                   <span className={s.livre} data-feita={l.respondida || undefined} data-errada={l.desfecho === "erro" || undefined}>
                     <i />
-                    discursiva
+                    {l.desfecho === "fora" ? "não conta" : "discursiva"}
                   </span>
                 ) : (
                   letras.map((x, n) => (

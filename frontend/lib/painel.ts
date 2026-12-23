@@ -271,7 +271,7 @@ export interface Mapa {
   faixas: { area: Area; y: number }[];
   pontos: { ponto: Ponto; x: number; y: number }[];
   /** Células cheias: quantas questões ficaram de fora do desenho. */
-  sobras: { x: number; y: number; quantas: number }[];
+  sobras: { x: number; y: number; area: Area; coluna: string; pontos: Ponto[] }[];
 }
 
 /** Posição de cada ponto: linha é a área, coluna é quando a questão volta. */
@@ -300,7 +300,7 @@ export function desenharMapa(pontos: Ponto[], largura: number): Mapa {
       });
       const visiveis = naCelula.length > cabem ? cabem - 1 : naCelula.length;
       naCelula.slice(0, visiveis).forEach((ponto, i) => mapa.pontos.push({ ponto, ...lugar(i) }));
-      if (visiveis < naCelula.length) mapa.sobras.push({ ...lugar(visiveis), quantas: naCelula.length - visiveis });
+      if (visiveis < naCelula.length) mapa.sobras.push({ ...lugar(visiveis), area, coluna: coluna.nome, pontos: naCelula.slice(visiveis) });
       linhas = Math.max(linhas, Math.ceil(Math.min(naCelula.length, cabem) / porLinha[c]));
     });
     y += Math.max(respiro + linhas * PASSO_Y + (estreito ? 10 : 14), estreito ? 0 : 72);

@@ -54,6 +54,15 @@ export async function questaoDeReferencia(supabase: SupabaseClient, id: unknown)
   };
 }
 
+/**
+ * O plano B lê uma imagem só. Sem rascunho do aluno, ele recebe a figura da questão;
+ * com rascunho, o rascunho tem preferência e o texto passa a dizer que a figura não foi.
+ */
+export function paraUmaImagem(prompt: string, r: Referencia | null, rascunho?: Figura): { prompt: string; inlineImage?: Figura } {
+  if (!rascunho || !r?.figura) return { prompt, inlineImage: rascunho ?? r?.figura };
+  return { prompt: prompt.replace(sobreAFigura(r), () => sobreAFigura({ ...r, figura: undefined })), inlineImage: rascunho };
+}
+
 /** Bloco do prompt sobre a figura. Sem ela, a IA diz o que falta em vez de inventar medida. */
 export const sobreAFigura = (r: Referencia | null): string =>
   !r?.temFigura

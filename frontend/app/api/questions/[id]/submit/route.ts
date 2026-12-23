@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { AVISO_ANULADA, foiAnulada } from "@/lib/gabarito";
+import { AVISO_ANULADA, AVISO_SEM_GABARITO, foiAnulada, temComoCorrigir } from "@/lib/gabarito";
 import crypto from "crypto";
 import { resolveAttemptOwner } from "@/lib/attempt-owner";
 import { createClient } from "@/lib/supabase-server";
@@ -54,6 +54,9 @@ export async function POST(
     const respostaAluno = String(resposta ?? body.veredito ?? "").trim();
     if (foiAnulada(gabaritoOficial)) {
       return NextResponse.json({ error: AVISO_ANULADA }, { status: 409 });
+    }
+    if (!isDiscursiva && !isRendicaoNivel5 && !temComoCorrigir(gabaritoOficial)) {
+      return NextResponse.json({ error: AVISO_SEM_GABARITO }, { status: 409 });
     }
     let acertou = false;
     let tipoErro = body.tipo_erro || "outro";

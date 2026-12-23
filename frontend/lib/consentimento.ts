@@ -85,7 +85,10 @@ function apagarMedicao() {
 export const useEscolha = () => useSyncExternalStore<Escolha | null | undefined>(assinar, escolhaAtual, () => undefined);
 export const useReaberto = () => useSyncExternalStore(assinar, () => reaberto, () => false);
 
+/** Para quem precisa conferir na hora de enviar, fora de um componente. */
+export const disseSim = () => escolhaAtual() === "sim";
+
 /** Manda um evento para o Google Analytics. Sem o "sim", não faz nada. */
 export function medir(evento: string, dados: Record<string, string | number> = {}) {
-  if (escolhaAtual() === "sim") window.gtag?.("event", evento, dados);
+  if (disseSim()) window.gtag?.("event", evento, dados);
 }

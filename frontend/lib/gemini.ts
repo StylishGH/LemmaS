@@ -105,7 +105,7 @@ export async function generateGeminiContent(
           maxOutputTokens: pensar ? effectiveMaxTokens + 6144 : effectiveMaxTokens,
           ...(jsonOutput ? { response_mime_type: "application/json" } : {}),
           ...(pensar || model.includes("gemini-3")
-            ? { thinkingConfig: pensar ? { thinkingLevel: "low" } : { thinkingBudget: 0 } }
+            ? { thinkingConfig: pensar ? { thinkingLevel: "low" } : { thinkingLevel: "minimal" } }
             : {}),
         },
       };

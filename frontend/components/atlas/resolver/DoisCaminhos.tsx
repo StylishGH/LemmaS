@@ -1,66 +1,143 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
+import { useState } from "react";
 import { MathText } from "@/components/math/MathDisplay";
-import { pedirCaminhos, type Caminhos, type TrocaCaminhos } from "@/lib/caminhos";
+import { LIMITE_PERGUNTA, LIMITE_PERGUNTAS } from "@/lib/apoio-da-questao";
+import { pedirCaminhos, perguntarSobre, type Caminhos, type LemaCitado, type TrocaCaminhos } from "@/lib/caminhos";
 import { ContaDiverge, SemGabarito } from "./Leitura";
 import s from "./resolver.module.css";
 
-export type RegistroCaminhos = { caminhos: Caminhos; conversa: TrocaCaminhos[] };
-export type CacheCaminhos = Record<number, RegistroCaminhos>;
+export interface RegistroCaminhos {
+  caminhos: Caminhos;
+  conversa: TrocaCaminhos[];
+}
 
-export function DoisCaminhos({ questaoId, registro, aoSalvar }: { questaoId: number; registro?: RegistroCaminhos; aoSalvar: (registro: RegistroCaminhos) => void }) {
-  const [selecionado, setSelecionado] = useState<"ideia" | "atalho">("ideia");
+const CAMINHOS = [
+  ["porQueFunciona", "Por que funciona"],
+  ["atalho", "Atalho de prova"],
+] as const;
+
+/** Abre em outra aba: quem está no meio do treino não perde a página nem a conversa. */
+const LinkLema = ({ codigo, titulo }: LemaCitado) => (
+  <Link href={`/lemas?lema=${encodeURIComponent(codigo)}`} target="_blank">
+    <MathText text={titulo || codigo} />
+  </Link>
+);
+
+/** A mesma questão por dois caminhos, com espaço para perguntar. Só é pedida quando a pessoa clica. */
+export function DoisCaminhos({ questaoId, registro, aoSalvar }: { questaoId: number; registro?: RegistroCaminhos; aoSalvar: (r: RegistroCaminhos) => void }) {
+  const [qual, setQual] = useState<(typeof CAMINHOS)[number][0]>("porQueFunciona");
   const [pergunta, setPergunta] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState("");
-  const carregar = async () => {
-    setErro(""); setOcupado(true);
-    try { aoSalvar({ caminhos: await pedirCaminhos(questaoId) as Caminhos, conversa: [] }); }
-    catch { setErro("Os caminhos não chegaram. Tente de novo."); }
-    finally { setOcupado(false); }
-  };
-  const perguntar = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (!registro || !pergunta.trim() || ocupado || registro.conversa.length >= 6) return;
-    setErro(""); setOcupado(true);
+
+  const tentar = async (acao: () => Promise<void>) => {
+    if (ocupado) return;
+    setErro("");
+    setOcupado(true);
     try {
-      const caminho = selecionado === "ideia" ? registro.caminhos.porQueFunciona : registro.caminhos.atalho;
-      const { resposta } = await pedirCaminhos(questaoId, pergunta.trim(), registro.conversa, caminho.slice(0, 4000)) as { resposta: string };
-      aoSalvar({ ...registro, conversa: [...registro.conversa, { pergunta: pergunta.trim(), resposta }] });
-      setPergunta("");
-    } catch { setErro("A resposta não chegou. Tente de novo."); }
-    finally { setOcupado(false); }
+      await acao();
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Não chegou. Tente de novo.");
+    } finally {
+      setOcupado(false);
+    }
   };
-  const fontes = registro?.caminhos.fontes;
+
+  const abrir = () => tentar(async () => aoSalvar({ caminhos: await pedirCaminhos(questaoId), conversa: [] }));
+
+  const perguntar = (e: React.FormEvent) => {
+    e.preventDefault();
+    const texto = pergunta.trim();
+    if (!registro || !texto) return;
+    tentar(async () => {
+      const resposta = await perguntarSobre(questaoId, texto, registro.conversa, registro.caminhos[qual]);
+      aoSalvar({ ...registro, conversa: [...registro.conversa, { pergunta: texto, resposta }] });
+      setPergunta("");
+    });
+  };
+
+  const falha = erro && (
+    <p className="at-aviso mt-4" role="alert">
+      {erro}
+    </p>
+  );
+
+  if (!registro) {
+    return (
+      <section className={s.doisCaminhos} aria-label="Dois caminhos">
+        <h3>Dois caminhos</h3>
+        <p className="at-apoio">A mesma questão pela ideia e pelo jeito mais rápido. Dá para perguntar sobre os dois.</p>
+        <button type="button" className="at-contorno mt-4" disabled={ocupado} onClick={abrir}>
+          {ocupado ? "Escrevendo…" : "Ver os dois caminhos"}
+        </button>
+        <p className="at-apoio mt-3" role="status">
+          {ocupado && "Pode levar meio minuto."}
+        </p>
+        {falha}
+      </section>
+    );
+  }
+
+  const { caminhos, conversa } = registro;
   return (
     <section className={s.doisCaminhos} aria-label="Dois caminhos">
       <h3>Dois caminhos</h3>
-      {!registro && <button type="button" className="at-contorno" disabled={ocupado} onClick={carregar}>Ver dois caminhos</button>}
-      {ocupado && <p role="status">Escrevendo a resposta.</p>}
-      {erro && <p className="at-aviso" role="alert">{erro}</p>}
-      {registro && <>
-        {registro.caminhos.diverge && <ContaDiverge />}
-        {registro.caminhos.semGabarito && <SemGabarito />}
-        <fieldset className={s.segmentado}>
-          <legend className="sr-only">Escolha um caminho</legend>
-          <label><input type="radio" name={`caminho-${questaoId}`} checked={selecionado === "ideia"} onChange={() => setSelecionado("ideia")} /> <span>Por que funciona</span></label>
-          <label><input type="radio" name={`caminho-${questaoId}`} checked={selecionado === "atalho"} onChange={() => setSelecionado("atalho")} /> <span>Atalho de prova</span></label>
-        </fieldset>
-        <div className={s.textoCaminho}><MathText text={selecionado === "ideia" ? registro.caminhos.porQueFunciona : registro.caminhos.atalho} /></div>
-        {fontes && <div className={s.fontesCaminho}>
-          {fontes.confirmado && <p>Lema conferido: <Link href={`/lemas?lema=${encodeURIComponent(fontes.confirmado.codigo)}`}>{fontes.confirmado.titulo || fontes.confirmado.codigo}</Link></p>}
-          {fontes.lemas.length > 0 && <p>Lemas parecidos: {fontes.lemas.map((l, i) => <span key={l.codigo}>{i > 0 && ", "}<Link href={`/lemas?lema=${encodeURIComponent(l.codigo)}`}>{l.titulo || l.codigo}</Link></span>)}</p>}
-          {fontes.questoes.length > 0 && <p>Questões parecidas: {fontes.questoes.map((q, i) => <span key={q.id}>{i > 0 && ", "}<Link href={`/resolver?id=${q.id}`}>Questão {q.id}</Link></span>)}</p>}
-        </div>}
-        <div aria-live="polite" className={s.conversaCaminho}>{registro.conversa.map((t, i) => <div key={i}><p><b>Você:</b> {t.pergunta}</p><MathText text={t.resposta} /></div>)}</div>
-        {registro.conversa.length < 6 ? <form onSubmit={perguntar} className={s.perguntaCaminho}>
-          <label htmlFor={`pergunta-caminho-${questaoId}`}>Pergunte sobre este caminho</label>
-          <textarea id={`pergunta-caminho-${questaoId}`} className="at-entrada" maxLength={500} value={pergunta} onChange={(event) => setPergunta(event.target.value)} />
-          <button className="at-contorno" type="submit" disabled={ocupado || !pergunta.trim()}>Perguntar</button>
-        </form> : <p>Você fez as seis perguntas desta questão.</p>}
-      </>}
+      <div className="at-seg" role="radiogroup" aria-label="Qual caminho ler">
+        {CAMINHOS.map(([id, nome]) => (
+          <label key={id}>
+            <input type="radio" name={`caminho-${questaoId}`} checked={qual === id} onChange={() => setQual(id)} />
+            {nome}
+          </label>
+        ))}
+      </div>
+      {caminhos.diverge && <ContaDiverge />}
+      {caminhos.semGabarito && <SemGabarito />}
+      <div className={s.dica}>
+        <MathText text={caminhos[qual]} />
+      </div>
+      {caminhos.lemaDaQuestao && (
+        <p className={s.fontes}>
+          Lema desta questão: <LinkLema {...caminhos.lemaDaQuestao} />
+        </p>
+      )}
+      {caminhos.lemasUsados.length > 0 && (
+        <div className={s.fontes}>
+          Lemas do banco que a IA usou:
+          <ul>
+            {caminhos.lemasUsados.map((l) => (
+              <li key={l.codigo}>
+                <LinkLema {...l} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <p className="at-apoio mt-4">Texto escrito por IA. Confira a conta.</p>
+
+      <div aria-live="polite">
+        {conversa.map((t, i) => (
+          <div key={i} className={s.troca}>
+            <b>{t.pergunta}</b>
+            <MathText text={t.resposta} />
+          </div>
+        ))}
+      </div>
+      {conversa.length < LIMITE_PERGUNTAS ? (
+        <form onSubmit={perguntar} className="mt-6 grid justify-items-start gap-3">
+          <label className="at-campo w-full">
+            Pergunte sobre este caminho
+            <textarea className="at-entrada" rows={2} maxLength={LIMITE_PERGUNTA} value={pergunta} onChange={(e) => setPergunta(e.target.value)} placeholder="Ex.: por que dá para dividir por 2 aqui?" />
+          </label>
+          <button type="submit" className="at-contorno" disabled={ocupado || !pergunta.trim()}>
+            {ocupado ? "Escrevendo…" : "Perguntar"}
+          </button>
+        </form>
+      ) : (
+        <p className="at-apoio mt-4">Foram {LIMITE_PERGUNTAS} perguntas, o máximo por questão.</p>
+      )}
+      {falha}
     </section>
   );
 }

@@ -385,7 +385,6 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
                 nome: loadedProfile.nome,
                 email: user.email,
                 senha_hash: "supabase_managed",
-                escolaridade: "Ensino Superior",
                 verificado: estaVerificado ? 1 : 0,
               })
               .select("id, nome, email, escolaridade, faculdade, curso, concursos_foco, verificado")

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import type { EmailOtpType } from "@supabase/supabase-js";
-import { COOKIE_VOLTA, destinoSeguro } from "@/lib/destino";
+import { COOKIE_VOLTA, destinoSeguro, irParaOnboarding } from "@/lib/destino";
 import { DEFAULT_SUPABASE_URL, getSafeAnonKey } from "@/lib/supabase";
 
 /**
@@ -81,7 +81,8 @@ export async function GET(request: Request) {
       }
 
       if (!authError) {
-        let redirectPath = next;
+        const volta = destinoSeguro(cookieStore.get(COOKIE_VOLTA)?.value);
+        let redirectPath = next === "/onboarding" ? irParaOnboarding(volta) : next;
 
         // Recupera o usuário autenticado para sincronizar 'verificado = 1' no banco
         const { data: { user } } = await supabase.auth.getUser();
@@ -108,8 +109,8 @@ export async function GET(request: Request) {
                   .update({ verificado: 1 })
                   .eq("email", user.email);
               }
-              if (redirectPath === "/onboarding" && (existingUser.cpf || existingUser.escolaridade)) {
-                redirectPath = destinoSeguro(cookieStore.get(COOKIE_VOLTA)?.value) ?? "/questoes";
+              if (next === "/onboarding" && (existingUser.cpf || existingUser.escolaridade)) {
+                redirectPath = volta ?? "/questoes";
               }
             } else {
               const nomeUsuario =
@@ -124,7 +125,6 @@ export async function GET(request: Request) {
                   nome: nomeUsuario,
                   email: user.email,
                   senha_hash: "supabase_managed",
-                  escolaridade: "Ensino Superior",
                   verificado: isVerified ? 1 : 0,
                 });
             }

@@ -14,12 +14,13 @@ const abrir = async (arquivo, trocas = {}) => {
 
 const { protegerResposta, semResposta, soResultado } = await abrir("lib/avaliacao-sem-resposta.ts");
 const { limparResolucao, resolucaoEmPortugues } = await abrir("lib/resolucao-guardada.ts");
-const { foiAnulada, gabaritoParaMostrar } = await abrir("lib/gabarito.ts");
+const { foiAnulada, gabaritoParaMostrar, temComoCorrigir } = await abrir("lib/gabarito.ts");
 const { separarTabelas } = await abrir("lib/tabela-markdown.ts");
 const { extrairEnunciadoEAlternativas } = await abrir("lib/math-parser.ts");
 const { lerFiltro } = await abrir("lib/ultimo-filtro.ts");
 const { proximaVolta } = await abrir("lib/painel.ts");
-const { enderecoDaFigura, sobreAFigura } = await abrir("lib/questao-de-referencia.ts", { "./image-url": "lib/image-url.ts" });
+const { destinoSeguro, irParaOnboarding } = await abrir("lib/destino.ts");
+const { enderecoDaFigura, paraUmaImagem, sobreAFigura } = await abrir("lib/questao-de-referencia.ts", { "./image-url": "lib/image-url.ts" });
 
 test("escrever só o resultado na lousa não rende parecer nem gabarito", () => {
   for (const t of ["92", "$92$", "x = 7", "letra C", "$\\text{E}$", "17,5"]) assert.equal(soResultado(t), true, t);
@@ -45,6 +46,13 @@ test("o número que a IA achou não escapa na dica", () => {
   assert.match(protegerResposta(a, "achei n = 15").dica_proximo_passo, /15/);
   const b = { ...a, minha_resposta: "3", dica_proximo_passo: "Divida por 3. Assim $x = 3$. Some $y = 3x$." };
   assert.equal(protegerResposta(b, "x + 1 = 4").dica_proximo_passo, "Divida por 3. Some $y = 3x$.");
+});
+
+test("resposta de um algarismo também não escapa numa frase", () => {
+  const a = { veredito: "incorreto", transcricao_latex: "", feedback_latex: "Reveja a soma.", minha_resposta: "7" };
+  const dica = (t) => protegerResposta({ ...a, dica_proximo_passo: `Reveja o sinal. ${t}` }, "x + 1").dica_proximo_passo;
+  for (const t of ["O valor encontrado é 7.", "O resultado deve ser $7$.", "Aqui $x$ vale 7.", "Logo $x = 7$."]) assert.equal(dica(t), "Reveja o sinal.", t);
+  for (const t of ["Some 7 dos dois lados.", "O expoente é 7.", "O valor é 7,5."]) assert.match(dica(t), /7/, t);
 });
 
 test("aprovado só fica de pé quando a resposta final bate com a conta da IA", () => {
@@ -109,4 +117,32 @@ test("sem revisão hoje, o painel diz quando volta e de que assunto", () => {
   assert.equal(proximaVolta([p("Álgebra", 1), p("Geometria", 1), p("Cálculo", 6)]), "Amanhã voltam 2 questões, de Álgebra e Geometria.");
   assert.equal(proximaVolta([p("Cálculo", 6)]), "Em 6 dias volta 1 questão, de Cálculo.");
   assert.equal(proximaVolta([]), "A próxima volta aparece aqui no dia certo.");
+});
+
+test("sem gabarito oficial ninguém leva errado", () => {
+  assert.equal(temComoCorrigir("C"), true);
+  for (const g of ["Sem Gabarito Oficial", "ANULADA", "", null]) assert.equal(temComoCorrigir(g), false, String(g));
+  assert.equal(temComoCorrigir("Discursiva", true), true);
+  assert.equal(temComoCorrigir("Anulada", true), false);
+});
+
+test("o plano B só diz que vê a figura quando ela foi junto", () => {
+  const figura = { mimeType: "image/png", base64Data: "FIG" };
+  const rascunho = { mimeType: "image/png", base64Data: "RASC" };
+  const r = { gabarito: "A", solucao: "", temFigura: true, figura };
+  const prompt = `Enunciado com $1 e $&.\n${sobreAFigura(r)}\nFim`;
+  assert.deepEqual(paraUmaImagem(prompt, r), { prompt, inlineImage: figura });
+  const comRascunho = paraUmaImagem(prompt, r, rascunho);
+  assert.equal(comRascunho.inlineImage, rascunho);
+  assert.match(comRascunho.prompt, /NÃO está vendo/);
+  assert.doesNotMatch(comRascunho.prompt, /está anexada/);
+  assert.deepEqual(paraUmaImagem("x", null, undefined), { prompt: "x", inlineImage: undefined });
+});
+
+test("quem cria a conta no meio de uma questão volta para ela", () => {
+  assert.equal(irParaOnboarding(null), "/onboarding");
+  const ida = irParaOnboarding(destinoSeguro("/resolver?id=12&x=1"));
+  assert.equal(destinoSeguro(new URL(ida, "https://a.b").searchParams.get("redirectTo")), "/resolver?id=12&x=1");
+  assert.equal(destinoSeguro("/onboarding?redirectTo=/onboarding"), null);
+  assert.equal(destinoSeguro("//mal.com"), null);
 });

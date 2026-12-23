@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Entrada } from "@/components/atlas/Entrada";
 import s from "@/components/atlas/entrada.module.css";
+import { destinoSeguro } from "@/lib/destino";
 import { createClient } from "@/lib/supabase";
 import { useUserProfile } from "@/lib/use-user";
 import { CPF_REPETIDO, cpfRepetido, validarCPF, formatarCPF } from "@/lib/validation";
@@ -221,7 +222,7 @@ export default function OnboardingPage() {
       return;
     }
     medir("cadastro_concluido");
-    router.push("/questoes");
+    router.push(destinoSeguro(new URLSearchParams(location.search).get("redirectTo")) ?? "/questoes");
   };
 
   const marcaveis = (nome: string, itens: string[], escolhidos: string[], alternar: (item: string) => void) => (

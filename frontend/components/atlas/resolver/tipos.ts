@@ -95,7 +95,8 @@ export interface Dica {
   outraLingua?: boolean;
 }
 
-export type Desfecho = "acerto" | "erro" | "em_branco";
+/** "fora": anulada ou sem gabarito oficial. Não soma, não desconta e não entra no total. */
+export type Desfecho = "acerto" | "erro" | "em_branco" | "fora";
 
 /** Data da próxima revisão por extenso: "amanhã" ou "24 de dezembro". */
 export function quandoRevisar(sm2?: SubmitResult["sm2"]) {

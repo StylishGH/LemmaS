@@ -9,7 +9,7 @@ import s from "@/components/atlas/entrada.module.css";
 import { BotaoGoogle } from "./BotaoGoogle";
 import { CampoSenha } from "./CampoSenha";
 import { LegalConsentCheckbox } from "@/components/LegalConsentCheckbox";
-import { COOKIE_VOLTA, destinoSeguro } from "@/lib/destino";
+import { COOKIE_VOLTA, destinoSeguro, irParaOnboarding } from "@/lib/destino";
 import { createClient, createRecoveryClient } from "@/lib/supabase";
 import { emailCompleto, validarRequisitosSenha } from "@/lib/validation";
 
@@ -84,6 +84,9 @@ export function AuthCard() {
   const porGoogle = useRef(false);
 
   const requisitosSenha = validarRequisitosSenha(senha);
+  const destino = destinoSeguro(searchParams.get("redirectTo"));
+  // Quem criou a conta no meio de uma questão responde as duas perguntas e volta para ela
+  const aposCadastro = irParaOnboarding(destino);
 
   const alternarTab = (novaTab: "signup" | "signin" | "forgot") => {
     setTab(novaTab);
@@ -113,14 +116,14 @@ export function AuthCard() {
 
           setMensagemSucesso("E-mail confirmado. Abrindo o próximo passo.");
           setTimeout(() => {
-            router.push("/onboarding");
+            router.push(aposCadastro);
           }, 800);
         }
       } catch {}
     }, 4000);
 
     return () => clearInterval(interval);
-  }, [aguardandoCodigo, router, supabase]);
+  }, [aguardandoCodigo, aposCadastro, router, supabase]);
 
   const handleChecarStatusConfirmacao = async () => {
     setErro(null);
@@ -137,7 +140,7 @@ export function AuthCard() {
 
         setMensagemSucesso("E-mail confirmado. Abrindo o próximo passo.");
         setTimeout(() => {
-          router.push("/onboarding");
+          router.push(aposCadastro);
         }, 800);
         return;
       }
@@ -198,7 +201,6 @@ export function AuthCard() {
     }
   };
 
-  const destino = destinoSeguro(searchParams.get("redirectTo"));
   const saindo = useRef(false);
   const redirecionarPosLogin = async (session: any) => {
     if (saindo.current) return;
@@ -219,7 +221,7 @@ export function AuthCard() {
       if (dbUser && (dbUser.cpf || dbUser.escolaridade)) {
         router.push(destino ?? "/questoes");
       } else {
-        router.push("/onboarding");
+        router.push(aposCadastro);
       }
     } catch {
       router.push(destino ?? "/questoes");
@@ -227,7 +229,7 @@ export function AuthCard() {
   };
 
   const lembrarVolta = () => {
-    if (destino) document.cookie = `${COOKIE_VOLTA}=${encodeURIComponent(destino)}; path=/auth; max-age=600; samesite=lax`;
+    if (destino) document.cookie = `${COOKIE_VOLTA}=${encodeURIComponent(destino)}; path=/auth; max-age=3600; samesite=lax`;
   };
 
   // Escuta ativa de eventos de autenticação (OAuth, Magic Link, etc.)
@@ -354,6 +356,7 @@ export function AuthCard() {
       }
 
       setLoading(true);
+      lembrarVolta();
       try {
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
@@ -378,7 +381,7 @@ export function AuthCard() {
         if (data?.session) {
           setMensagemSucesso("Conta criada. Faltam duas perguntas.");
           setTimeout(() => {
-            router.push("/onboarding");
+            router.push(aposCadastro);
           }, 800);
         } else {
           // Confirmação de e-mail ativa: link e código enviados para a caixa de entrada

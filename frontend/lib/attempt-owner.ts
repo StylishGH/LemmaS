@@ -18,7 +18,6 @@ export async function resolveAttemptOwner(client: Client): Promise<Owner> {
       nome: user.user_metadata?.full_name || user.email.split("@")[0] || "Aluno LEMMAS",
       email: user.email,
       senha_hash: "supabase_managed",
-      escolaridade: "Ensino Superior",
     });
     if (!inserted.error || inserted.error.code === "23505") {
       profile = await lookup();

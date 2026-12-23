@@ -46,7 +46,7 @@ export async function GET() {
         id: dbUser?.id || user.id,
         nome: dbUser?.nome || user.user_metadata?.full_name || user.email.split("@")[0],
         email: user.email,
-        escolaridade: dbUser?.escolaridade || "Ensino Superior",
+        escolaridade: dbUser?.escolaridade || "",
         faculdade: dbUser?.faculdade || "",
         curso: dbUser?.curso || "",
         concursos_foco: dbUser?.concursos_foco || "",
