@@ -27,6 +27,7 @@ import { Janela } from "@/components/atlas/Janela";
 import { ConfirmarDesistencia, ConfirmarEntrega, PedirLogin } from "@/components/atlas/resolver/Avisos";
 import { Cartao, type LinhaCartao } from "@/components/atlas/resolver/Cartao";
 import { Agulha, Direcao } from "@/components/atlas/resolver/Direcao";
+import { DoisCaminhos, type CacheCaminhos } from "@/components/atlas/resolver/DoisCaminhos";
 import { Espera } from "@/components/atlas/resolver/Espera";
 import { ContaDiverge, EscrevendoExplicacao, ExplicacaoNaoChegou, Leitura, LendoResolucao, SemGabarito, Trecho } from "@/components/atlas/resolver/Leitura";
 import { Numeros, type EstadoNumero } from "@/components/atlas/resolver/Numeros";
@@ -101,6 +102,7 @@ interface Progresso {
 const SEM_GUARDAR = "Esta questão ainda não entrou no seu histórico. Confira a internet, recarregue a página e responda de novo.";
 
 function ResolverContent() {
+  const [cacheCaminhos, setCacheCaminhos] = useState<CacheCaminhos>({});
   const router = useRouter();
   const searchParams = useSearchParams();
   const queryId = searchParams.get("id");
@@ -1637,6 +1639,7 @@ function ResolverContent() {
   };
 
   const direcao = (
+    <>
     <Direcao
       dicas={hintsHistory[currentIndex] ?? (hints[currentIndex] ? [{ nivel: 1, dica: hints[currentIndex] }] : [])}
       nivel={currentHintLevel}
@@ -1649,6 +1652,8 @@ function ResolverContent() {
       aoPedir={pedirDicaSocratica}
       aoPular={pedirResolucao}
     />
+    {!isSimuladoAtivo && (travada || !!currentResult || !!discursiveEval && !discursiveEval.precisa_revisao_humana && discursiveEval.veredito !== "sem_desenvolvimento" || anulada) && <DoisCaminhos key={currentQ.id} questaoId={currentQ.id} registro={cacheCaminhos[currentQ.id]} aoSalvar={(registro) => setCacheCaminhos((atual) => ({ ...atual, [currentQ.id]: registro }))} />}
+    </>
   );
 
   const cartao = isSimuladoAtivo && (

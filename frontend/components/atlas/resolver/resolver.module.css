@@ -480,6 +480,26 @@
 }
 
 /* Direção: a rota das dicas até a resolução */
+.doisCaminhos {
+  border-top: 1px solid var(--linha);
+  margin-top: 24px;
+  padding-top: 20px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 16px;
+}
+.doisCaminhos h3 { font-size: 18px; margin-bottom: 12px; }
+.doisCaminhos p { margin-block: 10px; }
+.segmentado { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; padding: 0; border: 0; }
+.segmentado label { position: relative; cursor: pointer; }
+.segmentado input { position: absolute; opacity: 0; }
+.segmentado span { display: inline-block; border: 1px solid var(--linha); border-radius: 6px; padding: 8px; }
+.segmentado input:checked + span { border-color: var(--tinta); color: var(--folha); background: var(--tinta); }
+.segmentado input:focus-visible + span { outline: 3px solid var(--traco); outline-offset: 3px; }
+.textoCaminho, .fontesCaminho, .conversaCaminho { margin-block: 14px; }
+.fontesCaminho a { text-decoration: underline; }
+.perguntaCaminho { display: grid; gap: 8px; justify-items: start; }
+.perguntaCaminho textarea { width: 100%; min-width: 0; min-height: 80px; font-size: 16px; }
 .agulha {
   transform-origin: 12px 12px;
   transition: transform 240ms var(--curva);
