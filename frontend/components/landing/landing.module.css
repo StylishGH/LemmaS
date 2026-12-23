@@ -28,6 +28,16 @@
   opacity: 0;
 }
 
+/* O convite principal da página. Este vermelho segura letra branca (4,7:1) nos dois temas; o --traco não */
+.pagina .acao {
+  background: #de2a00;
+  color: #fff;
+}
+.pagina .acao:hover {
+  background: var(--tinta);
+  color: var(--fundo);
+}
+
 /* Topo */
 .topo {
   position: absolute;
@@ -54,6 +64,15 @@
 .topo .fazer {
   margin-inline: 6px 2px;
   white-space: nowrap;
+}
+.topo:not([data-desceu]) .fazer:not(:hover) {
+  border-color: var(--traco);
+  color: var(--traco-texto);
+}
+.topo:not([data-desceu]) .fazer:hover {
+  border-color: #de2a00;
+  background: #de2a00;
+  color: #fff;
 }
 .topo > a:first-child {
   font-size: 30px;

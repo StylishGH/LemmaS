@@ -115,7 +115,7 @@ export function Landing() {
         <Link href={isAuthenticated ? PAINEL : "/login?tab=signin"} className={s.entrar}>
           Área do aluno
         </Link>
-        <Link href="/questoes" className={`${desceu ? "at-botao" : "at-contorno"} at-curto ${s.fazer}`}>
+        <Link href="/questoes" className={`${desceu ? `at-botao ${s.acao}` : "at-contorno"} at-curto ${s.fazer}`}>
           Fazer questões
         </Link>
         <BotaoNoite />
@@ -148,7 +148,7 @@ export function Landing() {
             <p>Com a conta, o que você acertar fica guardado e o que errar volta no dia certo para revisar.</p>
           </div>
           <div className={s.convite}>
-            <Link className="at-botao" href={isAuthenticated ? PAINEL : "/questoes"}>
+            <Link className={`at-botao ${s.acao}`} href={isAuthenticated ? PAINEL : "/questoes"}>
               {isAuthenticated ? "Abrir meu painel" : "Fazer questões"}
             </Link>
             <Link className="at-texto" href={isAuthenticated ? "/questoes" : "/login?tab=signup"}>

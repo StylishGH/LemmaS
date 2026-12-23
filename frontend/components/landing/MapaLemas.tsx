@@ -380,7 +380,7 @@ export function MapaLemas({ lemas, total, porAssunto, temConta }: Props) {
             Travou? A IA acha o passo que falhou e te ajuda a chegar na resposta. São {total ? questoes(total) : "milhares de questões"} de concurso, vestibular e
             olimpíada.
           </p>
-          <Link className="at-botao" href={temConta ? PAINEL : "/questoes"}>
+          <Link className={`at-botao ${s.acao}`} href={temConta ? PAINEL : "/questoes"}>
             {temConta ? "Abrir meu painel" : "Fazer questões"}
           </Link>
           <p className={s.semConta}>
