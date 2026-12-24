@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
+import katex from "katex";
 import ts from "typescript";
 
 const fonte = await readFile(new URL("../lib/lemas.ts", import.meta.url), "utf8");
@@ -148,4 +149,40 @@ test("os pontos vão com a página em uma letra cada e voltam na mesma ordem dos
   assert.deepEqual({ total: volta.total, provas: volta.provas }, { total: 7, provas: { ITA: { Cálculo: 7 } } });
   assert.deepEqual(volta.lemas.map((l) => l[1]), lemas.map((l) => (ASSUNTOS.includes(l[1]) ? l[1] : "")));
   assert.ok(volta.lemas.every((l) => l[0] === "" && l[3] === ""));
+});
+
+test("todo exemplo de lema está completo, desenha as fórmulas e bate com o arquivo que tem as contas", async () => {
+  const pasta = new URL("../public/exemplos/", import.meta.url);
+  const publicos = new Map();
+  for (const arquivo of await readdir(pasta))
+    for (const [codigo, exemplo] of Object.entries(JSON.parse(await readFile(new URL(arquivo, pasta), "utf8")))) {
+      assert.ok(!publicos.has(codigo), `${codigo} em duas matérias`);
+      publicos.set(codigo, exemplo);
+    }
+  const linhas = (await readFile(new URL("../../data/repertorio/exemplos_lemas.jsonl", import.meta.url), "utf8")).trim().split(/\r?\n/).map((l) => JSON.parse(l));
+  const comExemplo = linhas.filter((l) => !l.lema_errado);
+  assert.equal(publicos.size, comExemplo.length);
+  for (const l of comExemplo) {
+    const exemplo = publicos.get(l.codigo);
+    assert.deepEqual(exemplo, [l.enunciado, l.resolucao, l.resposta], l.codigo);
+    assert.match(l.conta, /assert/, l.codigo);
+    for (const texto of exemplo) {
+      assert.ok(texto && !/[\u2013\u2014]/.test(texto), `${l.codigo}: ${texto}`);
+      const partes = texto.split("$");
+      assert.equal(partes.length % 2, 1, `${l.codigo}: cifrão sem par`);
+      partes.forEach((p, i) => i % 2 && katex.renderToString(p, { throwOnError: true, strict: "ignore" }));
+    }
+  }
+  // Lema com enunciado errado não ganha exemplo até alguém corrigir
+  for (const l of linhas.filter((x) => x.lema_errado)) assert.ok(!publicos.has(l.codigo), l.codigo);
+});
+
+test("cada matéria aponta para um arquivo de exemplos que existe", async () => {
+  const js = ts.transpileModule(await readFile(new URL("../lib/exemplos.ts", import.meta.url), "utf8"), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText;
+  const { arquivoDeExemplos, colarPontuacao } = await import(`data:text/javascript;base64,${Buffer.from(js).toString("base64")}`);
+  assert.equal(colarPontuacao("Se $x=1$, ache $y$ e $z$?"), "Se $x=1\\text{,}$ ache $y$ e $z\\text{?}$");
+  const dados = await readFile(new URL("../components/landing/dados.ts", import.meta.url), "utf8");
+  const assuntos = [...dados.match(/ASSUNTOS[^=]*= \[([\s\S]*?)\]/)[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(assuntos.length, 12);
+  for (const a of assuntos) assert.ok(Object.keys(JSON.parse(await readFile(new URL(`../public${arquivoDeExemplos(a)}`, import.meta.url), "utf8"))).length, a);
 });

@@ -1,0 +1,14 @@
+{
+"LEMA-1671":["Uma função contínua $f:\\mathbb{R}\\to\\mathbb{R}$ satisfaz $f(x+y)=f(x)+f(y)$ e $f(3)=12$. Calcule $f(7{,}5)$.","Pela equação de Cauchy com continuidade, $f(x)=cx$. De $f(3)=12$ vem $c=4$, logo $f(7{,}5)=4\\cdot 7{,}5=30$.","$30$"],
+"LEMA-1672":["Uma função contínua satisfaz $f\\left(\\frac{x+y}{2}\\right)=\\frac{f(x)+f(y)}{2}$ para todos os reais, com $f(1)=5$ e $f(4)=14$. Calcule $f(10)$.","Pela equação de Jensen, $f(x)=ax+b$. Os dados dão $a=\\frac{14-5}{3}=3$ e $b=2$, logo $f(10)=32$.","$32$"],
+"LEMA-1673":["Uma função contínua $f$ satisfaz $f(x+y)=f(x)f(y)$ para todos os reais e $f(2)=9$. Calcule $f(5)$.","A solução contínua não nula é $f(x)=a^x$ com $a>0$. De $a^2=9$ vem $a=3$, logo $f(5)=3^5=243$.","$243$"],
+"LEMA-1674":["Sabe-se que $f(x)+3f(-x)=x^3+4x^2$ para todo real $x$. Calcule $f(2)$.","Escreva $f=p+i$ (par e ímpar): o lado esquerdo é $4p(x)-2i(x)$. Logo $p(x)=x^2$, $i(x)=-\\frac{x^3}{2}$ e $f(2)=4-4=0$.","$0$"],
+"LEMA-1675":["Para todo $x\\neq 0$, vale $f(x)+2f\\left(\\frac{1}{x}\\right)=3x$. Calcule $f(2)$.","Trocando $x$ por $\\frac1x$ obtém-se $f\\left(\\frac1x\\right)+2f(x)=\\frac3x$. Resolvendo o sistema, $f(x)=\\frac{2}{x}-x$, logo $f(2)=-1$.","$-1$"],
+"LEMA-1676":["Resolva em $\\mathbb{R}$ a equação $f(x^2+1)=f(3x-1)$, em que $f(t)=t^3+t+7$.","$f$ é estritamente crescente, portanto injetora, e a camada externa sai: $x^2+1=3x-1$. Daí $x^2-3x+2=0$, com $x=1$ ou $x=2$, sem expandir um polinômio de grau 6.","$x\\in\\{1,2\\}$"],
+"LEMA-1677":["Seja $f(x)=\\frac{3x+2}{x-3}$, com $x\\neq 3$. Calcule $f^{(2027)}(4)$, a composição de $f$ consigo mesma $2027$ vezes.","$f$ tem a forma $\\frac{ax+b}{cx-a}$, então $f(f(x))=x$. Como $2027$ é ímpar, $f^{(2027)}(4)=f(4)=14$.","$14$"],
+"LEMA-1678":["Mostre que a equação $\\cos x=x$ tem solução no intervalo $[0,1]$.","$\\cos$ é contínua e leva $[0,1]$ em $[\\cos 1,1]\\subset[0,1]$. Pelo teorema do ponto fixo (via TVI em $\\cos x-x$), existe $c\\in[0,1]$ com $\\cos c=c$, perto de $0{,}739$.","Existe $c\\approx 0{,}739$"],
+"LEMA-1679":["Uma função contínua $f$ satisfaz $f(x+y)=f(x)+f(y)$ e $f(1)+f(2)+\\dots+f(10)=165$. Calcule $f(20)$.","Como $f(x)=cx$, a soma é $c\\cdot 55=165$, logo $c=3$ e $f(20)=60$.","$60$"],
+"LEMA-1680":["Uma função contínua e positiva satisfaz $f(x+y)=f(x)f(y)$ e $f(3)=8$. Calcule $f(-2)$.","Pela equação exponencial de Cauchy, $f(x)=a^x$. De $a^3=8$ vem $a=2$, logo $f(-2)=\\frac14$.","$\\frac{1}{4}$"],
+"LEMA-1681":["A função $f:\\mathbb{R}\\to\\mathbb{R}$ satisfaz $f(f(x))=x$ e $f(2)=9$. Resolva $f(t)=2$.","Como $f$ é involução, é bijetora e $f^{-1}=f$. Aplicando $f$ em $f(t)=2$ vem $t=f(2)=9$, e essa solução é única.","$t=9$"],
+"LEMA-1682":["Um lançamento tem altura $h(t)=-5t^2+30t+2$, em metros, com $t$ em segundos. Qual é a altura máxima e quando ela ocorre?","$t_v=-\\frac{30}{2(-5)}=3$ e $h_v=h(3)=47$. Na forma canônica, $h(t)=-5(t-3)^2+47$.","$47$ m em $t=3$ s"]
+}

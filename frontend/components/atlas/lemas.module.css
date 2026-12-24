@@ -94,6 +94,14 @@
   max-width: 62ch;
   font-size: 18px;
 }
+/* Fórmula comprida no meio da frase: só ela rola, a página não */
+.exemplo :global(.katex) {
+  display: inline-block;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  vertical-align: middle;
+}
 .lema > a {
   margin-top: 32px;
 }

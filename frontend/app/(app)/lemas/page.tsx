@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { ExemploLema } from "@/components/atlas/ExemploLema";
 import { ProsaLema } from "@/components/atlas/ProsaLema";
 import f from "@/components/atlas/banco/banco.module.css";
 import s from "@/components/atlas/lemas.module.css";
@@ -74,7 +75,7 @@ export default function LemasPage() {
     <>
       <div className={s.cabeca}>
         <h1>Lemas</h1>
-        <p>Um lema é um resultado pronto que encurta a conta. Aqui você vê a fórmula e, na maior parte deles, quando usar e por que vale.</p>
+        <p>Um lema é um resultado pronto que encurta a conta. Aqui você vê a fórmula, um exemplo resolvido e, na maior parte deles, quando usar e por que vale.</p>
       </div>
       <div className={s.barra} role="search" aria-label="Procurar lemas">
         <input
@@ -197,7 +198,7 @@ export default function LemasPage() {
                       </p>
                     </>
                   )}
-                  {!aberto.quando && !aberto.porque && <p className="at-apoio">Deste lema temos só a fórmula por enquanto.</p>}
+                  <ExemploLema key={`exemplo-${aberto.codigo}`} codigo={aberto.codigo} materia={aberto.materia} />
                   <Link className="at-contorno" href={enderecoBanco(undefined, aberto.materia)}>
                     Questões de {aberto.materia}
                   </Link>
