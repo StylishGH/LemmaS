@@ -36,7 +36,7 @@ Este documento consolida fontes que divergem. Quando há conflito entre um relat
 ### Entregue e verificado
 
 - [x] Landing do estudante e portfólio técnico com capturas maiores, LaTeX corrigido e alegações alinhadas ao código; sem promessas de IA sem erros ou de calibração psicométrica já concluída.
-- [x] Modo Foco com lousa/GeoGebra, painel flutuante da questão e acesso ao Tutor Socrático no próprio overlay.
+- [x] Modo Foco com lousa e quadro de geometria próprio, painel flutuante da questão e acesso ao Tutor Socrático no próprio overlay.
 - [x] Painel de dicas compartilha estado, histórico e progressão com a bancada. O nível 5 mantém confirmação de rendição e a política de penalidade SM-2; os diálogos ficam acima do overlay. Durante simulados ativos, o painel informa que as dicas estão desabilitadas.
 - [x] Preferências do perfil ordenam o banco completo. Bancas têm prioridade, seguidas das matérias dentro dos grupos; filtros manuais e de URL continuam restringindo a consulta.
 - [x] Paginação entre grupos mantém o total e não repete questões na transição. Preferência por Escola Naval não exclui as outras bancas.
@@ -157,6 +157,7 @@ Esta seção preserva a prioridade original de estabilização, cujo critério d
 - **[x] Formato de `answers`:** Armazenamento unificado por ID real da questão (`answers[q.id]`) validado ponta a ponta em seleção, confirmação, envio, revisão e feedback do estudante.
 - **[x] Fallback local:** Adicionada computação e persistência local determinística em `sessionStorage` com objetos SM-2 caso a API de simulados enfrente instabilidade de rede.
 - **[x] Bancada de Geometria Euclidiana:** Destravada com fallback de segurança por timeout (3.5s) e seletor manual de motor (Script Nativo vs. Iframe Embed Oficial) em `GeometricCompassBoard.tsx`.
+- **[x] Quadro de geometria próprio, etapa 1 (12/2026):** substitui o GeoGebra embutido por motor e tela nossos (`frontend/lib/geometria*.ts`, `frontend/components/geometria/`), com geometria plana. **[ ] Etapa 2:** retas por equação, funções, cônicas, vetores e controle deslizante. **[ ] Etapa 3:** geometria espacial.
 
 ### 3.2 Tarefas P0
 

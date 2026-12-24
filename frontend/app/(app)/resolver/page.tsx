@@ -11,8 +11,10 @@ import { createClient } from "@/lib/supabase";
 import { createCanvasDocument, type CanvasDocument } from "@/lib/canvas-document";
 import SpenSmartCanvas, { type Stroke } from "@/components/lousa/SpenSmartCanvas";
 import { ProsaLema } from "@/components/atlas/ProsaLema";
-import { guardarLousa, guardarProgresso, lerLousa, lerProgresso } from "@/lib/sessao-resolver";
-import GeometricCompassBoard from "@/components/math/GeometricCompassBoard";
+import { guardarGeometria, guardarLousa, guardarProgresso, lerGeometria, lerLousa, lerProgresso } from "@/lib/sessao-resolver";
+import QuadroGeometria from "@/components/geometria/QuadroGeometria";
+import { descreveTudo, textoDaConstrucao, type Construcao } from "@/lib/geometria";
+import { calcula, medidas } from "@/lib/geometria-calculo";
 import ImmersiveFocusOverlay from "@/components/bancada/ImmersiveFocusOverlay";
 import ReportarQuestaoModal from "@/components/ReportarQuestaoModal";
 import { OcrReview } from "@/components/avaliacao/OcrReview";
@@ -191,8 +193,19 @@ function ResolverContent() {
     return (lousaDocumentsRef.current[index] = novo);
   };
 
+  const geometriaRef = useRef<Record<number, Construcao>>({});
+  const getGeometria = (index: number) => (geometriaRef.current[index] ??= lerGeometria(sessaoRef.current ?? "avulsa", questions[index]?.id));
+  /** O que a pessoa construiu, em frases, para a IA conferir. Vazio se não há nada no quadro. */
+  const fraseDaGeometria = (index: number) => {
+    const construcao = getGeometria(index);
+    return construcao.length ? textoDaConstrucao(descreveTudo(construcao, medidas(calcula(construcao)))) : "";
+  };
+
   const abrirSessao = (sessao: string | null) => {
-    if (sessaoRef.current !== sessao) lousaDocumentsRef.current = {};
+    if (sessaoRef.current !== sessao) {
+      lousaDocumentsRef.current = {};
+      geometriaRef.current = {};
+    }
     sessaoRef.current = sessao;
     const salvo = sessao ? lerProgresso<Progresso>(sessao) : null;
     fimDaProva.current = salvo?.fim ?? null;
@@ -234,7 +247,6 @@ function ResolverContent() {
   const [discursiveEvaluations, setDiscursiveEvaluations] = useState<Record<number, DiscursiveEvaluationResult>>({});
   const ocrEvidence = useRef<Record<number, { origem: "lousa" | "geometria" | "texto"; texto: string; imagemBase64?: string }>>({});
   const [loadingDiscursive, setLoadingDiscursive] = useState<boolean>(false);
-  const [geometricCommands, setGeometricCommands] = useState<Record<number, string[]>>({});
   const [lousaHasStrokes, setLousaHasStrokes] = useState<Record<number, boolean>>({});
   const [modoFocoAtivo, setModoFocoAtivo] = useState<boolean>(false);
   const [naoAbriu, setNaoAbriu] = useState<string>();
@@ -260,18 +272,11 @@ function ResolverContent() {
     }
   }, [currentIndex, questions]);
 
-  const handleGeometricCommandsChange = useCallback((cmds: string[]) => {
-    setGeometricCommands((prev) => {
-      const currentCmds = prev[currentIndex] || [];
-      if (
-        currentCmds.length === cmds.length &&
-        currentCmds.every((c, i) => c === cmds[i])
-      ) {
-        return prev;
-      }
-      return { ...prev, [currentIndex]: cmds };
-    });
-  }, [currentIndex]);
+  const handleGeometriaChange = useCallback((construcao: Construcao) => {
+    geometriaRef.current[currentIndex] = construcao;
+    const questao = questions[currentIndex]?.id;
+    if (questao !== undefined) guardarGeometria(sessaoRef.current ?? "avulsa", questao, construcao);
+  }, [currentIndex, questions]);
 
   // Ativação e Rolagem Suave até a Bancada de Resolução (desktop e celular)
   const ativarEIrParaBancada = (modo: "lousa" | "geometria" | "texto") => {
@@ -1090,12 +1095,12 @@ function ResolverContent() {
       return;
     }
 
-    const geoCmds = geometricCommands[currentIndex] || [];
+    const construcao = fraseDaGeometria(currentIndex);
     let textoDeducao = overrideContent?.texto !== undefined ? overrideContent.texto : (justificativas[currentIndex] || "");
     const imageBase64 = overrideContent?.imagemBase64 !== undefined ? overrideContent.imagemBase64 : (imageFiles[currentIndex] || null);
 
-    if (origem === "geometria" && geoCmds.length > 0 && !overrideContent?.texto) {
-      textoDeducao = `Construção Euclidiana executada:\n${geoCmds.join("\n")}${justificativas[currentIndex] ? `\n\nNotas do aluno: ${justificativas[currentIndex]}` : ""}`;
+    if (origem === "geometria" && construcao && !overrideContent?.texto) {
+      textoDeducao = `${construcao}${justificativas[currentIndex] ? `\n\nNotas do aluno: ${justificativas[currentIndex]}` : ""}`;
     }
 
     if (origem === "lousa" && !imageBase64 && !textoDeducao.trim()) {
@@ -1103,13 +1108,13 @@ function ResolverContent() {
       return;
     }
 
-    if (origem === "geometria" && !textoDeducao.trim() && geoCmds.length === 0) {
-      alert("Por favor, execute comandos ou selecione uma construção na Bancada Euclidiana antes de submeter para avaliação.");
+    if (origem === "geometria" && !textoDeducao.trim() && !construcao) {
+      alert("O quadro de geometria está vazio. Construa alguma coisa antes de pedir para conferir.");
       return;
     }
 
     if (!imageBase64 && !textoDeducao.trim()) {
-      alert("Por favor, desenvolva seu raciocínio na Lousa, Geometria Euclidiana ou Dedução & OCR antes de submeter para avaliação.");
+      alert("Por favor, desenvolva seu raciocínio na lousa, no quadro de geometria ou em texto antes de submeter para avaliação.");
       return;
     }
 
@@ -1119,7 +1124,7 @@ function ResolverContent() {
         ? ""
         : origem === "lousa"
           ? "Resolução manuscrita desenhada na Lousa de Rascunho."
-          : "Construção geométrica desenvolvida na Bancada Euclidiana.");
+          : "Construção geométrica feita no quadro do LemmaS.");
 
     if (!overrideContent?.transcricaoConfirmada) {
       ocrEvidence.current[q.id] = { origem, texto: textoDeducao, imagemBase64: imageBase64 || undefined };
@@ -1777,10 +1782,10 @@ function ResolverContent() {
 
       {bancadaModo === "geometria" && !modoFocoAtivo && (
         <div className={s.instrumento}>
-          <GeometricCompassBoard
+          <QuadroGeometria
             key={`geo-board-q${currentIndex}-${currentQ?.id ?? 'none'}`}
-            initialCommands={geometricCommands[currentIndex]}
-            onCommandsChange={handleGeometricCommandsChange}
+            inicial={getGeometria(currentIndex)}
+            aoMudar={handleGeometriaChange}
             onClose={() => setBancadaModo(null)}
           />
           <div className={s.responder}>
@@ -1789,11 +1794,7 @@ function ResolverContent() {
               className={isDiscursiva ? "at-botao" : "at-contorno"}
               disabled={loadingDiscursive}
               onClick={() => {
-                const geoCmds = geometricCommands[currentIndex] || [];
-                const desc = geoCmds.length > 0
-                  ? `Construção Euclidiana executada:\n${geoCmds.join("\n")}${justificativas[currentIndex] ? `\n\nNotas do aluno: ${justificativas[currentIndex]}` : ""}`
-                  : (justificativas[currentIndex] || "");
-                submeterResolucaoDiscursiva("geometria", { texto: desc });
+                submeterResolucaoDiscursiva("geometria");
               }}
             >
               Conferir a construção
@@ -1864,7 +1865,7 @@ function ResolverContent() {
             <div className={s.leitura}>
               <h3>Falta mostrar o caminho</h3>
               <p>
-                Você indicou o resultado final, mas em questões discursivas é obrigatório demonstrar o raciocínio (na Lousa, GeoGebra ou Foto/Dedução) para validar os pontos.
+                Você indicou o resultado final, mas em questões discursivas é obrigatório demonstrar o raciocínio (na lousa, no quadro de geometria, em foto ou em texto) para validar os pontos.
               </p>
               <button type="button" className="at-contorno justify-self-start" onClick={() => ativarEIrParaBancada("texto")}>
                 Escrever o desenvolvimento
@@ -2156,8 +2157,8 @@ function ResolverContent() {
           }}
           lousaDocument={getLousaDocument(currentIndex)}
           onLousaStrokesChange={handleLousaStrokesChange}
-          geometricCommands={geometricCommands[currentIndex] || []}
-          onGeometricCommandsChange={handleGeometricCommandsChange}
+          geometria={getGeometria(currentIndex)}
+          onGeometriaChange={handleGeometriaChange}
           onEvaluateDiscursive={async (tipo, payload) => {
             await submeterResolucaoDiscursiva(tipo, payload);
           }}

@@ -10,7 +10,8 @@ import FloatingQuestionHUD, {
 } from "./FloatingQuestionHUD";
 import type { CanvasDocument } from "@/lib/canvas-document";
 import SpenSmartCanvas, { Stroke } from "@/components/lousa/SpenSmartCanvas";
-import GeometricCompassBoard from "@/components/math/GeometricCompassBoard";
+import QuadroGeometria from "@/components/geometria/QuadroGeometria";
+import type { Construcao } from "@/lib/geometria";
 import f from "./foco.module.css";
 
 const Icone = ({ d }: { d: string }) => (
@@ -45,8 +46,8 @@ export interface ImmersiveFocusOverlayProps {
   lousaDocument: CanvasDocument;
   onLousaStrokesChange: (strokes: Stroke[]) => void;
   // Geometria State
-  geometricCommands: string[];
-  onGeometricCommandsChange: (cmds: string[]) => void;
+  geometria: Construcao;
+  onGeometriaChange: (construcao: Construcao) => void;
   // Avaliação MathAI
   onEvaluateDiscursive: (tipo: "lousa" | "geometria", payload: { imagemBase64?: string; texto?: string }) => Promise<void>;
   isEvaluating: boolean;
@@ -82,8 +83,8 @@ export default function ImmersiveFocusOverlay({
   onPrev,
   lousaDocument,
   onLousaStrokesChange,
-  geometricCommands,
-  onGeometricCommandsChange,
+  geometria,
+  onGeometriaChange,
   onEvaluateDiscursive,
   isEvaluating,
   evaluationResult,
@@ -197,10 +198,7 @@ export default function ImmersiveFocusOverlay({
       const b64 = spenExportRef.current ? spenExportRef.current() : null;
       await onEvaluateDiscursive("lousa", { imagemBase64: b64 || "" });
     } else if (activeEngine === "geometria") {
-      const desc = geometricCommands.length > 0
-        ? `Construção Euclidiana executada:\n${geometricCommands.join("\n")}`
-        : "Construção Euclidiana vazia.";
-      await onEvaluateDiscursive("geometria", { texto: desc });
+      await onEvaluateDiscursive("geometria", {});
     }
   };
 
@@ -248,13 +246,7 @@ export default function ImmersiveFocusOverlay({
         )}
 
         {activeEngine === "geometria" && (
-          <GeometricCompassBoard
-            key={`geo-focus-q${currentIndex}-${question.id}`}
-            initialCommands={geometricCommands}
-            onCommandsChange={onGeometricCommandsChange}
-            className="border-0"
-            isFocusMode={true}
-          />
+          <QuadroGeometria key={`geo-focus-q${currentIndex}-${question.id}`} inicial={geometria} aoMudar={onGeometriaChange} inteiro />
         )}
       </div>
 

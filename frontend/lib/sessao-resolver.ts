@@ -5,8 +5,10 @@
  * Fica no sessionStorage, então some quando a aba fecha.
  */
 import type { Stroke, ToolType } from "./canvas-document";
+import type { Construcao } from "./geometria";
 
 const LOUSA = "lemmas_lousa:";
+const GEOMETRIA = "lemmas_geometria:";
 const PROGRESSO = "lemmas_progresso";
 const FERRAMENTAS: ToolType[] = ["pen", "highlighter", "stroke-eraser"];
 
@@ -73,6 +75,33 @@ export function guardarLousa(sessao: string, questao: number, lousa: LousaGuarda
     }
   } catch {
     // Sem espaço ou sem permissão: o desenho segue na tela, só não sobrevive a uma recarga
+  }
+}
+
+/** A construção do quadro de geometria. Cada passo só pode depender dos que vieram antes. */
+export function lerGeometria(sessao: string, questao: number | undefined): Construcao {
+  try {
+    const lista = questao === undefined ? null : JSON.parse(daAba()?.getItem(`${GEOMETRIA}${sessao}:${questao}`) ?? "null");
+    if (!Array.isArray(lista)) return [];
+    const vistos = new Set<string>();
+    const inteira = lista.every((p) => {
+      const serve = typeof p?.id === "string" && typeof p.tipo === "string" && Array.isArray(p.de) && p.de.every((d: string) => vistos.has(d));
+      vistos.add(p?.id);
+      return serve;
+    });
+    return inteira ? lista : [];
+  } catch {
+    return [];
+  }
+}
+
+export function guardarGeometria(sessao: string, questao: number, construcao: Construcao) {
+  try {
+    const chave = `${GEOMETRIA}${sessao}:${questao}`;
+    if (construcao.length) daAba()?.setItem(chave, JSON.stringify(construcao));
+    else daAba()?.removeItem(chave);
+  } catch {
+    // Mesmo caso da lousa: a figura segue na tela
   }
 }
 

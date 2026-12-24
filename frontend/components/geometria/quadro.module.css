@@ -1,0 +1,360 @@
+.bancada {
+  container-type: inline-size;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 640px;
+  border: 1px solid var(--linha);
+  background: var(--folha);
+}
+.bancada[data-inteira] {
+  height: 100%;
+  min-height: 0;
+  border: 0;
+}
+.bancada[data-cheia] {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  height: auto;
+}
+
+/* Barra: ferramentas à esquerda, ações à direita */
+.barra {
+  display: flex;
+  flex: none;
+  border-bottom: 1px solid var(--linha);
+}
+.grupos,
+.opcoes {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.grupos button,
+.ferramenta {
+  display: inline-flex;
+  flex: none;
+  gap: 7px;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 12px;
+  font-weight: 500;
+}
+.grupos svg,
+.ferramenta svg {
+  width: 21px;
+  height: 21px;
+}
+.grupos button:hover,
+.ferramenta:hover {
+  background: var(--leve);
+}
+.grupos button[aria-pressed="true"] {
+  background: var(--tinta);
+  color: var(--fundo);
+}
+.grupos button:focus-visible,
+.ferramenta:focus-visible,
+.acoes button:focus-visible,
+.lente button:focus-visible,
+.historia button:focus-visible {
+  outline-offset: -3px;
+}
+.acoes {
+  display: flex;
+  flex: none;
+  align-items: center;
+  border-left: 1px solid var(--linha);
+}
+
+.opcoes {
+  flex: none;
+  gap: 0 2px;
+  align-items: center;
+  min-height: 52px;
+  border-bottom: 1px solid var(--linha);
+}
+.opcoes > :global(.at-texto) {
+  flex: none;
+  padding: 0 12px;
+}
+.opcoes > select {
+  flex: 0 1 320px;
+  min-width: 220px;
+  min-height: 44px;
+  margin-left: 4px;
+}
+.ferramenta[aria-pressed="true"] {
+  box-shadow: inset 0 -3px var(--traco);
+  font-weight: 600;
+}
+.numero {
+  display: inline-flex;
+  flex: none;
+  gap: 8px;
+  align-items: center;
+  padding-left: 12px;
+  font-weight: 500;
+}
+.numero input {
+  width: 76px;
+  min-height: 44px;
+  padding: 0 10px;
+  font-variant-numeric: tabular-nums;
+}
+.papeis {
+  display: flex;
+  flex: none;
+  padding-left: 8px;
+}
+.papeis button {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 10px;
+}
+.papeis button::before {
+  width: 13px;
+  height: 13px;
+  border: 2.5px solid var(--cor);
+  border-radius: 50%;
+  content: "";
+}
+.papeis button[aria-pressed="true"] {
+  font-weight: 600;
+}
+.papeis button[aria-pressed="true"]::before {
+  background: var(--cor);
+}
+
+/* A cor diz o papel: dado, pedido, descoberto */
+.bancada [data-papel="dado"] {
+  --cor: var(--tinta);
+}
+.bancada [data-papel="pedido"] {
+  --cor: var(--traco);
+  --cor-texto: var(--traco-texto);
+}
+.bancada [data-papel="achado"] {
+  --cor: var(--agua);
+}
+
+.meio {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.quadro {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  background: var(--folha);
+}
+.quadro > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.quadro > svg[data-ferramenta="mover"] {
+  cursor: grab;
+}
+.quadro > svg[data-ferramenta="mover"]:active {
+  cursor: grabbing;
+}
+.quadro > svg:focus-visible {
+  outline-offset: -3px;
+}
+.quadro > svg[data-apontador] {
+  outline: none;
+}
+.quadro text {
+  fill: var(--cor-texto, var(--cor));
+  stroke: var(--folha);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.grade line {
+  stroke: var(--leve);
+  shape-rendering: crispEdges;
+}
+.grade .eixo {
+  stroke: var(--linha);
+  stroke-width: 1.5px;
+}
+.quadro .grade text {
+  fill: var(--apoio);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.area {
+  fill: var(--cor);
+  fill-opacity: 0.06;
+}
+.linha line,
+.linha circle {
+  fill: none;
+  stroke: var(--cor);
+  stroke-width: 2.2px;
+  stroke-linecap: round;
+}
+.medida line,
+.medida path {
+  fill: none;
+  stroke: var(--cor);
+  stroke-width: 1.6px;
+}
+.medida line {
+  stroke-dasharray: 2 5;
+}
+.ponto circle {
+  fill: var(--cor);
+  stroke: var(--folha);
+  stroke-width: 2px;
+}
+/* Ponto que depende de outros é vazado: não dá para arrastar à vontade */
+.ponto[data-preso] circle:not(.halo) {
+  fill: var(--folha);
+  stroke: var(--cor);
+  stroke-width: 2.5px;
+}
+.ponto .halo {
+  fill: none;
+  stroke: none;
+}
+.ponto[data-escolhido] .halo {
+  fill: var(--cor);
+  fill-opacity: 0.18;
+}
+.linha[data-escolhido] line,
+.linha[data-escolhido] circle {
+  stroke-width: 4px;
+}
+.area[data-escolhido] {
+  fill-opacity: 0.18;
+}
+.medida[data-escolhido] text {
+  text-decoration: underline;
+}
+.quadro [data-fantasma] {
+  opacity: 0.55;
+}
+.linha[data-fantasma] line,
+.linha[data-fantasma] circle {
+  stroke-dasharray: 6 6;
+}
+
+.instrucao {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: min(560px, calc(100% - 56px));
+  padding: 9px 14px;
+  background: color-mix(in srgb, var(--folha) 88%, transparent);
+  pointer-events: none;
+}
+.instrucao[data-erro] {
+  color: var(--traco-texto);
+  font-weight: 600;
+}
+.lente,
+.historia {
+  position: absolute;
+  right: 8px;
+  display: flex;
+  border: 1px solid var(--linha);
+  background: var(--folha);
+}
+.lente {
+  top: 8px;
+  flex-direction: column;
+}
+.historia {
+  bottom: max(8px, env(safe-area-inset-bottom));
+}
+
+.passos {
+  display: flex;
+  flex: 0 0 320px;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: 16px;
+  border-left: 1px solid var(--linha);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.passos h3 {
+  font-weight: 600;
+}
+.passos li {
+  border-bottom: 1px solid var(--leve);
+}
+.passos li button {
+  display: grid;
+  grid-template-columns: 9px minmax(0, 1fr);
+  gap: 11px;
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 0;
+  text-align: left;
+  user-select: text;
+}
+.passos li button::before {
+  width: 9px;
+  height: 9px;
+  margin-top: 8px;
+  border-radius: 50%;
+  background: var(--cor);
+  content: "";
+}
+.passos li button:hover {
+  background: var(--leve);
+}
+.passos li button[aria-pressed="true"] {
+  font-weight: 600;
+}
+/* Quadro estreito: Mover e Apagar ficam só com o desenho, para as outras ferramentas caberem */
+@container (max-width: 700px) {
+  .grupos button {
+    padding: 0 9px;
+  }
+  .grupos button span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@media (max-width: 860px) {
+  .bancada:not([data-inteira]) {
+    height: min(640px, 82dvh);
+  }
+  .meio {
+    flex-direction: column;
+  }
+  .passos {
+    flex: 0 0 42%;
+    border-top: 1px solid var(--linha);
+    border-left: 0;
+  }
+}

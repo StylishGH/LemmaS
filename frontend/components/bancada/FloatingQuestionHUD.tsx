@@ -74,6 +74,17 @@ export interface FloatingQuestionHUDProps {
   isLocked?: boolean;
 }
 
+type Lugar = { x: number; y: number; index: number };
+
+/** Mantém a questão na área dela. Recolhida, ela também pode subir até a barra de cima. */
+function limitar(hud: HTMLElement, area: Element, x: number, y: number) {
+  const topo = hud.hasAttribute("data-recolhida") ? 11 - (area as HTMLElement).offsetTop : 0;
+  return {
+    x: Math.max(0, Math.min(area.clientWidth - hud.offsetWidth, x)),
+    y: Math.max(topo, Math.min(area.clientHeight - Math.min(hud.offsetHeight, 60), y)),
+  };
+}
+
 export default function FloatingQuestionHUD({
   question,
   currentIndex,
@@ -100,7 +111,11 @@ export default function FloatingQuestionHUD({
   const [isTranslucent, setIsTranslucent] = useState(false);
 
   // ── Drag ──────────────────────────────────────────────────────────────────
-  const [position, setPos] = useState<{ x: number; y: number; index: number } | null>(null);
+  // Aberta e recolhida guardam cada uma o seu lugar. Sem lugar guardado, a recolhida mora na barra de cima.
+  const [aberta, setAberta] = useState<Lugar | null>(null);
+  const [recolhida, setRecolhida] = useState<Lugar | null>(null);
+  const position = isMinimized ? recolhida : aberta;
+  const setPos = isMinimized ? setRecolhida : setAberta;
   const pos = position?.index === currentIndex ? position : null;
   useEffect(() => {
     if (compact && minimizeWhenCompact) setIsMinimized(true);
@@ -119,14 +134,13 @@ export default function FloatingQuestionHUD({
     if (!hud || !parent) return;
     const observer = new ResizeObserver(() => setPos(previous => {
       if (!previous) return previous;
-      const x = Math.max(0, Math.min(parent.clientWidth - hud.offsetWidth, previous.x));
-      const y = Math.max(0, Math.min(parent.clientHeight - Math.min(hud.offsetHeight, 60), previous.y));
+      const { x, y } = limitar(hud, parent, previous.x, previous.y);
       return x === previous.x && y === previous.y ? previous : { ...previous, x, y };
     }));
     observer.observe(parent);
     observer.observe(hud);
     return () => observer.disconnect();
-  }, []);
+  }, [setPos]);
 
   const onDragStart = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
     // Não inicia drag quando o clique é num botão
@@ -151,12 +165,15 @@ export default function FloatingQuestionHUD({
     if (!hud || !parent) return;
     setPos({
       index: currentIndex,
-      x: Math.max(0, Math.min(parent.clientWidth - hud.offsetWidth, dragRef.current.origX + dx)),
-      y: Math.max(0, Math.min(parent.clientHeight - Math.min(hud.offsetHeight, 60), dragRef.current.origY + dy)),
+      ...limitar(hud, parent, dragRef.current.origX + dx, dragRef.current.origY + dy),
     });
-  }, [currentIndex]);
+  }, [currentIndex, setPos]);
 
-  const onDragEnd = useCallback(() => { dragRef.current = null; }, []);
+  // Solta na barra de cima, a questão recolhida encaixa ao lado de Lousa e Geometria em vez de cobrir os botões
+  const onDragEnd = useCallback(() => {
+    dragRef.current = null;
+    setRecolhida((lugar) => (lugar && lugar.y < 0 ? null : lugar));
+  }, []);
 
   // Quando arrastado usa left/top; caso contrário cai no posicionamento padrão do CSS
   const posStyle: React.CSSProperties = pos
@@ -184,8 +201,7 @@ export default function FloatingQuestionHUD({
     e.preventDefault();
     setPos({
       index: currentIndex,
-      x: Math.max(0, Math.min(parent.clientWidth - hud.offsetWidth, hud.offsetLeft + passo[0])),
-      y: Math.max(0, Math.min(parent.clientHeight - Math.min(hud.offsetHeight, 60), hud.offsetTop + passo[1])),
+      ...limitar(hud, parent, hud.offsetLeft + passo[0], hud.offsetTop + passo[1]),
     });
   };
 
@@ -198,6 +214,7 @@ export default function FloatingQuestionHUD({
       aria-label="Questão"
       data-recolhida={isMinimized || undefined}
       data-aberta={!isMinimized || undefined}
+      data-movida={Boolean(pos) || undefined}
       data-translucida={(isTranslucent && !isMinimized) || undefined}
     >
       <div className={f.cabeca} onPointerDown={onDragStart} onPointerMove={onDragMove} onPointerUp={onDragEnd} onPointerCancel={onDragEnd}>
