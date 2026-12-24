@@ -195,7 +195,7 @@ test("as figuras são só desenho, estão em dia com os lotes e não entregam a 
   execFileSync(process.execPath, [fileURLToPath(new URL("../../scripts/tools/figuras/monta.mjs", import.meta.url)), "--so-conferir"]);
   const pasta = new URL("../public/figuras/", import.meta.url);
   const arquivos = await readdir(pasta);
-  assert.deepEqual(arquivos.sort(), ["geometria-analitica.json", "geometria-plana.json"]);
+  assert.deepEqual(arquivos.sort(), ["geometria-analitica.json", "geometria-espacial.json", "geometria-plana.json", "trigonometria.json"]);
   for (const arquivo of arquivos) {
     const exemplos = JSON.parse(await readFile(new URL(`../public/exemplos/${arquivo}`, import.meta.url), "utf8"));
     for (const [codigo, figura] of Object.entries(JSON.parse(await readFile(new URL(arquivo, pasta), "utf8")))) {

@@ -87,8 +87,8 @@ export function quadro([x0, x1, y0, y1], { l = 360, alto = 270, borda = 34 } = {
     },
     /** Tracinhos de lados iguais. */
     igual: (p, q, quantos = 1, c = "dado") => { const P = f(p), Q = f(q), d = dist(P, Q), u = [(Q[0] - P[0]) / d, (Q[1] - P[1]) / d], M = meio(P, Q); for (let i = 0; i < quantos; i++) { const s = (i - (quantos - 1) / 2) * 5, m = [M[0] + u[0] * s, M[1] + u[1] * s]; poe(c, `<polyline class="${cor(c)} fino" points="${px([[m[0] - u[1] * 6, m[1] + u[0] * 6], [m[0] + u[1] * 6, m[1] - u[0] * 6]])}"/>`); } },
-    /** Eixos cartesianos que passam pela origem, com x e y nas pontas. */
-    eixos: ([a0, a1], [b0, b1]) => { const q = f([a1, 0]), w = f([0, b1]); poe("dado", `<polyline class="apoio" points="${pts([[a0, 0], [a1, 0]])}"/><polyline class="apoio" points="${pts([[0, b0], [0, b1]])}"/><text class="fracoT" x="${n(q[0] + 6)}" y="${n(q[1] + 5)}" text-anchor="start"><tspan class="m">x</tspan></text><text class="fracoT" x="${n(w[0])}" y="${n(w[1] - 7)}" text-anchor="middle"><tspan class="m">y</tspan></text>`); },
+    /** Eixos cartesianos que passam pela origem, com os nomes nas pontas. */
+    eixos: ([a0, a1], [b0, b1], nx = "*x*", ny = "*y*") => { const q = f([a1, 0]), w = f([0, b1]); poe("dado", `<polyline class="apoio" points="${pts([[a0, 0], [a1, 0]])}"/><polyline class="apoio" points="${pts([[0, b0], [0, b1]])}"/><text class="fracoT" x="${n(q[0] + 6)}" y="${n(q[1] + 5)}" text-anchor="start">${rico(nx)}</text><text class="fracoT" x="${n(w[0])}" y="${n(w[1] - 7)}" text-anchor="middle">${rico(ny)}</text>`); },
     pronta: (alt) => { assert.ok(alt && alt.length > 15 && !/[—–]/.test(alt), "alt"); return { v: [l, a], alt, fundo: fundo.sol, dado: fundo.dado + fundo.pede + fundo.pergunta + camada.dado + camada.pede, pergunta: camada.pergunta, sol: camada.sol }; },
   };
 }

@@ -13,7 +13,7 @@ const nomeDeArquivo = (materia: string) =>
 
 export const arquivoDeExemplos = (materia: string) => `/exemplos/${nomeDeArquivo(materia)}.json`;
 
-export const MATERIAS_COM_FIGURA = ["Geometria Plana", "Geometria Analítica"];
+export const MATERIAS_COM_FIGURA = ["Geometria Plana", "Geometria Analítica", "Geometria Espacial", "Trigonometria"];
 export const arquivoDeFiguras = (materia: string) => (MATERIAS_COM_FIGURA.includes(materia) ? `/figuras/${nomeDeArquivo(materia)}.json` : null);
 
 /** Cola a pontuação na fórmula: o navegador deixa a linha quebrar entre as duas, e a vírgula caía sozinha embaixo. */
