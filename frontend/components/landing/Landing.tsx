@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ApoieLemmas } from "@/components/atlas/ApoieLemmas";
 import { LinksLegais } from "@/components/atlas/AvisoCookies";
 import { BotaoNoite } from "@/components/atlas/BotaoNoite";
 import { Marca } from "@/components/atlas/Marca";
@@ -175,6 +176,7 @@ export function Landing({ inicio }: { inicio: InicioVitrine | null }) {
           <Link href="/lemas">Lemas</Link>
           <Link href="/opinioes">Segunda opinião</Link>
           <LinksLegais />
+          <ApoieLemmas />
         </nav>
       </footer>
     </div>

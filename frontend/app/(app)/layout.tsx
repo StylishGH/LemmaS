@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ApoieLemmas } from "@/components/atlas/ApoieLemmas";
 import { LinksLegais } from "@/components/atlas/AvisoCookies";
 import { Cabecalho } from "@/components/atlas/Cabecalho";
 import EmailVerificationBanner from "@/components/EmailVerificationBanner";
@@ -18,6 +19,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <main>{children}</main>
       <footer className="at-rodape">
         <LinksLegais />
+        <ApoieLemmas />
         <FeedbackButton />
       </footer>
       <FeedbackPopup />
