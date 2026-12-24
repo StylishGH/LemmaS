@@ -40,7 +40,7 @@ export function PlanoDeEstudo({ planos }: Props) {
     const controle = new AbortController();
     fetch("/api/dashboard/metrics", { cache: "no-store", signal: controle.signal })
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => d?.pontos && setRespondidas(new Set(d.pontos.map((p: { id: number }) => p.id))))
+      .then((d) => d?.pontos && setRespondidas(new Set([...d.pontos.map((p: { id: number }) => p.id), ...(d.respondidas ?? [])])))
       .catch(() => {}); // Sem isto o plano funciona igual, só não pula o que já foi feito
     return () => controle.abort();
   }, []);

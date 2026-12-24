@@ -79,6 +79,8 @@ export async function inicioDaVitrine(): Promise<InicioVitrine | null> {
 export const planosDoAcervo = unstable_cache(
   async () => {
     const { rows } = await getQuestionMetadataIndex(banco() as unknown as SupabaseLike);
+    // Resposta vazia do banco não pode virar plano guardado por uma hora
+    if (!rows.length) throw new Error("O banco não devolveu nenhuma questão");
     return { grade: planoDaGrade(rows), provas: planosDasProvas(rows) };
   },
   ["acervo-planos-2", url],
