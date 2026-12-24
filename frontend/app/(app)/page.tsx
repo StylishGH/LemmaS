@@ -231,6 +231,12 @@ function Painel() {
         </>
       )}
 
+      {vista === "hoje" && estado !== "carregando" && (
+        <p className={s.plano}>
+          Estuda para uma prova ou faz faculdade? <Link className="at-texto" href="/plano">Montar meu plano</Link>
+        </p>
+      )}
+
       {vista === "hoje" && novas.length > 0 && (
         <section className={s.novas} aria-labelledby="titulo-novas">
           <h2 id="titulo-novas">{tituloNovas(novas)}</h2>
