@@ -16,6 +16,10 @@
   top: 68px;
   border-top: 1px solid var(--linha);
 }
+/* Com a questão recolhida, a aba dela ganha uma faixa própria em vez de cobrir as ferramentas */
+.foco:not(:has([data-aberta])) .tela[data-geometria] {
+  top: 124px;
+}
 
 /* Tudo que flutua se afasta enquanto a caneta está encostada */
 .solto {
@@ -292,8 +296,9 @@
     border-inline: 0;
     border-bottom: 0;
   }
-  .tela[data-geometria] {
-    top: 60px;
+  .tela[data-geometria],
+  .foco:not(:has([data-aberta])) .tela[data-geometria] {
+    top: 114px;
   }
 }
 @media (max-width: 640px) {

@@ -137,7 +137,7 @@ def test_criterio_3_ausencia_de_pontuacao_arbitraria_e_regra_de_ouro():
     # 3. Preservação textual estrita da mensagem de sem_desenvolvimento
     msg_obrigatoria = (
         "Você indicou o resultado final, mas em questões discursivas é obrigatório "
-        "demonstrar o raciocínio (na Lousa, GeoGebra ou Foto/Dedução) para validar os pontos."
+        "demonstrar o raciocínio (na lousa, no quadro de geometria, em foto ou em texto) para validar os pontos."
     )
     assert msg_obrigatoria in content, "Mensagem obrigatória de sem_desenvolvimento foi alterada!"
 
