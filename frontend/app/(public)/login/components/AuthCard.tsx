@@ -214,11 +214,11 @@ export function AuthCard() {
 
       const { data: dbUser } = await supabase
         .from("usuarios")
-        .select("cpf, escolaridade")
+        .select("cpf")
         .eq("email", email)
         .maybeSingle();
         
-      if (dbUser && (dbUser.cpf || dbUser.escolaridade)) {
+      if (dbUser?.cpf) {
         router.push(destino ?? PAINEL);
       } else {
         router.push(aposCadastro);

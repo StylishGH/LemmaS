@@ -98,7 +98,7 @@ export async function GET(request: Request) {
           try {
             const { data: existingUser } = await supabase
               .from("usuarios")
-              .select("id, verificado, cpf, escolaridade")
+              .select("id, verificado, cpf")
               .eq("email", user.email)
               .maybeSingle();
 
@@ -109,7 +109,7 @@ export async function GET(request: Request) {
                   .update({ verificado: 1 })
                   .eq("email", user.email);
               }
-              if (next === "/onboarding" && (existingUser.cpf || existingUser.escolaridade)) {
+              if (next === "/onboarding" && existingUser.cpf) {
                 redirectPath = volta ?? PAINEL;
               }
             } else {

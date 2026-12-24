@@ -73,10 +73,14 @@ type Objetivo = (typeof OBJETIVOS)[number]["id"];
 export default function OnboardingPage() {
   const supabase = createClient();
   const router = useRouter();
-  const { refresh } = useUserProfile();
+  const { refresh, profile, faltaCpf, isAuthenticated, logout } = useUserProfile();
   const [etapa, setEtapa] = useState<1 | 2>(1);
   const [salvando, setSalvando] = useState(false);
   const [erroSalvar, setErroSalvar] = useState("");
+
+  // Conta antiga, com perfil montado e sem CPF: pede só o CPF. Refazer o cadastro apagaria a foto e as preferências dela.
+  const [soCpf, setSoCpf] = useState(false);
+  if (!soCpf && faltaCpf && profile.escolaridade) setSoCpf(true);
 
   // Etapa 1: Escolaridade
   const [cpf, setCpf] = useState("");
@@ -237,7 +241,33 @@ export default function OnboardingPage() {
       return;
     }
     medir("cadastro_concluido");
-    router.push(destinoSeguro(new URLSearchParams(location.search).get("redirectTo")) ?? PAINEL);
+    seguir();
+  };
+
+  const seguir = () => router.push(destinoSeguro(new URLSearchParams(location.search).get("redirectTo")) ?? PAINEL);
+
+  const guardarSoCpf = async () => {
+    setSalvando(true);
+    setErroSalvar("");
+    try {
+      const { data, error } = await supabase
+        .from("usuarios")
+        .update({ cpf: cpf.replace(/\D/g, "") })
+        .eq("email", profile.email)
+        .select("id");
+      if (cpfRepetido(error)) {
+        setErroCpf(CPF_REPETIDO);
+        setSalvando(false);
+        return;
+      }
+      if (error || !data?.length) throw error ?? new Error("Nenhuma conta alterada");
+      await refresh();
+      seguir();
+    } catch (err) {
+      console.error("Erro ao guardar o CPF:", err);
+      setErroSalvar("Não deu para guardar o CPF agora. Confira a internet e tente de novo.");
+      setSalvando(false);
+    }
   };
 
   const marcaveis = (nome: string, itens: string[], escolhidos: string[], alternar: (item: string) => void) => (
@@ -258,7 +288,7 @@ export default function OnboardingPage() {
     return (
       <Entrada
         key="1"
-        passo={1}
+        passo={soCpf ? undefined : 1}
         lado={
           <div>
             <h2>Por que o CPF?</h2>
@@ -266,14 +296,14 @@ export default function OnboardingPage() {
               Para cada pessoa ter uma conta só. E-mail dá para criar vários, CPF não: se o número já estiver em outra conta, o cadastro avisa.
             </p>
             <p className="mt-4">Ele não aparece para outros alunos, não é vendido e ninguém é cobrado por causa dele.</p>
-            <p className="at-apoio mt-4">Sua escolaridade ajuda a escolher por onde começar. Dá para mudar tudo isso depois, no perfil.</p>
+            {!soCpf && <p className="at-apoio mt-4">Sua escolaridade ajuda a escolher por onde começar. Dá para mudar isso depois, no perfil.</p>}
           </div>
         }
       >
         <h1 ref={titulo} tabIndex={-1}>
-          Conte um pouco de você
+          {soCpf ? "Falta só o seu CPF" : "Conte um pouco de você"}
         </h1>
-        <p>Falta esta tela e mais uma.</p>
+        <p>{soCpf ? "O resto da sua conta continua como está." : "Falta esta tela e mais uma."}</p>
         <form
           className={s.campos}
           noValidate
@@ -285,6 +315,10 @@ export default function OnboardingPage() {
               return;
             }
             setErroCpf("");
+            if (soCpf) {
+              void guardarSoCpf();
+              return;
+            }
             if (!escolaridade) {
               setFaltaEscolaridade(true);
               document.getElementById("escolaridade")?.focus();
@@ -318,7 +352,7 @@ export default function OnboardingPage() {
             </p>
           </div>
 
-          <label className="at-campo">
+          {!soCpf && <label className="at-campo">
             Escolaridade
             <select
               id="escolaridade"
@@ -344,7 +378,7 @@ export default function OnboardingPage() {
             <span id="escolaridade-erro" role="alert" className="text-traco-texto empty:hidden">
               {faltaEscolaridade ? "Escolha a sua escolaridade." : ""}
             </span>
-          </label>
+          </label>}
 
           {escolaridade === "superior_cursando" && (
             <>
@@ -371,10 +405,27 @@ export default function OnboardingPage() {
             </>
           )}
 
-          <button type="submit" className="at-botao">
-            Continuar
+          {soCpf && erroSalvar && (
+            <p role="alert" className="text-traco-texto">
+              {erroSalvar}
+            </p>
+          )}
+          <button type="submit" className="at-botao" disabled={salvando}>
+            {soCpf ? "Guardar e continuar" : "Continuar"}
           </button>
         </form>
+        {isAuthenticated && (
+          <button
+            type="button"
+            className="at-texto mt-4"
+            onClick={async () => {
+              await logout();
+              router.push("/login?tab=signin");
+            }}
+          >
+            Entrar com outra conta
+          </button>
+        )}
       </Entrada>
     );
   }
