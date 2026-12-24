@@ -179,10 +179,36 @@ test("todo exemplo de lema está completo, desenha as fórmulas e bate com o arq
 
 test("cada matéria aponta para um arquivo de exemplos que existe", async () => {
   const js = ts.transpileModule(await readFile(new URL("../lib/exemplos.ts", import.meta.url), "utf8"), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText;
-  const { arquivoDeExemplos, colarPontuacao } = await import(`data:text/javascript;base64,${Buffer.from(js).toString("base64")}`);
+  const { arquivoDeExemplos, arquivoDeFiguras, MATERIAS_COM_FIGURA, colarPontuacao } = await import(`data:text/javascript;base64,${Buffer.from(js).toString("base64")}`);
   assert.equal(colarPontuacao("Se $x=1$, ache $y$ e $z$?"), "Se $x=1\\text{,}$ ache $y$ e $z\\text{?}$");
   const dados = await readFile(new URL("../components/landing/dados.ts", import.meta.url), "utf8");
   const assuntos = [...dados.match(/ASSUNTOS[^=]*= \[([\s\S]*?)\]/)[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
   assert.equal(assuntos.length, 12);
+  assert.deepEqual(assuntos.map(arquivoDeFiguras).filter(Boolean).length, MATERIAS_COM_FIGURA.length);
+  for (const m of MATERIAS_COM_FIGURA) await readFile(new URL(`../public${arquivoDeFiguras(m)}`, import.meta.url));
   for (const a of assuntos) assert.ok(Object.keys(JSON.parse(await readFile(new URL(`../public${arquivoDeExemplos(a)}`, import.meta.url), "utf8"))).length, a);
+});
+
+test("as figuras são só desenho, estão em dia com os lotes e não entregam a resposta no enunciado", async () => {
+  const { execFileSync } = await import("node:child_process");
+  const { fileURLToPath } = await import("node:url");
+  execFileSync(process.execPath, [fileURLToPath(new URL("../../scripts/tools/figuras/monta.mjs", import.meta.url)), "--so-conferir"]);
+  const pasta = new URL("../public/figuras/", import.meta.url);
+  const arquivos = await readdir(pasta);
+  assert.deepEqual(arquivos.sort(), ["geometria-analitica.json", "geometria-plana.json"]);
+  for (const arquivo of arquivos) {
+    const exemplos = JSON.parse(await readFile(new URL(`../public/exemplos/${arquivo}`, import.meta.url), "utf8"));
+    for (const [codigo, figura] of Object.entries(JSON.parse(await readFile(new URL(arquivo, pasta), "utf8")))) {
+      assert.ok(exemplos[codigo], `${codigo} sem exemplo`);
+      assert.equal(figura.length, 7, codigo);
+      const [largura, altura, descricao, dado, pergunta] = figura;
+      assert.ok(largura > 0 && altura > 0 && largura <= 440, codigo);
+      assert.ok(descricao.length > 10 && !/[\u2013\u2014<>"]/.test(descricao), `${codigo}: ${descricao}`);
+      const desenho = figura.slice(3).join("");
+      for (const [, tag] of desenho.matchAll(/<\/?([a-zA-Z]+)/g)) assert.ok(["path", "circle", "line", "polyline", "polygon", "ellipse", "rect", "text", "tspan", "g"].includes(tag), `${codigo}: ${tag}`);
+      assert.doesNotMatch(desenho, /\son\w+=|href|style=|NaN|undefined|Infinity/, codigo);
+      // O que a resolução descobre só pode estar nas camadas da resolução
+      assert.doesNotMatch(dado + pergunta, /class="[^"]*\bsol/, codigo);
+    }
+  }
 });

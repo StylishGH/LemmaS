@@ -1,0 +1,74 @@
+/* Preto é o que o enunciado deu, vermelho o que ele pede, azul o que a resolução descobre. */
+.figura {
+  display: block;
+  width: 100%;
+  max-width: 440px;
+  height: auto;
+}
+.figura * {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.figura :global(.dado) {
+  fill: none;
+  stroke: var(--tinta);
+  stroke-width: 2.25;
+}
+.figura :global(.pede) {
+  fill: none;
+  stroke: var(--traco);
+  stroke-width: 2.25;
+}
+.figura :global(.sol) {
+  fill: none;
+  stroke: var(--agua);
+  stroke-width: 2.25;
+}
+.figura :global(.fino) {
+  stroke-width: 1.5;
+}
+.figura :global(.grosso) {
+  stroke-width: 4;
+}
+.figura :global(.apoio) {
+  fill: none;
+  stroke: var(--apoio);
+  stroke-width: 1.25;
+}
+.figura :global(.tracejo) {
+  stroke-dasharray: 7 6;
+}
+.figura :global(.area) {
+  fill: var(--agua-fundo);
+}
+.figura :global(.dadoP) {
+  fill: var(--tinta);
+}
+.figura :global(.pedeP) {
+  fill: var(--traco);
+}
+.figura :global(.solP) {
+  fill: var(--agua);
+}
+.figura text {
+  font:
+    18px KaTeX_Main,
+    serif;
+  fill: var(--tinta);
+}
+.figura text:global(.pedeT) {
+  fill: var(--traco-texto);
+}
+.figura text:global(.solT) {
+  fill: var(--agua);
+}
+.figura text:global(.fracoT) {
+  fill: var(--apoio);
+}
+.figura :global(.m) {
+  font-family: KaTeX_Math, serif;
+  font-style: italic;
+}
+.figura :global(.raiz) {
+  text-decoration: overline;
+}
