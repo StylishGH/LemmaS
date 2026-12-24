@@ -58,34 +58,35 @@ const FACULDADES_BRASIL = [
   "Outra Instituição"
 ];
 
-function compressAvatar(file: File, maxSize = 192): Promise<string> {
+/** Recorta no centro e reduz pela metade a cada passo: de uma vez só, o navegador pula pixels e a foto fica serrilhada. */
+function compressAvatar(file: File, lado = 256): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = (e) => {
       const img = new Image();
       img.onload = () => {
-        let width = img.width;
-        let height = img.height;
-        if (width > height) {
-          if (width > maxSize) {
-            height = Math.round((height * maxSize) / width);
-            width = maxSize;
-          }
-        } else {
-          if (height > maxSize) {
-            width = Math.round((width * maxSize) / height);
-            height = maxSize;
-          }
+        const corte = Math.min(img.width, img.height);
+        const quadro = (tamanho: number) => {
+          const canvas = document.createElement("canvas");
+          canvas.width = canvas.height = tamanho;
+          const ctx = canvas.getContext("2d");
+          if (!ctx) return null;
+          ctx.imageSmoothingQuality = "high";
+          return { canvas, ctx };
+        };
+        // Foto de câmera estoura o limite de canvas do celular: o primeiro passo já entra em 2048
+        const primeiro = quadro(Math.max(1, Math.min(corte, 2048)));
+        if (!primeiro) return reject(new Error("Falha ao processar imagem"));
+        let { canvas, ctx } = primeiro;
+        ctx.drawImage(img, (img.width - corte) / 2, (img.height - corte) / 2, corte, corte, 0, 0, canvas.width, canvas.width);
+        while (canvas.width > lado) {
+          const menor = quadro(Math.max(lado, Math.ceil(canvas.width / 2)));
+          if (!menor) return reject(new Error("Falha ao processar imagem"));
+          menor.ctx.drawImage(canvas, 0, 0, menor.canvas.width, menor.canvas.width);
+          ({ canvas, ctx } = menor);
         }
-        const canvas = document.createElement("canvas");
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext("2d");
-        if (!ctx) {
-          resolve(e.target?.result as string);
-          return;
-        }
-        ctx.drawImage(img, 0, 0, width, height);
+        const width = canvas.width;
+        const height = canvas.width;
         const webp = canvas.toDataURL("image/webp", 0.85);
         if (webp.startsWith("data:image/webp")) return resolve(webp);
         // O Safari não grava WebP e devolve PNG, bem mais pesado. No JPEG o fundo transparente viraria preto

@@ -84,9 +84,12 @@
     --agua: #82a8ff;
     --agua-fundo: #16264d;
     --estrada: #f2b632;
-    --estrada-fundo: #3b2d0a;
+    /* Amarelo escurecido vira marrom: à noite o fundo é neutro e a cor fica viva só na linha */
+    --estrada-fundo: #141922;
     --contorno-estrada: transparent;
-    --faixa: #2b3342;
+    /* A faixa inverte com a tinta: é ela que emoldura as cores */
+    --faixa: #eef1f4;
+    --faixa-texto: #0b0e13;
   }
 
   html {
@@ -501,6 +504,10 @@
     -webkit-box-orient: vertical;
     -webkit-line-clamp: var(--linhas, 5);
     overflow: hidden;
+  }
+  /* Fração em uma linha e na de baixo: sem folga, uma encosta na outra */
+  .at-corte .katex-base {
+    margin-block: 3px;
   }
 
   /* Cabeçalho */
