@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ProsaLema } from "@/components/atlas/ProsaLema";
+import { enderecoLema } from "@/lib/lemas";
 import { ASSUNTOS, amostraDaMateria, enderecoBanco, numero, type LemaVitrine } from "./dados";
 import s from "./landing.module.css";
 
@@ -36,7 +37,7 @@ export function IndiceLemas({ lemas }: { lemas: LemaVitrine[] }) {
             {lista.map((l) => (
               <div key={l[0] + l[3]}>
                 <dt>
-                  <Link href={`/lemas?lema=${l[5]}`}>
+                  <Link href={l[5] ? enderecoLema({ titulo: l[0], codigo: l[5] }) : "/lemas"}>
                     <ProsaLema texto={l[0]} />
                   </Link>
                 </dt>

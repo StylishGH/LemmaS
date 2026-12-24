@@ -6,7 +6,7 @@ import ts from "typescript";
 
 const fonte = await readFile(new URL("../lib/lemas.ts", import.meta.url), "utf8");
 const { outputText } = ts.transpileModule(fonte, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } });
-const { lemaConferido, lemasComNome, porTopico, procurarLemas } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`);
+const { codigoDoEndereco, enderecoLema, lemaConferido, lemasComNome, porTopico, procurarLemas, textoSimples, vizinhos } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`);
 
 const linha = (codigo, titulo, extra = {}) => ({
   codigo,
@@ -213,4 +213,34 @@ test("as figuras são só desenho, estão em dia com os lotes e não entregam a 
       assert.doesNotMatch(dado + pergunta, /class="[^"]*\bsol/, codigo);
     }
   }
+});
+
+test("a página do lema tem o nome no endereço, e o número leva de volta ao código", () => {
+  const casos = [
+    [{ titulo: "Lei dos Cossenos", codigo: "LEMA-0073" }, "/lemas/lei-dos-cossenos-0073"],
+    [{ titulo: "Derivada de Raiz cúbica (\\sqrt[3]{x})", codigo: "LEMA-2100" }, "/lemas/derivada-de-raiz-cubica-sqrt-3-x-2100"],
+    [{ titulo: "", codigo: "LEMA-2100" }, "/lemas/2100"],
+  ];
+  for (const [lema, endereco] of casos) {
+    assert.equal(enderecoLema(lema), endereco);
+    assert.equal(codigoDoEndereco(endereco.slice(7)), lema.codigo);
+  }
+  const comprido = enderecoLema({ titulo: "palavra ".repeat(20), codigo: "LEMA-1000" });
+  assert.match(comprido, /^\/lemas\/(palavra-)+1000$/);
+  assert.ok(comprido.length < 90);
+  assert.equal(codigoDoEndereco("lei-dos-cossenos"), null);
+});
+
+test("na busca do Google o nome sai sem código de fórmula", () => {
+  assert.equal(textoSimples("Raiz cúbica (\\sqrt[3]{x})"), "Raiz cúbica (∛x)");
+  assert.equal(textoSimples("Quadrado do seno (\\sin^2 x)"), "Quadrado do seno (sen² x)");
+  assert.equal(textoSimples("Desigualdade de Euler R >= 2r_a"), "Desigualdade de Euler R ≥ 2ra");
+  assert.equal(textoSimples("Potência ^{10} e ^{-1}"), "Potência ¹⁰ e ⁻¹");
+});
+
+test("seguindo o Veja também se chega a todos os lemas da matéria", () => {
+  const lemas = lemasComNome(["B", "A", "B", "C", "A"].map((topico, i) => linha(`LEMA-000${i}`, `Nome ${i}`, { topico })));
+  const vistos = new Set();
+  for (let l = lemas[0]; !vistos.has(l.codigo); l = vizinhos(lemas, l, 2)[0]) vistos.add(l.codigo);
+  assert.equal(vistos.size, lemas.length);
 });

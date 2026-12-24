@@ -8,7 +8,7 @@ import f from "@/components/atlas/banco/banco.module.css";
 import s from "@/components/atlas/lemas.module.css";
 import { Formula } from "@/components/landing/Lema";
 import { ASSUNTOS, enderecoBanco, numero } from "@/components/landing/dados";
-import { porTopico, procurarLemas, type Lema } from "@/lib/lemas";
+import { enderecoLema, porTopico, procurarLemas, type Lema } from "@/lib/lemas";
 import { useFolhaNoCelular } from "@/lib/use-folha";
 
 export default function LemasPage() {
@@ -201,6 +201,10 @@ export default function LemasPage() {
                   <ExemploLema key={`exemplo-${aberto.codigo}`} codigo={aberto.codigo} materia={aberto.materia} />
                   <Link className="at-contorno" href={enderecoBanco(undefined, aberto.materia)}>
                     Questões de {aberto.materia}
+                  </Link>
+                  <br />
+                  <Link className={`at-texto ${s.sozinho}`} href={enderecoLema(aberto)}>
+                    Abrir só este lema
                   </Link>
                 </article>
               </>

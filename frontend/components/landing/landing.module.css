@@ -926,6 +926,17 @@
 .duvidas details p {
   padding-bottom: 22px;
 }
+.apoio {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: clamp(28px, 6vw, 96px);
+}
+.apoio p + p {
+  margin-top: 14px;
+}
+.apoio a {
+  margin-top: 26px;
+}
 .rodape {
   padding-inline: max(var(--respiro), calc((100% - 1320px) / 2));
   border-top: 1px solid var(--linha);
@@ -1025,7 +1036,8 @@
   .indiceTopo,
   .rotasTopo,
   .quemFaz,
-  .duvidas {
+  .duvidas,
+  .apoio {
     grid-template-columns: minmax(0, 1fr);
   }
   .questao {

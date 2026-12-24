@@ -82,6 +82,7 @@ export default function OnboardingPage() {
   const [cpf, setCpf] = useState("");
   const [erroCpf, setErroCpf] = useState("");
   const [escolaridade, setEscolaridade] = useState("");
+  const [faltaEscolaridade, setFaltaEscolaridade] = useState(false);
   const [instituicaoSuperior, setInstituicaoSuperior] = useState("");
   const [cursoGraduacao, setCursoGraduacao] = useState("");
 
@@ -261,7 +262,10 @@ export default function OnboardingPage() {
         lado={
           <div>
             <h2>Por que o CPF?</h2>
-            <p>Serve para manter uma conta por pessoa. Ele não aparece para outros alunos e ninguém é cobrado por causa dele.</p>
+            <p>
+              Para cada pessoa ter uma conta só. E-mail dá para criar vários, CPF não: se o número já estiver em outra conta, o cadastro avisa.
+            </p>
+            <p className="mt-4">Ele não aparece para outros alunos, não é vendido e ninguém é cobrado por causa dele.</p>
             <p className="at-apoio mt-4">Sua escolaridade ajuda a escolher por onde começar. Dá para mudar tudo isso depois, no perfil.</p>
           </div>
         }
@@ -281,6 +285,11 @@ export default function OnboardingPage() {
               return;
             }
             setErroCpf("");
+            if (!escolaridade) {
+              setFaltaEscolaridade(true);
+              document.getElementById("escolaridade")?.focus();
+              return;
+            }
             setEtapa(2);
           }}
         >
@@ -299,8 +308,11 @@ export default function OnboardingPage() {
               placeholder="000.000.000-00"
               maxLength={14}
               aria-invalid={Boolean(erroCpf)}
-              aria-describedby="cpf-erro"
+              aria-describedby="cpf-motivo cpf-erro"
             />
+            <p id="cpf-motivo" className="at-apoio">
+              Pedimos para cada pessoa ter uma conta só. Os outros alunos não veem.
+            </p>
             <p id="cpf-erro" role="alert" className="text-traco-texto empty:hidden">
               {erroCpf}
             </p>
@@ -308,7 +320,18 @@ export default function OnboardingPage() {
 
           <label className="at-campo">
             Escolaridade
-            <select className="at-entrada" value={escolaridade} onChange={(e) => setEscolaridade(e.target.value)} required>
+            <select
+              id="escolaridade"
+              className="at-entrada"
+              value={escolaridade}
+              onChange={(e) => {
+                setEscolaridade(e.target.value);
+                setFaltaEscolaridade(false);
+              }}
+              required
+              aria-invalid={faltaEscolaridade}
+              aria-describedby="escolaridade-erro"
+            >
               <option value="" disabled>
                 Escolha
               </option>
@@ -318,6 +341,9 @@ export default function OnboardingPage() {
                 </option>
               ))}
             </select>
+            <span id="escolaridade-erro" role="alert" className="text-traco-texto empty:hidden">
+              {faltaEscolaridade ? "Escolha a sua escolaridade." : ""}
+            </span>
           </label>
 
           {escolaridade === "superior_cursando" && (

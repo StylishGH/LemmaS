@@ -75,18 +75,19 @@
   min-width: 0;
   padding: 26px clamp(20px, 3.4vw, 48px) 40px;
 }
-.lema h2 {
+.lema > :is(h1, h2):first-child {
   max-width: 28ch;
   margin-bottom: 18px;
 }
 /* A fórmula é o que se veio buscar: fica no azul do que explica */
-.lema > h2 + * {
+.lema > :is(h1, h2):first-child + * {
   margin-bottom: 22px;
   padding: 18px 24px;
   border: 0;
   background: var(--agua-fundo);
 }
-.lema h3 {
+.lema h3,
+.pagina .lema :is(h2, h3) {
   margin-top: 22px;
   font-weight: 600;
 }
@@ -105,7 +106,75 @@
 .lema > a {
   margin-top: 32px;
 }
+.lema > .sozinho {
+  margin-top: 10px;
+}
 
+/* A página de um lema só, a que o Google e um link compartilhado abrem */
+.pagina {
+  display: grid;
+  grid-template: "caminho caminho" auto "lema outros" 1fr / minmax(0, 1fr) minmax(280px, 380px);
+  border-bottom: 1px solid var(--linha);
+}
+.pagina > nav {
+  grid-area: caminho;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 22px;
+  padding: 10px var(--respiro);
+  border-bottom: 1px solid var(--linha);
+}
+.pagina > nav a,
+.pagina li a {
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+}
+.pagina > nav a {
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+.pagina .lema {
+  grid-area: lema;
+  padding: 34px var(--respiro) 56px;
+}
+.pagina h1 {
+  font-size: 30px;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+.pagina .lema :is(h2, h3) {
+  font-size: 18px;
+}
+.pagina > aside {
+  grid-area: outros;
+  padding: 34px var(--respiro) 40px 28px;
+  border-left: 1px solid var(--linha);
+}
+.pagina > aside h2 {
+  margin-bottom: 12px;
+  font-size: 18px;
+}
+.pagina li {
+  border-top: 1px solid var(--linha);
+}
+.pagina li a {
+  padding-block: 9px;
+}
+.pagina :is(nav, li) a:hover {
+  color: var(--traco-texto);
+}
+
+@media (max-width: 900px) {
+  .pagina {
+    grid-template: "caminho" auto "lema" auto "outros" auto / minmax(0, 1fr);
+  }
+  .pagina > aside {
+    padding: 28px var(--respiro) 32px;
+    border-top: 1px solid var(--linha);
+    border-left: 0;
+  }
+}
 @media (max-width: 760px) {
   .barra {
     grid-template-columns: minmax(0, 1fr);

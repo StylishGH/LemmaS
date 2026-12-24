@@ -19,13 +19,22 @@ function ler<T>(arquivo: string) {
   return pedido as Promise<T>;
 }
 
+interface Props {
+  codigo: string;
+  materia: string;
+  /** Na página do lema o exemplo já vem do servidor, e nada é buscado. */
+  pronto?: { exemplo: Exemplos[string]; figura?: Figura };
+}
+
 /** Primeiro o problema. A resolução só aparece quando a pessoa pede. */
-export function ExemploLema({ codigo, materia }: { codigo: string; materia: string }) {
+export function ExemploLema({ codigo, materia, pronto }: Props) {
   const [exemplos, setExemplos] = useState<Exemplos | null>(null);
   const [figuras, setFiguras] = useState<Record<string, Figura> | null>(null);
+  const jaVeio = pronto !== undefined;
   const [aberto, setAberto] = useState(false);
 
   useEffect(() => {
+    if (jaVeio) return;
     let vale = true;
     const desenhos = arquivoDeFiguras(materia);
     // Os dois juntos, para a figura não empurrar o texto depois de aparecer. Sem ela, o exemplo continua valendo.
@@ -40,11 +49,11 @@ export function ExemploLema({ codigo, materia }: { codigo: string; materia: stri
     return () => {
       vale = false;
     };
-  }, [materia]);
+  }, [materia, jaVeio]);
 
-  const exemplo = exemplos?.[codigo];
+  const exemplo = pronto?.exemplo ?? exemplos?.[codigo];
   if (!exemplo) return null;
-  const figura = figuras?.[codigo];
+  const figura = pronto?.figura ?? figuras?.[codigo];
   const [enunciado, resolucao, resposta] = exemplo.map(colarPontuacao);
 
   return (
@@ -57,17 +66,15 @@ export function ExemploLema({ codigo, materia }: { codigo: string; materia: stri
       <button type="button" className="at-texto" aria-expanded={aberto} onClick={() => setAberto(!aberto)}>
         {aberto ? "Esconder a resolução" : "Ver a resolução"}
       </button>
-      {aberto && (
-        <div role="status">
-          <p>
-            <MathText text={resolucao} />
-          </p>
-          <p className="mt-2">
-            <b>Resposta:</b> <MathText text={resposta} />
-          </p>
-          <p className="at-apoio mt-3">Conta conferida em Python.</p>
-        </div>
-      )}
+      <div role="status" hidden={!aberto}>
+        <p>
+          <MathText text={resolucao} />
+        </p>
+        <p className="mt-2">
+          <b>Resposta:</b> <MathText text={resposta} />
+        </p>
+        <p className="at-apoio mt-3">Conta conferida em Python.</p>
+      </div>
     </div>
   );
 }
