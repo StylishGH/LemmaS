@@ -16,10 +16,11 @@
   top: 68px;
   border-top: 1px solid var(--linha);
 }
-/* Com a questão recolhida, a aba dela sobe para a barra de cima: não cobre as ferramentas nem deixa uma faixa vazia */
-.tela[data-geometria] ~ .area .questao[data-recolhida]:not([data-movida]) {
+/* Com a questão recolhida, ela sobe para a barra de cima, ao lado de Lousa e Geometria */
+.area .questao[data-recolhida]:not([data-movida]) {
   top: -57px;
   left: 292px;
+  box-shadow: none;
 }
 
 /* Tudo que flutua se afasta enquanto a caneta está encostada */
@@ -282,7 +283,7 @@
   .foco:not(:has([data-aberta])) .tela[data-geometria] {
     top: 124px;
   }
-  .tela[data-geometria] ~ .area .questao[data-recolhida]:not([data-movida]) {
+  .area .questao[data-recolhida]:not([data-movida]) {
     top: 0;
     left: 0;
   }
@@ -312,7 +313,7 @@
   .foco:not(:has([data-aberta])) .tela[data-geometria] {
     top: 114px;
   }
-  .tela[data-geometria] ~ .area .questao[data-recolhida]:not([data-movida]) {
+  .area .questao[data-recolhida]:not([data-movida]) {
     top: 0;
     left: 0;
   }
