@@ -125,7 +125,7 @@ Esta seção é essencial para que os agentes não trabalhem com versões difere
 Consulta à [API de estatísticas de produção](https://lemmas.com.br/api/stats) em **11/11/2026**:
 
 - **Questões:** **21.578 registros** em `public.questoes`.
-- **Lemas:** **3.000 registros** em `public.lemmas`. Mais seis (seno, cosseno e tangente de 37° e 53°) prontos em `data/sql/lemas_angulos_37_53.sql`, ainda não aplicados em produção.
+- **Lemas:** **3.006 registros** em `public.lemmas`. Os seis últimos (seno, cosseno e tangente de 37° e 53°) entraram em 24/12/2026 por `data/sql/lemas_angulos_37_53.sql`.
 - **Fonte operacional:** `frontend/app/api/stats/route.ts`, com contagem exata. Os números mudam com a curadoria; quantidade de registros não comprova revisão individual.
 - **Histórico:** a auditoria anterior registrava 21.272 questões e o catálogo canônico inicial de 2.000 lemas (`data/repertorio/canonical_lemmas_2000.json`). Essas referências históricas abaixo não devem ser usadas como contagem atual.
 

@@ -1,5 +1,5 @@
 -- Seis lemas novos de ângulos notáveis: seno, cosseno e tangente de 37° e 53° (triângulo 3, 4, 5).
--- NÃO foi executado em produção. Só acrescenta linhas; rodar de novo não duplica.
+-- Executado em produção em 24/12/2026 (lemas 3001 a 3006). Só acrescenta linhas; rodar de novo não duplica.
 begin;
 
 -- O catálogo pode ter entrado com id escrito à mão: acerta o contador para o próximo id não bater em um que já existe.
