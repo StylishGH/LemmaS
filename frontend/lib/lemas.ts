@@ -69,6 +69,49 @@ export function procurarLemas(lemas: Lema[], texto: string): Lema[] {
     .sort((a, b) => noTitulo(a) - noTitulo(b));
 }
 
+/** Endereço da página do lema: o nome para quem lê, o número no fim para achar. Se o nome mudar, o número ainda leva até ela. */
+export function enderecoLema({ titulo, codigo }: Pick<Lema, "titulo" | "codigo">): string {
+  const palavras = semAcento(titulo)
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+  const nome = palavras.length > 70 ? palavras.slice(0, 71).replace(/-[^-]*$/, "") : palavras;
+  return `/lemas/${[nome, codigo.replace(/^LEMA-/, "")].filter(Boolean).join("-")}`;
+}
+
+/** "lei-dos-cossenos-0073" → "LEMA-0073" */
+export const codigoDoEndereco = (trecho: string) => {
+  const n = /(?:^|-)(\d{4,})$/.exec(trecho)?.[1];
+  return n ? `LEMA-${n}` : null;
+};
+
+const EXPOENTES: Record<string, string> = { "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹", "-": "⁻", n: "ⁿ" };
+
+/** Para a aba do navegador e o resultado da busca, onde não existe fórmula desenhada. */
+export const textoSimples = (texto: string) =>
+  texto
+    .replace(/\$/g, "")
+    .replace(/\\sqrt\[3\]\{([^{}]*)\}/g, "∛($1)")
+    .replace(/\\sqrt\{([^{}]*)\}/g, "√($1)")
+    .replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, "($1)/($2)")
+    .replace(/\\(arc)?sin(h?)(?![a-z])/g, "$1sen$2")
+    .replace(/\\([a-zA-Z]+)/g, "$1")
+    .replace(/\^(?:\{(-?\d+|n)\}|(\d+|n)(?![a-z]))/g, (_, a, b) => [...(a ?? b)].map((c) => EXPOENTES[c]).join(""))
+    .replace(/_\{?([a-zA-Z0-9]+)\}?/g, "$1")
+    .replace(/[{]/g, "(")
+    .replace(/[}]/g, ")")
+    .replace(/>=/g, "≥")
+    .replace(/<=/g, "≤")
+    .replace(/([√∛])\((\w)\)/g, "$1$2")
+    .replace(/\s+/g, " ")
+    .trim();
+
+/** Os próximos da mesma matéria, na ordem do índice e dando a volta no fim: seguindo os links se chega a todos. */
+export function vizinhos(lemas: Lema[], lema: Lema, quantos = 6): Lema[] {
+  const ordem = porTopico(lemas.filter((l) => l.materia === lema.materia)).flatMap(([, itens]) => itens);
+  const i = ordem.findIndex((l) => l.codigo === lema.codigo);
+  return [...ordem.slice(i + 1), ...ordem.slice(0, i)].slice(0, quantos);
+}
+
 /** Agrupa por tópico, na ordem alfabética, para a lista ficar como um índice. */
 export function porTopico(lemas: Lema[]): [string, Lema[]][] {
   const grupos = new Map<string, Lema[]>();

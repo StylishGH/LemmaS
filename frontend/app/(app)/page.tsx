@@ -59,6 +59,13 @@ export default function PainelPage() {
 }
 
 function Painel() {
+  // Uma conta por pessoa: quem entrou pelo Google e fechou o cadastro termina ele antes de abrir o painel
+  const { faltaCpf } = useUserProfile();
+  const roteador = useRouter();
+  useEffect(() => {
+    if (faltaCpf) roteador.replace("/onboarding");
+  }, [faltaCpf, roteador]);
+
   const router = useRouter();
   const caminho = usePathname();
   const pedida = useSearchParams().get("ver");

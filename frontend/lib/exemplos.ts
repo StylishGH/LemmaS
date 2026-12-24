@@ -4,7 +4,7 @@ export type Exemplos = Record<string, [enunciado: string, resolucao: string, res
 /** Figuras dos exemplos, em public/figuras: código → [largura, altura, descrição, dado, pergunta, resolução, áreas da resolução], as quatro últimas em SVG. */
 export type Figura = [largura: number, altura: number, descricao: string, dado: string, pergunta: string, resolucao: string, fundo: string];
 
-const nomeDeArquivo = (materia: string) =>
+export const nomeDeArquivo = (materia: string) =>
   materia
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")

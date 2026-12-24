@@ -162,6 +162,8 @@ export interface UserContextType {
   profile: UserProfile;
   isAuthenticated: boolean;
   loading: boolean;
+  /** Só é verdade quando o banco respondeu que a conta está sem CPF. Falha de leitura não conta. */
+  faltaCpf: boolean;
   initials: string;
   /** Falha com a mensagem pronta para a tela quando o banco não guarda. */
   saveProfile: (updated: Partial<UserProfile>) => Promise<void>;
@@ -191,6 +193,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
   // Start with guest profile and loading state true
   const [profile, setProfile] = useState<UserProfile>(DEFAULT_GUEST_PROFILE);
   const [loading, setLoading] = useState<boolean>(true);
+  const [faltaCpf, setFaltaCpf] = useState(false);
 
   const fetchProfile = useCallback(async (providedUser?: any): Promise<UserProfile | null> => {
     try {
@@ -262,6 +265,8 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
               console.warn("Aviso ao sincronizar verificado=1 no Postgres:", syncErr);
             }
           }
+
+          if (dbUser) setFaltaCpf(!dbUser.cpf);
 
           if (dbUser) {
             let fotoDoBanco: string | null | undefined = undefined;
@@ -390,6 +395,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
               .maybeSingle();
 
             if (novoDbUser) {
+              setFaltaCpf(true);
               targetId = novoDbUser.id;
               loadedProfile = {
                 ...loadedProfile,
@@ -467,6 +473,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
         if (typeof window !== "undefined") {
           localStorage.removeItem(STORAGE_KEY);
         }
+        setFaltaCpf(false);
         setProfile(DEFAULT_GUEST_PROFILE);
       }
     });
@@ -706,6 +713,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
       for (const chave of [STORAGE_KEY, CUSTOM_AVATAR_KEY, "lemmas_apelido", "lemmas_dados_faturamento", "lemmas_onboarding_profile", "lemmas_user_email", "lemmas_user_name"])
         localStorage.removeItem(chave);
     }
+    setFaltaCpf(false);
     setProfile(DEFAULT_GUEST_PROFILE);
   };
 
@@ -784,6 +792,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
     profile,
     isAuthenticated: !profile.isGuest && Boolean(profile.email),
     loading,
+    faltaCpf,
     initials: getInitials(profile.nome),
     saveProfile,
     logout,
@@ -802,6 +811,7 @@ export function useUserProfile() {
       profile: DEFAULT_GUEST_PROFILE,
       isAuthenticated: false,
       loading: false,
+      faltaCpf: false,
       initials: "AL",
       saveProfile: async () => {},
       logout: async () => {},

@@ -9,6 +9,7 @@ import { Marca } from "@/components/atlas/Marca";
 import { medir, useEscolha } from "@/lib/consentimento";
 import { PAINEL } from "@/lib/destino";
 import { useUserProfile } from "@/lib/use-user";
+import { Apoio } from "./Apoio";
 import { BancoPorProva } from "./BancoPorProva";
 import { Bussola } from "./Bussola";
 import { IndiceLemas } from "./IndiceLemas";
@@ -153,6 +154,7 @@ export function Landing({ inicio }: { inicio: InicioVitrine | null }) {
             ))}
           </div>
         </section>
+        <Apoio />
       </main>
 
       <footer className={s.rodape} id="fim">
