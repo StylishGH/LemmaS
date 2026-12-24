@@ -4,7 +4,7 @@ import { createClient } from '@/lib/supabase-server';
 import ModerationQueue from '@/components/community/ModerationQueue';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = { title: 'Moderação de comentários | LEMMAS', robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: 'Moderar comentários' };
 
 export default async function CommentsModerationPage() {
   const supabase = await createClient();

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { temComoCorrigir } from "@/lib/gabarito";
 import { resolveAttemptOwner } from "@/lib/attempt-owner";
 import { createClient } from "@/lib/supabase-server";
 import { calcularProximoIntervaloSM2 } from "@/lib/sm2";
@@ -21,7 +22,9 @@ export async function POST(req: NextRequest) {
     const { alunoId: validAlunoId, userId: authUserId } = owner;
 
     const body: EnviarSimuladoRequest = await req.json();
-    const { simuladoId, questionIds: providedQuestionIds, respostasDoUsuario, tempoGastoSegundos = 0 } = body;
+    const { questionIds: providedQuestionIds, respostasDoUsuario, tempoGastoSegundos = 0 } = body;
+    // Vai para dentro de uma busca: só passa o que é mesmo um identificador
+    const simuladoId = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(body.simuladoId ?? "") ? body.simuladoId! : null;
 
     if (!respostasDoUsuario) {
       return NextResponse.json({ error: "Respostas do simulado não informadas" }, { status: 400 });
@@ -55,11 +58,12 @@ export async function POST(req: NextRequest) {
     const questions = targetQuestionIds.map((id) => questionsMap.get(id)).filter(Boolean);
 
     // 4. Processa cada resposta, computa métricas e prepara gravações
-    const resultados = [];
+    const resultados: Array<Record<string, unknown>> = [];
     const tentativasParaInserir = [];
     let acertos = 0;
     let erros = 0;
     let emBranco = 0;
+    let avaliadas = 0;
 
     const totalRespondidas = questions.filter((q) => Boolean(respostasDoUsuario[q.id])).length;
     const tempoPorQuestao = totalRespondidas > 0 
@@ -92,6 +96,19 @@ export async function POST(req: NextRequest) {
       const respostaAluno = respostasDoUsuario[question.id];
       const gabaritoOficial = (question.gabarito || "").trim().toUpperCase();
 
+      // Anulada ou sem gabarito oficial: fica fora da conta, respondida ou não
+      if (!temComoCorrigir(question.gabarito, question.tipo === "discursiva")) {
+        resultados.push({
+          questao_id: question.id,
+          acertou: false,
+          gabarito_ausente: true,
+          resposta_enviada: respostaAluno ? String(respostaAluno).trim().toUpperCase() : null,
+          gabarito: null,
+        });
+        continue;
+      }
+      avaliadas++;
+
       if (!respostaAluno) {
         emBranco++;
         tentativasParaInserir.push({
@@ -116,18 +133,6 @@ export async function POST(req: NextRequest) {
       }
 
       const respostaUpper = String(respostaAluno).trim().toUpperCase();
-
-      if (!gabaritoOficial) {
-        // Gabarito ausente no banco: não pontua como acerto nem penaliza como erro
-        resultados.push({
-          questao_id: question.id,
-          acertou: false,
-          gabarito_ausente: true,
-          resposta_enviada: respostaUpper,
-          gabarito: null,
-        });
-        continue;
-      }
 
       const acertou = respostaUpper === gabaritoOficial;
 
@@ -180,18 +185,21 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    if (sm2Upserts.length > 0) {
-      try {
-        await supabase
-          .from("revisao_espacada")
-          .upsert(sm2Upserts, { onConflict: "aluno_id,item_tipo,item_id" });
-      } catch (sm2BatchErr) {
-        console.warn("Aviso ao gravar lote SM-2 no simulado:", sm2BatchErr);
-      }
+    // Entregar de novo a mesma prova só completa o que faltou: as respostas entram uma vez
+    let salvo = true;
+    let jaGravada = false;
+    if (simuladoId && tentativasParaInserir.length > 0) {
+      const { data: antes } = await supabase
+        .from("tentativas")
+        .select("id")
+        .eq("aluno_id", validAlunoId)
+        .like("anotacoes", `Simulado ${simuladoId} %`)
+        .limit(1);
+      jaGravada = Boolean(antes?.length);
     }
 
     // 5. Grava todas as tentativas no Supabase com fallback resiliente para schema legado
-    if (tentativasParaInserir.length > 0) {
+    if (tentativasParaInserir.length > 0 && !jaGravada) {
       const { error: attemptError } = await supabase
         .from("tentativas")
         .insert(tentativasParaInserir);
@@ -207,10 +215,23 @@ export async function POST(req: NextRequest) {
             .insert(fallbackTentativas);
           if (fallbackError) {
             console.error("Erro crítico ao gravar tentativas do simulado no fallback:", fallbackError);
+            salvo = false;
           }
         }
       }
     }
+
+    // A agenda de revisão só anda depois que as respostas entraram: assim, tentar de novo não conta duas vezes
+    if (sm2Upserts.length > 0 && salvo && !jaGravada) {
+      const { error: sm2Error } = await supabase
+        .from("revisao_espacada")
+        .upsert(sm2Upserts, { onConflict: "aluno_id,item_tipo,item_id" });
+      if (sm2Error) {
+        console.warn("Aviso ao gravar lote SM-2 no simulado:", sm2Error.message);
+        // Sem agenda gravada, a tela não pode prometer o dia da revisão
+        for (const r of resultados) delete r.sm2;
+      }
+    } else if (jaGravada) for (const r of resultados) delete r.sm2;
 
     // 6. Atualiza ou insere o registro do simulado na tabela simulados (se usuário autenticado)
     if (authUserId) {
@@ -220,38 +241,54 @@ export async function POST(req: NextRequest) {
           new Set(questions.map((q) => q.banca).filter(Boolean))
         ) as string[];
 
-        await supabase.from("simulados").upsert(
-          {
+        const desfecho = {
+          status: "finalizado",
+          acertos,
+          erros,
+          em_branco: emBranco,
+          tempo_gasto_segundos: tempoGastoSegundos,
+          finalizado_em: new Date().toISOString(),
+        };
+        // O registro nasce em /criar com o tempo da prova. Aqui só entra o resultado, para esse tempo não se perder.
+        const { data: atualizado, error: erroAoAtualizar } = await supabase
+          .from("simulados")
+          .update(desfecho)
+          .eq("id", idFinalSimulado)
+          .eq("aluno_id", authUserId)
+          .select("id");
+
+        if (erroAoAtualizar) throw erroAoAtualizar;
+        if (!atualizado?.length) {
+          const { error: erroAoInserir } = await supabase.from("simulados").insert({
+            ...desfecho,
             id: idFinalSimulado,
             aluno_id: authUserId,
             bancas: bancasPresentes.length > 0 ? bancasPresentes : ["Geral"],
             total_questoes: questions.length,
             tempo_total_segundos: tempoGastoSegundos,
             com_tempo: true,
-            status: "finalizado",
-            acertos,
-            erros,
-            em_branco: emBranco,
-            tempo_gasto_segundos: tempoGastoSegundos,
-            finalizado_em: new Date().toISOString(),
-          },
-          { onConflict: "id" }
-        );
+          });
+          if (erroAoInserir) throw erroAoInserir;
+        }
       } catch (simuladoSaveErr) {
-        console.warn("Aviso ao persistir registro em simulados:", simuladoSaveErr);
+        console.error("Erro ao persistir registro em simulados:", simuladoSaveErr);
+        salvo = false;
       }
     }
 
-    const taxa = questions.length > 0 ? Math.round((acertos / questions.length) * 100) : 0;
+    const taxa = avaliadas > 0 ? Math.round((acertos / avaliadas) * 100) : 0;
 
     return NextResponse.json({
       success: true,
+      /** Falso: a correção vale, mas algo não entrou no histórico e a tela oferece salvar de novo. */
+      salvo,
       resultado: {
         simuladoId: simuladoId || null,
         totalQuestoes: questions.length,
         acertos,
         erros,
         emBranco,
+        foraDaConta: questions.length - avaliadas,
         taxaAcerto: taxa,
         tempoGastoSegundos,
         resultados,

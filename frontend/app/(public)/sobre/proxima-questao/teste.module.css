@@ -1,0 +1,87 @@
+.sugestoes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px 40px;
+}
+.sugestoes ul {
+  margin-top: 10px;
+}
+.notas {
+  margin-top: 16px;
+}
+.notas figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 28px;
+}
+.notas b {
+  font-weight: 600;
+  text-wrap: balance;
+}
+.legenda {
+  display: flex;
+  gap: 20px;
+}
+.legenda > span::before {
+  content: "";
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 8px;
+  vertical-align: -1px;
+  background: var(--tinta);
+}
+.legenda > [data-lema]::before {
+  background: var(--traco);
+}
+.notas dl {
+  gap: 0;
+  margin-top: 14px;
+}
+.notas dl > div {
+  display: grid;
+  grid-template-columns: 10rem minmax(0, 1fr);
+  gap: 2px 20px;
+  padding: 12px 0;
+  border-top: 1px solid var(--linha);
+}
+.notas dt {
+  grid-row: span 2;
+  align-self: center;
+}
+.notas dd {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  /* Deixa lugar para o número quando a barra chega a 3 */
+  padding-right: 2.6rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+.notas dd i {
+  flex: none;
+  height: 12px;
+  background: var(--tinta);
+}
+.notas dd[data-lema] i {
+  background: var(--traco);
+}
+.metodos td {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+@media (max-width: 560px) {
+  .sugestoes,
+  .notas dl > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .notas dt {
+    grid-row: auto;
+  }
+  .metodos tbody tr {
+    display: flex;
+    justify-content: space-between;
+    gap: 20px;
+  }
+}

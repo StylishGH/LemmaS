@@ -1,17 +1,8 @@
 "use client";
 
-import React, { useState, useId, useEffect, useRef } from "react";
-import { 
-  Clock, 
-  Play, 
-  X, 
-  ShieldAlert, 
-  Timer, 
-  Calculator,
-  AlertCircle
-} from "lucide-react";
-import { createPortal } from "react-dom";
+import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Janela } from "@/components/atlas/Janela";
 
 const DEFAULT_QUESTION_COUNT = 20;
 
@@ -65,18 +56,14 @@ export function CriarSimuladoModal({
     selectedIds.length > 0 ? selectedIds.length : (totalFiltradas > 0 ? Math.min(DEFAULT_QUESTION_COUNT, totalFiltradas) : 0)
   );
 
+  // O que está sendo digitado: dá para apagar o campo e escrever outro número
+  const [digitando, setDigitando] = useState<{ campo: "quantidade" | "minutos"; texto: string } | null>(null);
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const [mounted, setMounted] = useState(false);
   const wasOpenRef = useRef(false);
   const hasSyncedInitialCountRef = useRef(false);
-  const dialogRef = useRef<HTMLDivElement>(null);
-  const isDialogOpen = mounted && isOpen;
-
-  // The portal must wait for hydration before accessing document.body.
-  // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => setMounted(true), []);
 
   useEffect(() => {
     if (!isOpen) {
@@ -100,35 +87,7 @@ export function CriarSimuladoModal({
       : (totalFiltradas > 0 ? Math.min(DEFAULT_QUESTION_COUNT, totalFiltradas) : 0));
   }, [isOpen, selectedIds.length, totalFiltradas]);
 
-  useEffect(() => {
-    // Register keyboard dismissal only while the dialog can be closed.
-    if (!isOpen || loading) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, loading, onClose]);
-
-  useEffect(() => {
-    // Move initial focus into the dialog and restore trigger focus on close/unmount.
-    if (!isDialogOpen) return;
-
-    const previousActiveElement = document.activeElement as HTMLElement | null;
-    dialogRef.current?.focus({ preventScroll: true });
-
-    return () => {
-      if (
-        previousActiveElement &&
-        previousActiveElement.isConnected &&
-        typeof previousActiveElement.focus === "function"
-      ) {
-        previousActiveElement.focus({ preventScroll: true });
-      }
-    };
-  }, [isDialogOpen]);
-
-  if (!mounted || !isOpen) return null;
+  if (!isOpen) return null;
 
   const totalEfetivoQuestoes = origemQuestoes === "selecionadas" 
     ? (selectedIds.length || 1) 
@@ -146,9 +105,9 @@ export function CriarSimuladoModal({
 
   const formatTempoCalculado = () => {
     const parts = [];
-    if (horasFinais > 0) parts.push(`${horasFinais}h`);
-    if (minutosFinaisRestantes > 0 || horasFinais === 0) parts.push(`${minutosFinaisRestantes}m`);
-    if (segundosFinaisRestantes > 0) parts.push(`${segundosFinaisRestantes}s`);
+    if (horasFinais > 0) parts.push(`${horasFinais} h`);
+    if (minutosFinaisRestantes > 0 || horasFinais === 0) parts.push(`${minutosFinaisRestantes} min`);
+    if (segundosFinaisRestantes > 0) parts.push(`${segundosFinaisRestantes} s`);
     return parts.join(" ");
   };
 
@@ -243,198 +202,97 @@ export function CriarSimuladoModal({
     }
   };
 
-  return createPortal(
-    <div
-      className="fixed inset-0 z-[100] bg-black/75 flex items-start sm:items-center justify-center p-4 py-6 overflow-y-auto animate-fadeIn"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget && !loading) onClose();
-      }}
-    >
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="criar-simulado-modal-title"
-        tabIndex={-1}
-        className="max-w-xl w-full my-auto rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)] p-6 shadow-xl relative text-[var(--ink-primary)] space-y-6 outline-none"
-      >
-        {/* BOTÃO FECHAR */}
-        <button
-          type="button"
-          onClick={onClose}
-          disabled={loading}
-          className="absolute top-4 right-4 p-1.5 rounded-lg text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-elevated)] transition-colors disabled:opacity-50"
-          aria-label="Fechar modal"
-        >
-          <X className="w-5 h-5" />
-        </button>
+  const quantas = (n: number) => `${n.toLocaleString("pt-BR")} ${n === 1 ? "questão" : "questões"}`;
 
-        {/* CABEÇALHO */}
-        <div className="space-y-1.5">
-          <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-[var(--marker-blue-dim)] border border-[var(--marker-blue-border)] text-[var(--marker-blue)] dark:bg-[var(--marker-amber-dim)] dark:border-[var(--marker-amber-border)] dark:text-[var(--marker-amber)] text-xs font-semibold">
-            <Timer className="w-3.5 h-3.5" />
-            <span>Condições Oficiais de Prova</span>
-          </div>
-          <h2
-            id="criar-simulado-modal-title"
-            className="font-serif-math text-2xl font-semibold text-[var(--ink-primary)] tracking-tight"
-          >
-            Configurar Simulado Cronometrado
-          </h2>
-          <p className="text-xs text-[var(--ink-secondary)] leading-relaxed font-sans">
-            Personalize o tempo da prova, escolha entre tempo por questão ou tempo total, e treine com fidelidade ao concurso.
-          </p>
-        </div>
-
-        {/* ORIGEM E QUANTIDADE DE QUESTÕES */}
-        <div className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-3">
-          <div className="text-xs font-bold text-[var(--ink-secondary)] uppercase tracking-wider font-serif-math">
-            1. Questões do Simulado
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-            <button
-              type="button"
-              onClick={() => setOrigemQuestoes("selecionadas")}
+  return (
+    <Janela titulo="Montar simulado" aoFechar={onClose} travada={loading} largura={620}>
+      <div className="grid gap-7 pt-5">
+        <fieldset>
+          <legend className="pb-2 font-semibold">Quais questões</legend>
+          <label className={`at-opcao ${selectedIds.length === 0 ? "opacity-50" : ""}`}>
+            <input
+              type="radio"
+              name={`${timeModeGroup}-origem`}
+              checked={origemQuestoes === "selecionadas"}
               disabled={selectedIds.length === 0}
-              className={`p-3 rounded-lg border text-left flex flex-col justify-between transition-colors ${
-                origemQuestoes === "selecionadas"
-                  ? "bg-[var(--marker-blue-dim)] border-[var(--marker-blue)] text-[var(--marker-blue)] dark:bg-[var(--marker-amber-dim)] dark:border-[var(--marker-amber)] dark:text-[var(--marker-amber)] font-semibold"
-                  : selectedIds.length === 0
-                  ? "opacity-50 cursor-not-allowed border-[var(--border-subtle)] bg-[var(--bg-card)]"
-                  : "bg-[var(--bg-card)] border-[var(--border-subtle)] hover:border-[var(--border-default)]"
-              }`}
-            >
-              <div className="font-semibold flex items-center justify-between gap-2 text-[var(--ink-primary)]">
-                <span>Selecionadas Manualmente</span>
-                <span className="font-mono tabular-nums text-xs px-2 py-0.5 rounded-md bg-[var(--marker-blue-dim)] text-[var(--marker-blue)] dark:bg-[var(--marker-amber-dim)] dark:text-[var(--marker-amber)]">
-                  {selectedIds.length}
-                </span>
-              </div>
-              <p className="text-[11px] text-[var(--ink-muted)] mt-1">
-                Apenas as questões marcadas com checkbox nos cards.
-              </p>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setOrigemQuestoes("todas_filtradas")}
-              className={`p-3 rounded-lg border text-left flex flex-col justify-between transition-colors ${
-                origemQuestoes === "todas_filtradas"
-                  ? "bg-[var(--marker-blue-dim)] border-[var(--marker-blue)] text-[var(--marker-blue)] dark:bg-[var(--marker-amber-dim)] dark:border-[var(--marker-amber)] dark:text-[var(--marker-amber)] font-semibold"
-                  : "bg-[var(--bg-card)] border-[var(--border-subtle)] hover:border-[var(--border-default)]"
-              }`}
-            >
-              <div className="font-semibold flex items-center justify-between gap-2 text-[var(--ink-primary)]">
-                <span>Todas Filtradas</span>
-                <span className="font-mono tabular-nums text-xs px-2 py-0.5 rounded-md bg-[var(--marker-green-dim)] text-[var(--marker-green)]">
-                  {totalFiltradas} disponíveis
-                </span>
-              </div>
-              <p className="text-[11px] text-[var(--ink-muted)] mt-1">
-                {filtrosAtivosResumo || "Usa o conjunto atual de filtros do banco."}
-              </p>
-            </button>
-          </div>
-
-          {origemQuestoes === "todas_filtradas" && totalFiltradas > 1 && (
-            <div className="flex items-center justify-between pt-1 text-xs">
-              <span className="text-[var(--ink-secondary)]">
-                Quantidade de questões no simulado:
+              onChange={() => setOrigemQuestoes("selecionadas")}
+            />
+            <span>
+              <b>As que você selecionou</b>
+              <span className="block text-apoio">{selectedIds.length ? quantas(selectedIds.length) : "Marque questões na lista para usar esta opção."}</span>
+            </span>
+          </label>
+          <label className="at-opcao">
+            <input
+              type="radio"
+              name={`${timeModeGroup}-origem`}
+              checked={origemQuestoes === "todas_filtradas"}
+              onChange={() => setOrigemQuestoes("todas_filtradas")}
+            />
+            <span>
+              <b>As do filtro atual</b>
+              <span className="block text-apoio">
+                {filtrosAtivosResumo || "Os filtros da lista"}, {quantas(totalFiltradas)}
               </span>
-              <div className="flex items-center gap-2">
-                <input
-                  type="number"
-                  min={1}
-                  max={Math.min(totalFiltradas, 100)}
-                  value={quantidadeDesejada}
-                  onChange={(e) => setQuantidadeDesejada(Math.max(1, Math.min(totalFiltradas, parseInt(e.target.value) || 1)))}
-                  className="w-16 px-2 py-1 rounded-lg border border-[var(--border-default)] bg-[var(--bg-card)] text-[var(--ink-primary)] text-center font-mono tabular-nums font-bold focus:outline-none focus:ring-2 focus:ring-[var(--marker-blue)]/25 dark:focus:ring-[var(--marker-amber)]/25"
-                />
-                <span className="text-[var(--ink-muted)] text-[11px] font-mono tabular-nums">de {totalFiltradas}</span>
-              </div>
-            </div>
+            </span>
+          </label>
+          {origemQuestoes === "todas_filtradas" && totalFiltradas > 1 && (
+            <label className="mt-2 flex flex-wrap items-center gap-3 pl-8">
+              Usar
+              <input
+                type="number"
+                min={1}
+                max={Math.min(totalFiltradas, 100)}
+                value={digitando?.campo === "quantidade" ? digitando.texto : quantidadeDesejada}
+                onChange={(e) => {
+                  setDigitando({ campo: "quantidade", texto: e.target.value });
+                  const n = parseInt(e.target.value);
+                  if (n >= 1) setQuantidadeDesejada(Math.min(n, totalFiltradas, 100));
+                }}
+                onBlur={() => setDigitando(null)}
+                className="at-entrada !w-24 tabular-nums"
+              />
+              questões, até 100
+            </label>
           )}
-        </div>
+        </fieldset>
 
-        {/* CONFIGURAÇÃO DE TEMPO */}
-        <div className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="text-xs font-bold text-[var(--ink-secondary)] uppercase tracking-wider font-serif-math">
-              2. Como deseja estipular o tempo?
-            </div>
+        <fieldset className="grid gap-4">
+          <legend className="pb-3 font-semibold">Quanto tempo</legend>
+          <div className="at-seg">
+            <label>
+              <input type="radio" name={`${timeModeGroup}-tempo`} checked={tipoTempo === "por_questao"} onChange={() => setTipoTempo("por_questao")} />
+              Por questão
+            </label>
+            <label>
+              <input type="radio" name={`${timeModeGroup}-tempo`} checked={tipoTempo === "total_fixo"} onChange={() => setTipoTempo("total_fixo")} />
+              Prova inteira
+            </label>
           </div>
 
-          {/* SELETOR DE MODO DE TEMPO */}
-          <div className="grid grid-cols-2 gap-1.5 p-1 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-xs font-semibold">
-            <button
-              type="button"
-              onClick={() => setTipoTempo("por_questao")}
-              className={`py-2 px-3 rounded-md transition-colors flex items-center justify-center gap-2 ${
-                tipoTempo === "por_questao"
-                  ? "bg-[var(--bg-elevated)] text-[var(--marker-blue)] dark:text-[var(--marker-amber)] border border-[var(--border-default)] font-bold"
-                  : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
-              }`}
-            >
-              <Calculator className="w-3.5 h-3.5" />
-              <span>Tempo por Questão</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setTipoTempo("total_fixo")}
-              className={`py-2 px-3 rounded-md transition-colors flex items-center justify-center gap-2 ${
-                tipoTempo === "total_fixo"
-                  ? "bg-[var(--bg-elevated)] text-[var(--marker-blue)] dark:text-[var(--marker-amber)] border border-[var(--border-default)] font-bold"
-                  : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
-              }`}
-            >
-              <Clock className="w-3.5 h-3.5" />
-              <span>Tempo Total Direto</span>
-            </button>
-          </div>
-
-          {/* MODO 1: TEMPO POR QUESTÃO */}
-          {tipoTempo === "por_questao" && (
-            <div className="space-y-3 pt-1 animate-fadeIn">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-[var(--ink-secondary)]">Tempo estimado por questão:</span>
-                <div className="flex items-center gap-1 font-mono tabular-nums font-bold text-[var(--marker-blue)] dark:text-[var(--marker-amber)]">
-                  <span>{minutosPorQuestao}m</span>
-                  <span>{segundosPorQuestao.toString().padStart(2, "0")}s</span>
-                </div>
-              </div>
-
-              {/* PRESETS RÁPIDOS */}
-              <div className="grid grid-cols-4 gap-2">
+          {tipoTempo === "por_questao" ? (
+            <>
+              <div className="at-seg flex-wrap" role="group" aria-label="Tempos prontos">
                 {[
-                  { m: 1, s: 30, label: "1m 30s (ESA/ENEM)" },
-                  { m: 2, s: 0, label: "2m 00s (Ágil)" },
-                  { m: 3, s: 0, label: "3m 00s (EFOMM)" },
-                  { m: 4, s: 0, label: "4m 00s (Aprofundado)" },
-                ].map((preset) => {
-                  const active = minutosPorQuestao === preset.m && segundosPorQuestao === preset.s;
-                  return (
-                    <button
-                      key={preset.label}
-                      type="button"
-                      onClick={() => handlePresetTempoQuestao(preset.m, preset.s)}
-                      className={`p-2 rounded-lg text-xs border text-center transition-colors ${
-                        active
-                          ? "bg-[var(--marker-blue-dim)] border-[var(--marker-blue)] text-[var(--marker-blue)] dark:bg-[var(--marker-amber-dim)] dark:border-[var(--marker-amber)] dark:text-[var(--marker-amber)] font-bold"
-                          : "bg-[var(--bg-card)] border-[var(--border-subtle)] hover:border-[var(--border-default)] text-[var(--ink-secondary)]"
-                      }`}
-                    >
-                      <div className="font-mono tabular-nums font-bold">{preset.m}:{preset.s.toString().padStart(2, "0")}</div>
-                      <div className="text-[10px] text-[var(--ink-muted)] truncate">{preset.label.split(" ")[1]}</div>
-                    </button>
-                  );
-                })}
+                  { m: 1, s: 30, label: "1:30" },
+                  { m: 2, s: 0, label: "2:00" },
+                  { m: 3, s: 0, label: "3:00" },
+                  { m: 4, s: 0, label: "4:00" },
+                ].map((preset) => (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    aria-pressed={minutosPorQuestao === preset.m && segundosPorQuestao === preset.s}
+                    onClick={() => handlePresetTempoQuestao(preset.m, preset.s)}
+                    className="tabular-nums"
+                  >
+                    {preset.label}
+                  </button>
+                ))}
               </div>
-
-              {/* SLIDERS / INPUTS FINOS */}
-              <div className="flex items-center gap-4 pt-1">
-                <div className="flex-1 flex items-center gap-2 text-xs">
-                  <label htmlFor={`${timeModeGroup}-minutos`} className="text-[var(--ink-muted)]">Minutos:</label>
+              <div className="grid grid-cols-2 gap-4">
+                <label className="at-campo" htmlFor={`${timeModeGroup}-minutos`}>
+                  Minutos
                   <input
                     id={`${timeModeGroup}-minutos`}
                     type="number"
@@ -442,11 +300,11 @@ export function CriarSimuladoModal({
                     max={15}
                     value={minutosPorQuestao}
                     onChange={(e) => setMinutosPorQuestao(Math.max(0, parseInt(e.target.value) || 0))}
-                    className="w-16 px-2 py-1 rounded-lg border border-[var(--border-default)] bg-[var(--bg-card)] text-[var(--ink-primary)] text-center font-mono tabular-nums font-bold focus:outline-none focus:ring-2 focus:ring-[var(--marker-blue)]/25 dark:focus:ring-[var(--marker-amber)]/25"
+                    className="at-entrada tabular-nums"
                   />
-                </div>
-                <div className="flex-1 flex items-center gap-2 text-xs">
-                  <label htmlFor={`${timeModeGroup}-segundos`} className="text-[var(--ink-muted)]">Segundos:</label>
+                </label>
+                <label className="at-campo" htmlFor={`${timeModeGroup}-segundos`}>
+                  Segundos
                   <input
                     id={`${timeModeGroup}-segundos`}
                     type="number"
@@ -455,120 +313,63 @@ export function CriarSimuladoModal({
                     step={15}
                     value={segundosPorQuestao}
                     onChange={(e) => setSegundosPorQuestao(Math.max(0, Math.min(59, parseInt(e.target.value) || 0)))}
-                    className="w-16 px-2 py-1 rounded-lg border border-[var(--border-default)] bg-[var(--bg-card)] text-[var(--ink-primary)] text-center font-mono tabular-nums font-bold focus:outline-none focus:ring-2 focus:ring-[var(--marker-blue)]/25 dark:focus:ring-[var(--marker-amber)]/25"
+                    className="at-entrada tabular-nums"
                   />
-                </div>
+                </label>
               </div>
-            </div>
-          )}
-
-          {/* MODO 2: TEMPO TOTAL FIXO */}
-          {tipoTempo === "total_fixo" && (
-            <div className="space-y-3 pt-1 animate-fadeIn">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-[var(--ink-secondary)]">Duração total da prova:</span>
-                <span className="font-mono tabular-nums font-bold text-[var(--marker-blue)] dark:text-[var(--marker-amber)] text-sm">
-                  {tempoTotalMinutos} minutos ({Math.floor(tempoTotalMinutos / 60)}h {tempoTotalMinutos % 60}m)
-                </span>
-              </div>
-
-              {/* PRESETS RÁPIDOS */}
-              <div className="grid grid-cols-4 gap-2">
+            </>
+          ) : (
+            <>
+              <div className="at-seg flex-wrap" role="group" aria-label="Tempos prontos">
                 {[
                   { m: 45, label: "45 min" },
-                  { m: 60, label: "1h 00m" },
-                  { m: 90, label: "1h 30m" },
-                  { m: 120, label: "2h 00m" },
-                ].map((preset) => {
-                  const active = tempoTotalMinutos === preset.m;
-                  return (
-                    <button
-                      key={preset.m}
-                      type="button"
-                      onClick={() => handlePresetTempoTotal(preset.m)}
-                      className={`p-2 rounded-lg text-xs border text-center transition-colors ${
-                        active
-                          ? "bg-[var(--marker-blue-dim)] border-[var(--marker-blue)] text-[var(--marker-blue)] dark:bg-[var(--marker-amber-dim)] dark:border-[var(--marker-amber)] dark:text-[var(--marker-amber)] font-bold"
-                          : "bg-[var(--bg-card)] border-[var(--border-subtle)] hover:border-[var(--border-default)] text-[var(--ink-secondary)]"
-                      }`}
-                    >
-                      <div className="font-mono tabular-nums font-bold">{preset.label}</div>
-                    </button>
-                  );
-                })}
+                  { m: 60, label: "1 h" },
+                  { m: 90, label: "1 h 30" },
+                  { m: 120, label: "2 h" },
+                ].map((preset) => (
+                  <button key={preset.m} type="button" aria-pressed={tempoTotalMinutos === preset.m} onClick={() => handlePresetTempoTotal(preset.m)}>
+                    {preset.label}
+                  </button>
+                ))}
               </div>
-
-              <div className="flex items-center gap-2 pt-1 text-xs">
-                <label htmlFor={`${timeModeGroup}-duracao-livre`} className="text-[var(--ink-muted)]">Ou digite os minutos:</label>
+              <label className="at-campo" htmlFor={`${timeModeGroup}-duracao-livre`}>
+                Minutos de prova
                 <input
                   id={`${timeModeGroup}-duracao-livre`}
                   type="number"
                   min={5}
                   max={360}
-                  value={tempoTotalMinutos}
-                  onChange={(e) => setTempoTotalMinutos(Math.max(5, parseInt(e.target.value) || 5))}
-                  className="w-24 px-2.5 py-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-card)] text-[var(--ink-primary)] font-mono tabular-nums font-bold focus:outline-none focus:ring-2 focus:ring-[var(--marker-blue)]/25 dark:focus:ring-[var(--marker-amber)]/25"
+                  value={digitando?.campo === "minutos" ? digitando.texto : tempoTotalMinutos}
+                  onChange={(e) => {
+                    setDigitando({ campo: "minutos", texto: e.target.value });
+                    const n = parseInt(e.target.value);
+                    if (n >= 1) setTempoTotalMinutos(Math.max(5, Math.min(n, 360)));
+                  }}
+                  onBlur={() => setDigitando(null)}
+                  className="at-entrada tabular-nums"
                 />
-              </div>
-            </div>
+              </label>
+            </>
           )}
+        </fieldset>
 
-          {/* DESTAQUE DE CÁLCULO DINÂMICO */}
-          <div className="p-3.5 rounded-xl bg-[var(--marker-blue-dim)] border border-[var(--marker-blue-border)] dark:bg-[var(--marker-amber-dim)] dark:border-[var(--marker-amber-border)] flex items-start gap-3">
-            <Calculator className="w-4 h-4 text-[var(--marker-blue)] dark:text-[var(--marker-amber)] shrink-0 mt-0.5" />
-            <div className="space-y-1 text-xs">
-              <div className="font-semibold text-[var(--ink-primary)] tabular-nums">
-                Tempo Total do Simulado: <strong className="text-[var(--marker-blue)] dark:text-[var(--marker-amber)] font-mono tabular-nums text-sm">{formatTempoCalculado()}</strong>
-              </div>
-              <p className="text-[11px] text-[var(--ink-secondary)] leading-relaxed tabular-nums">
-                Você terá <strong>{formatTempoCalculado()} corridos</strong> para gerenciar livremente entre as <strong>{totalEfetivoQuestoes} questões</strong>. Não há bloqueio individual por questão; você pode pular, revisar e mudar de ideia até o tempo esgotar.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* REGRAS OFICIAIS DO SIMULADO */}
-        <div className="p-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-xs space-y-2">
-          <div className="flex items-center gap-2 font-bold text-[var(--ink-secondary)] uppercase tracking-wider font-serif-math">
-            <ShieldAlert className="w-3.5 h-3.5 text-[var(--marker-blue)] dark:text-[var(--marker-amber)]" />
-            <span>Regras do Modo Simulado</span>
-          </div>
-          <ul className="space-y-1.5 text-[11px] text-[var(--ink-secondary)] list-disc list-inside">
-            <li><strong>Gabarito oculto:</strong> Você não saberá se acertou ou errou durante a prova.</li>
-            <li><strong>Sem auxílio de IA:</strong> Dicas e diagnósticos socráticos ficam desativados até o fim da prova.</li>
-            <li><strong>Relatório detalhado:</strong> Ao finalizar, você verá o total de acertos, erros e questões em branco, podendo acionar a <strong>MathAI Engine</strong> questão a questão para entender onde errou.</li>
-          </ul>
-        </div>
+        <p>
+          <b>
+            {quantas(totalEfetivoQuestoes)} em {formatTempoCalculado()}.
+          </b>{" "}
+          O relógio é um só para a prova inteira, então você pode pular e voltar. As dicas e o gabarito só abrem depois da entrega.
+        </p>
 
         {error && (
-          <div className="p-3 rounded-xl bg-[var(--marker-red-dim)] border border-[var(--marker-red-border)] text-[var(--marker-red)] text-xs flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0" />
-            <span>{error}</span>
-          </div>
+          <p className="at-aviso" data-erro role="alert">
+            {error}
+          </p>
         )}
 
-        {/* AÇÕES */}
-        <div className="flex items-center justify-end gap-3 pt-2">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={loading}
-            className="px-4 py-2 rounded-lg text-xs font-semibold text-[var(--ink-secondary)] hover:bg-[var(--bg-elevated)] transition-colors disabled:opacity-50"
-          >
-            Cancelar
-          </button>
-          <button
-            type="button"
-            onClick={handleIniciarSimulado}
-            disabled={loading || totalEfetivoQuestoes === 0}
-            className="lemmas-gold-cta px-5 py-2.5 rounded-lg text-xs font-bold shadow-xs flex items-center gap-2 transition-colors disabled:opacity-50"
-          >
-            <Play className="w-3.5 h-3.5 fill-current" />
-            <span>{loading ? "Preparando..." : "Começar Simulado Agora"}</span>
-          </button>
-        </div>
+        <button type="button" onClick={handleIniciarSimulado} disabled={loading || totalEfetivoQuestoes === 0} className="at-botao at-largo">
+          {loading ? "Preparando a prova" : "Começar agora"}
+        </button>
       </div>
-    </div>,
-    document.body
+    </Janela>
   );
 }

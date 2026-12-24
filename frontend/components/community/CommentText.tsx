@@ -16,7 +16,7 @@ export function CommentText({ text }: { text: string }) {
       return { html: katex.renderToString(source, { displayMode: display, throwOnError: false, trust: false, strict: 'ignore', maxExpand: 100, maxSize: 10 }), display };
     } catch { return { text: part }; }
   }), [text]);
-  return <div className="whitespace-pre-wrap break-words text-sm leading-relaxed [overflow-wrap:anywhere]">
+  return <div className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
     {parts.map((part, i) => 'html' in part ? <span key={i} className={part.display ? 'block overflow-x-auto py-2' : ''} dangerouslySetInnerHTML={{ __html: part.html! }} /> : <span key={i}>{part.text}</span>)}
   </div>;
 }

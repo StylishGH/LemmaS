@@ -12,17 +12,8 @@ interface SimuladoRequest {
 
 interface SimuladoResponse {
   simuladoId: string;
-  questions: Array<{
-    id: number;
-    enunciado: string;
-    gabarito: string;
-    alternativas?: Record<string, string>;
-    materia: string;
-    topico: string;
-    banca?: string;
-    ano?: number;
-    figura_path?: string | null;
-  }>;
+  /** Só os números: a tela da prova busca as questões por eles. */
+  questions: Array<{ id: number }>;
 }
 
 export async function POST(req: NextRequest) {
@@ -47,7 +38,7 @@ export async function POST(req: NextRequest) {
     if (Array.isArray(ids) && ids.length > 0) {
       const { data, error } = await supabase
         .from("questoes")
-        .select("id, enunciado, gabarito, alternativas, materia, topico, banca, ano, figura_path, tipo, dificuldade")
+        .select("id, banca")
         .in("id", ids);
 
       if (error || !data || data.length === 0) {
@@ -63,8 +54,10 @@ export async function POST(req: NextRequest) {
     else if (Array.isArray(bancas) && bancas.length > 0) {
       const { data, error } = await supabase
         .from("questoes")
-        .select("id, enunciado, gabarito, alternativas, materia, topico, banca, ano, figura_path, tipo, dificuldade")
+        .select("id, banca")
         .in("banca", bancas)
+        // Anulada não tem resposta certa: não entra em sorteio
+        .or("gabarito.is.null,gabarito.not.ilike.anulad*")
         .order("id", { ascending: true })
         .limit(Math.max(1, quantidade));
 
@@ -100,17 +93,7 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const questionsForClient = questions.map((q) => ({
-      id: q.id,
-      enunciado: q.enunciado,
-      gabarito: q.gabarito,
-      alternativas: q.alternativas,
-      materia: q.materia,
-      topico: q.topico,
-      banca: q.banca,
-      ano: q.ano,
-      figura_path: q.figura_path,
-    }));
+    const questionsForClient = questions.map((q) => ({ id: q.id }));
 
     return NextResponse.json({
       simuladoId,

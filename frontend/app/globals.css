@@ -1,803 +1,803 @@
 @import "tailwindcss";
-@import "./(public)/landing/components/Logo.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/*
+ * Atlas: o visual do LemmaS. Uma fonte, tinta sobre papel frio e as três cores de um
+ * mapa: vermelho é onde você está e o caminho escolhido, azul (água) é o que explica,
+ * amarelo (estrada) é o atalho. Ponto cheio é certo, vazado é errado.
+ *
+ * Texto corrido 16px, destaque 18px, título de seção 24px. 14px só em barra de
+ * ferramentas. Cantos retos e sem sombra.
+ */
 @theme inline {
-  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-serif: var(--font-newsreader), Georgia, Cambria, "Times New Roman", serif;
-  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  --font-chalk: var(--font-caveat), cursive;
+  --font-sans: var(--font-jost), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-sans);
+  --font-mono: var(--font-sans);
+
+  --color-fundo: var(--fundo);
+  --color-folha: var(--folha);
+  --color-tinta: var(--tinta);
+  --color-apoio: var(--apoio);
+  --color-linha: var(--linha);
+  --color-traco: var(--traco);
+  --color-traco-texto: var(--traco-texto);
+  --color-leve: var(--leve);
 }
 
-html {
-  scroll-behavior: smooth;
-  font-size: 16px;
-  -webkit-tap-highlight-color: transparent;
-}
-
-/* Escala padrão da plataforma LEMMAS (equivalente a zoom 120%-128%) para legibilidade editorial e matemática */
-@media (min-width: 768px) {
-  html {
-    font-size: 18px;
-  }
-}
-
-@media (min-width: 1024px) {
-  html {
-    font-size: 19.5px;
-  }
-}
-
-@media (min-width: 1366px) {
-  html {
-    font-size: 20px; /* 125% da escala padrão */
-  }
+@theme {
+  --spacing: 4px;
+  --text-xs: 14px;
+  --text-sm: 16px;
+  --text-base: 16px;
+  --text-lg: 18px;
+  --text-xl: 18px;
+  --text-2xl: 24px;
+  --text-3xl: 24px;
+  --radius-xs: 0px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --radius-2xl: 0px;
+  --radius-3xl: 0px;
+  --shadow-2xs: 0 0 #0000;
+  --shadow-xs: 0 0 #0000;
+  --shadow-sm: 0 0 #0000;
+  --shadow-md: 0 0 #0000;
+  --shadow-lg: 0 0 #0000;
+  --shadow-xl: 0 0 #0000;
+  --shadow-2xl: 0 0 #0000;
 }
 
 @layer base {
-  /* ==========================================================================
-     MODO LIGHT: QUADRO BRANCO & PILOTO (Whiteboard & Marker)
-     Fundo branco acetinado, texto preto denso, cores de marcador realistas.
-     ========================================================================== */
-  :root,
-  html[data-theme="lemmas-light"] {
-    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-    --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
-    --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-
-    --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    --font-serif: var(--font-newsreader), Georgia, Cambria, "Times New Roman", serif;
-    --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    --font-chalk: var(--font-caveat), cursive;
-
-    --background: #eef2f6;
-    --foreground: #0f172a;
-    --bg-board: #eef2f6;          /* Lousa branca de porcelana acetinada */
-    --bg-card: #ffffff;           /* Enunciados, cartões, cabeçalhos */
-    --bg-elevated: #e3e9f0;       /* Alternativas em repouso, inputs, blocos KaTeX */
-    --bg-subtle: #d6dfe9;         /* Trilhos, badges neutros, divisórias preenchidas */
-
-    --border-subtle: #cbd5e1;
-    --border-default: #94a3b8;
-    --border-strong: #64748b;
-    --border-board: #cbd5e1;      /* Alumínio anodizado claro */
-    --border-badge: #cbd5e1;
-    --border-wood-edge: #94a3b8;
-    --frame-trim: #cbd5e1;
-
-    --ink-primary: #0f172a;       /* Piloto Preto (Enunciados e KaTeX) */
-    --ink-secondary: #334155;     /* Grafite técnico */
-    --ink-muted: #475569;         /* Metadados e placeholders */
-
-    /* Tintas de Piloto Técnico */
-    --marker-blue: #1d4ed8;       /* Rigor / MathAI / Tópicos */
-    --marker-blue-dim: rgba(29, 78, 216, 0.08);
-    --marker-blue-border: rgba(29, 78, 216, 0.25);
-
-    --marker-green: #15803d;      /* Validação / Gabarito / SM-2 em dia / Fácil */
-    --marker-green-dim: rgba(21, 128, 61, 0.08);
-    --marker-green-border: rgba(21, 128, 61, 0.25);
-
-    --marker-red: #dc2626;        /* Desvio Conceitual / Nível 5 Rendição / Difícil */
-    --marker-red-dim: rgba(220, 38, 38, 0.08);
-    --marker-red-border: rgba(220, 38, 38, 0.25);
-
-    --marker-amber: #b45309;      /* Lema / Gatilho Cognitivo / CTA Principal */
-    --marker-amber-dim: rgba(180, 83, 9, 0.08);
-    --marker-amber-border: rgba(180, 83, 9, 0.28);
-
-    --badge-bg: rgba(238, 242, 246, 0.9);
-    --card-bg: #ffffff;
-    --card-border: #cbd5e1;
-    --card-hover: rgba(29, 78, 216, 0.12);
-    --accent-purple: #1d4ed8;     /* Aliased para Rigor Azul — zero roxo AI slop */
-    --accent-gold: #b45309;
-    --gold-border: rgba(180, 83, 9, 0.35);
-    --text-muted: #64748b;
-    --scrollbar-track: #eef2f6;
-    --scrollbar-thumb: #cbd5e1;
+  :root {
+    --fundo: #eef1f4;
+    --folha: #fff;
+    --tinta: #0b0e13;
+    --apoio: #4e5764;
+    --linha: #c3cad2;
+    --leve: #e2e7ec;
+    --traco: #f5320a;
+    --traco-texto: #c22200;
+    --agua: #1d53d8;
+    --agua-fundo: #dbe6fd;
+    --estrada: #ffc629;
+    --estrada-fundo: #fce9ae;
+    --contorno-estrada: #0b0e13;
+    --faixa: #0b0e13;
+    --faixa-texto: #eef1f4;
+    --respiro: clamp(20px, 4vw, 56px);
+    --curva: cubic-bezier(0.22, 1, 0.36, 1);
+    --alerta: color-mix(in srgb, var(--traco) 10%, var(--folha));
   }
 
-  /* ==========================================================================
-     MODO DARK: QUADRO NEGRO & GIZ (Mineral Slate & Ivory Chalk)
-     Ardósia mineral fosca, giz branco marfim, zero ruído roxo.
-     ========================================================================== */
-  .dark,
-  html[data-theme="lemmas-dark"] {
-    --background: #101316;
-    --foreground: #eceff4;
-    --bg-board: #101316;          /* Ardósia mineral profunda */
-    --bg-card: #15191f;           /* Superfície de enunciados e painéis */
-    --bg-elevated: #1c222a;       /* Alternativas, inputs, hover */
-    --bg-subtle: #252c37;         /* Badges neutros, trilhos */
-
-    --border-subtle: rgba(236, 239, 244, 0.08);
-    --border-default: rgba(236, 239, 244, 0.14);
-    --border-strong: rgba(236, 239, 244, 0.24);
-    --border-board: #5c3a21;      /* Madeira nogueira discreta */
-    --border-wood-edge: #b88149;
-    --border-badge: rgba(236, 239, 244, 0.14);
-    --frame-trim: #5c3a21;
-
-    --ink-primary: #eceff4;       /* Giz Branco Marfim */
-    --ink-secondary: #9aa5b4;     /* Pó de giz secundário */
-    --ink-muted: #6e7a8a;         /* Giz apagado / metadados */
-
-    /* Pigmentos de Giz Mineral */
-    --marker-blue: #93c5fd;       /* Rigor / MathAI / Geometria */
-    --marker-blue-dim: rgba(147, 197, 253, 0.10);
-    --marker-blue-border: rgba(147, 197, 253, 0.28);
-
-    --marker-green: #86efac;      /* Validação / Gabarito / Fácil */
-    --marker-green-dim: rgba(134, 239, 172, 0.10);
-    --marker-green-border: rgba(134, 239, 172, 0.28);
-
-    --marker-red: #fda4af;        /* Desvio / Difícil */
-    --marker-red-dim: rgba(253, 164, 175, 0.10);
-    --marker-red-border: rgba(253, 164, 175, 0.28);
-
-    --marker-amber: #fde047;      /* Lema / CTA / Simulado */
-    --marker-amber-dim: rgba(253, 224, 71, 0.10);
-    --marker-amber-border: rgba(253, 224, 71, 0.30);
-
-    --badge-bg: rgba(255, 255, 255, 0.03);
-    --card-bg: #15191f;
-    --card-border: rgba(236, 239, 244, 0.08);
-    --card-hover: rgba(253, 224, 71, 0.2);
-    --accent-purple: #93c5fd;     /* Aliased para Rigor Giz Azul Celeste */
-    --accent-gold: #fde047;
-    --gold-border: rgba(253, 224, 71, 0.35);
-    --text-muted: #9aa5b4;
-    --scrollbar-track: #101316;
-    --scrollbar-thumb: #252c37;
+  .dark {
+    --fundo: #0b0e13;
+    --folha: #141922;
+    --tinta: #eef1f4;
+    --apoio: #a6afbb;
+    --linha: #343c48;
+    --leve: #222935;
+    --traco: #ff5a36;
+    --traco-texto: #ff8468;
+    --agua: #82a8ff;
+    --agua-fundo: #16264d;
+    --estrada: #f2b632;
+    --estrada-fundo: #3b2d0a;
+    --contorno-estrada: transparent;
+    --faixa: #2b3342;
   }
 
-  /* ==========================================================================
-     PROPOSTA B (?proposal=b): ATELIER EUCLIDIANO & CADERNO DE DEMONSTRAÇÃO
-     ========================================================================== */
-  html[data-proposal="b"],
-  html[data-proposal="b"][data-theme="lemmas-light"] {
-    --background: #faf7f2;
-    --foreground: #141413;
-    --bg-board: #faf7f2;
-    --bg-card: #ffffff;
-    --bg-elevated: #f3eee6;
-    --bg-subtle: #e7dfd2;
-    --border-subtle: #e5ded2;
-    --border-default: #d6cdbf;
-    --border-strong: #b4a895;
-    --border-board: #d6cdbf;
-    --border-badge: #d6cdbf;
-    --border-wood-edge: #9c8f7a;
-    --frame-trim: #c7b8a1;
-    --ink-primary: #141413;
-    --ink-secondary: #4a4843;
-    --ink-muted: #73706a;
-    --marker-blue: #1e40af;
-    --marker-blue-dim: rgba(30, 64, 175, 0.08);
-    --marker-blue-border: rgba(30, 64, 175, 0.26);
-    --marker-green: #15803d;
-    --marker-green-dim: rgba(21, 128, 61, 0.08);
-    --marker-green-border: rgba(21, 128, 61, 0.26);
-    --marker-red: #b91c1c;
-    --marker-red-dim: rgba(185, 28, 28, 0.08);
-    --marker-red-border: rgba(185, 28, 28, 0.26);
-    --marker-amber: #a16207;
-    --marker-amber-dim: rgba(161, 98, 7, 0.09);
-    --marker-amber-border: rgba(161, 98, 7, 0.30);
-    --card-bg: #ffffff;
-    --card-border: #e5ded2;
-    --accent-purple: #1e40af;
-    --accent-gold: #a16207;
-    --gold-border: rgba(161, 98, 7, 0.35);
-    --text-muted: #73706a;
-    --scrollbar-track: #f3eee6;
-    --scrollbar-thumb: #d6cdbf;
+  html {
+    scroll-behavior: smooth;
+    background: var(--fundo);
+    -webkit-tap-highlight-color: transparent;
   }
-
-  html[data-proposal="b"].dark,
-  html[data-proposal="b"][data-theme="lemmas-dark"] {
-    --background: #0d1412;
-    --foreground: #f2efe9;
-    --bg-board: #0d1412;
-    --bg-card: #121b18;
-    --bg-elevated: #192521;
-    --bg-subtle: #21302b;
-    --border-subtle: rgba(242, 239, 233, 0.09);
-    --border-default: rgba(242, 239, 233, 0.16);
-    --border-strong: rgba(242, 239, 233, 0.26);
-    --border-board: #6b4829;
-    --border-badge: rgba(242, 239, 233, 0.16);
-    --border-wood-edge: #c9975b;
-    --frame-trim: #6b4829;
-    --ink-primary: #f2efe9;
-    --ink-secondary: #9fb3aa;
-    --ink-muted: #6c8077;
-    --marker-blue: #7dd3fc;
-    --marker-blue-dim: rgba(125, 211, 252, 0.10);
-    --marker-blue-border: rgba(125, 211, 252, 0.28);
-    --marker-green: #86efac;
-    --marker-green-dim: rgba(134, 239, 172, 0.10);
-    --marker-green-border: rgba(134, 239, 172, 0.28);
-    --marker-red: #fda4af;
-    --marker-red-dim: rgba(253, 164, 175, 0.10);
-    --marker-red-border: rgba(253, 164, 175, 0.28);
-    --marker-amber: #facc15;
-    --marker-amber-dim: rgba(250, 204, 21, 0.10);
-    --marker-amber-border: rgba(250, 204, 21, 0.32);
-    --card-bg: #121b18;
-    --card-border: rgba(242, 239, 233, 0.09);
-    --accent-purple: #7dd3fc;
-    --accent-gold: #facc15;
-    --gold-border: rgba(250, 204, 21, 0.35);
-    --text-muted: #9fb3aa;
-    --scrollbar-track: #0d1412;
-    --scrollbar-thumb: #21302b;
+  body {
+    background: var(--fundo);
+    color: var(--tinta);
+    font: 400 16px/1.5 var(--font-sans);
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
   }
-
-  button, a, [role="button"] {
+  a,
+  button,
+  [role="button"] {
     touch-action: manipulation;
   }
-
-  button, [role="button"] {
+  button,
+  [role="button"] {
     user-select: none;
     -webkit-user-select: none;
-    transition: transform 150ms var(--ease-out), background-color 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease, opacity 150ms ease;
+  }
+  button:not(:disabled),
+  select,
+  label:has(input) {
+    cursor: pointer;
+  }
+  ::placeholder {
+    color: var(--apoio);
+    opacity: 1;
+  }
+}
+
+@layer components {
+  .at-moldura {
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
   }
 
-  button:not(:disabled):active,
-  [role="button"]:not([aria-disabled="true"]):active {
-    transform: scale(0.97);
+  h1,
+  h2 {
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    text-wrap: pretty;
+  }
+  h2 {
+    font-size: 24px;
+  }
+  .at-titulo {
+    font-size: clamp(30px, 3.6vw, 50px);
+    line-height: 1.08;
+    letter-spacing: -0.035em;
+  }
+  b {
+    font-weight: 600;
+  }
+  /* No acento, e não na cor do texto: em botão cheio a cor do texto é a do fundo, e o contorno sumia */
+  :focus-visible {
+    outline: 3px solid var(--traco);
+    outline-offset: 4px;
+  }
+
+  .at-apoio {
+    color: var(--apoio);
+  }
+
+  /* Botão cheio: um por tela, para a ação principal */
+  .at-botao {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 52px;
+    padding: 0 26px;
+    background: var(--tinta);
+    color: var(--fundo);
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 180ms var(--curva), color 180ms var(--curva);
+  }
+  .at-botao:hover {
+    background: var(--traco);
+    color: #0b0e13;
+  }
+
+  .at-contorno {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 50px;
+    padding: 0 22px;
+    border: 2px solid var(--tinta);
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 180ms var(--curva), color 180ms var(--curva);
+  }
+  .at-contorno:hover {
+    background: var(--tinta);
+    color: var(--fundo);
+  }
+
+  .at-botao:disabled,
+  .at-contorno:disabled,
+  .at-ic:disabled {
+    opacity: 0.4;
+    pointer-events: none;
+  }
+  .at-largo {
+    width: 100%;
+  }
+  .at-curto {
+    min-height: 44px;
+    padding: 0 18px;
+  }
+
+  .at-texto {
+    display: inline-flex;
+    text-align: left;
+    gap: 8px;
+    align-items: center;
+    min-height: 44px;
+    text-decoration: underline;
+    text-underline-offset: 0.22em;
+    cursor: pointer;
+  }
+  .at-texto:hover {
+    color: var(--traco-texto);
+  }
+
+  /* Ponto cheio: certa. Vazado: errada. */
+  .at-bola {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--tinta);
+  }
+  .at-bola[data-errada] {
+    background: none;
+    border: 3px solid var(--tinta);
+  }
+
+  .at-bola[data-branco] {
+    width: 6px;
+    height: 6px;
+    margin: 4px;
+    background: var(--apoio);
+  }
+  .at-bola[data-rota] {
+    background: var(--traco);
+  }
+
+  /* Botão só com ícone */
+  .at-ic {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+  }
+  .at-ic:hover {
+    color: var(--traco-texto);
+  }
+  .at-ic[aria-pressed="true"] {
+    background: var(--tinta);
+    color: var(--fundo);
+  }
+  .at-ic svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  /* Escolha única: rádios ou botões com aria-pressed */
+  .at-seg {
+    display: flex;
+    border: 2px solid var(--tinta);
+  }
+  .at-seg > * {
+    position: relative;
+    display: grid;
+    flex: 1;
+    place-items: center;
+    min-height: 44px;
+    padding: 0 16px;
+    font-weight: 500;
+    text-align: center;
+  }
+  .at-seg > * + * {
+    border-left: 2px solid var(--tinta);
+  }
+  .at-seg > :hover {
+    background: var(--leve);
+  }
+  .at-seg > :is([aria-pressed="true"], [aria-selected="true"], [aria-checked="true"], [aria-current], :has(:checked)) {
+    background: var(--tinta);
+    color: var(--fundo);
+  }
+  .at-vistas {
+    width: max-content;
+    max-width: 100%;
+  }
+  .at-vistas > * {
+    flex: 1 0 auto;
+    min-width: 108px;
+  }
+  @media (max-width: 520px) {
+    .at-vistas {
+      width: 100%;
+    }
+    .at-vistas > * {
+      flex: 1 1 auto;
+      min-width: 0;
+      padding: 0 8px;
+    }
+    /* Quatro partes não cabem em uma linha: viram duas de duas */
+    .at-vistas:has(> :nth-child(4)) {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+    .at-vistas:has(> :nth-child(4)) > :nth-child(odd) {
+      border-left: 0;
+    }
+    .at-vistas > :nth-child(n + 3):not(:nth-child(3):last-child) {
+      border-top: 2px solid var(--tinta);
+    }
+  }
+  .at-seg input {
+    position: absolute;
+    opacity: 0;
+  }
+  .at-seg > :has(:focus-visible) {
+    outline: 3px solid var(--traco);
+    outline-offset: 2px;
+    z-index: 1;
+  }
+
+  /* Campo com rótulo em cima */
+  .at-campo {
+    display: grid;
+    gap: 6px;
+    font-weight: 500;
+  }
+  .at-entrada {
+    width: 100%;
+    min-height: 52px;
+    padding: 0 16px;
+    background: var(--folha);
+    border: 1.5px solid var(--tinta);
+    font-weight: 400;
+  }
+  textarea.at-entrada {
+    min-height: 120px;
+    padding-block: 12px;
+    resize: vertical;
+  }
+  .at-entrada:focus-visible {
+    outline: 3px solid var(--traco);
+    outline-offset: 0;
+  }
+  .at-entrada[aria-invalid="true"] {
+    border: 2px solid var(--traco-texto);
+  }
+  select.at-entrada,
+  .at-frase select {
+    appearance: none;
+    background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(-45deg, transparent 50%, currentColor 50%);
+    background-repeat: no-repeat;
+    background-size: 7px 7px;
+  }
+  select.at-entrada {
+    padding-right: 40px;
+    background-position: right 23px center, right 16px center;
+  }
+  option,
+  optgroup {
+    background: var(--folha);
+    color: var(--tinta);
+    font-size: 16px;
+    letter-spacing: 0;
+  }
+
+  /* Opções marcáveis: o ponto enche quando está escolhida */
+  .at-opcao {
+    position: relative;
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    width: 100%;
+    padding: 14px 0;
+    border-top: 1px solid var(--linha);
+    text-align: left;
+  }
+  .at-opcao::before {
+    content: "";
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin-top: 3px;
+    border: 2px solid var(--tinta);
+    border-radius: 50%;
+  }
+  /* Quadrado é para marcar várias; redondo é para escolher uma */
+  .at-opcao:has(input[type="checkbox"])::before {
+    border-radius: 0;
+  }
+  .at-opcao:hover::before {
+    border-color: var(--traco);
+  }
+  .at-opcao:is([aria-pressed="true"], [aria-checked="true"], :has(:checked))::before {
+    background: var(--tinta);
+    border-color: var(--tinta);
+  }
+  .at-opcao input {
+    position: absolute;
+    opacity: 0;
+  }
+  .at-opcao:has(:focus-visible) {
+    outline: 3px solid var(--traco);
+    outline-offset: 2px;
+  }
+
+  /* Frase com escolhas dentro */
+  .at-frase {
+    font-size: 24px;
+    font-weight: 500;
+    line-height: 1.75;
+    letter-spacing: -0.02em;
+  }
+  .at-frase select {
+    field-sizing: content;
+    max-width: 100%;
+    height: 44px;
+    padding: 0 26px 0 2px;
+    border-bottom: 3px solid var(--traco);
+    background-position: right 11px top 20px, right 4px top 20px;
+    font-weight: 600;
+  }
+  .at-frase select:hover {
+    color: var(--traco-texto);
+  }
+
+  /* Rota: passos em sequência ligados pelo traço */
+  .at-rota > li {
+    position: relative;
+    max-width: 62ch;
+    padding: 0 0 20px 34px;
+  }
+  .at-rota > li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 5px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--traco);
+  }
+  .at-rota > li:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    left: 6px;
+    top: 12px;
+    bottom: -12px;
+    width: 2px;
+    background: var(--traco);
+  }
+
+  /* Recado: neutro, ou erro quando data-erro */
+  .at-aviso {
+    padding: 12px 16px;
+    border-left: 4px solid var(--tinta);
+    background: var(--leve);
+  }
+  .at-aviso[data-erro] {
+    border-color: var(--traco);
+    color: var(--traco-texto);
+    background: var(--alerta);
+  }
+
+  /* Janela por cima da tela */
+  .at-janela {
+    width: 100%;
+    max-height: calc(100dvh - 32px);
+    margin: auto;
+    padding: 0;
+    overflow-y: auto;
+    background: var(--folha);
+    color: var(--tinta);
+    border: 2px solid var(--tinta);
+  }
+  .at-janela[data-lateral] {
+    height: 100dvh;
+    max-height: none;
+    margin-right: 0;
+    border-width: 0 0 0 2px;
+  }
+  .at-janela::backdrop {
+    background: rgb(11 14 19 / 0.72);
+  }
+  .at-janela-dentro {
+    padding: clamp(20px, 4vw, 32px);
+  }
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+
+  .at-corte {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: var(--linhas, 5);
+    overflow: hidden;
+  }
+
+  /* Cabeçalho */
+  .at-cabecalho {
+    border-bottom: 1px solid var(--linha);
+    background: var(--folha);
+  }
+  .at-cabecalho > div {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px 28px;
+    min-height: 60px;
+    padding: 8px var(--respiro);
+  }
+  .at-marca {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 9px;
+    margin-right: auto;
+    font-size: 26px;
+    font-weight: 600;
+    letter-spacing: -0.04em;
+    line-height: 1;
+  }
+  .at-marca svg {
+    width: 19px;
+    height: 19px;
+  }
+  .at-ponto {
+    fill: var(--traco);
+  }
+  .at-cabecalho nav {
+    display: flex;
+    gap: 28px;
+  }
+  .at-cabecalho nav a {
+    padding-block: 10px;
+    white-space: nowrap;
+  }
+  .at-cabecalho nav a:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.4em;
+  }
+  .at-cabecalho nav a[aria-current] {
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: var(--traco);
+    text-decoration-thickness: 3px;
+    text-underline-offset: 0.4em;
+  }
+  .at-cabecalho nav .at-eu {
+    display: inline-flex;
+    gap: 9px;
+    align-items: center;
+    padding-block: 4px;
+  }
+  .at-eu > span:last-child {
+    overflow: hidden;
+    max-width: 14ch;
+    text-overflow: ellipsis;
+  }
+  @media (max-width: 1000px) {
+    .at-cabecalho nav {
+      gap: 20px;
+    }
+    .at-eu > span:last-child {
+      max-width: 9ch;
+    }
+  }
+  .at-cabecalho .at-menu {
+    display: none;
+    padding-inline: 10px;
+  }
+  .at-noite {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    cursor: pointer;
+  }
+  .at-noite:hover {
+    color: var(--traco-texto);
+  }
+  .at-noite svg {
+    width: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linejoin: round;
+  }
+
+  .at-moldura > main {
+    flex: 1;
+    width: 100%;
+  }
+
+  /* Onde o botão de feedback flutua no canto, o rodapé termina antes dele */
+  .at-rodape {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 26px;
+    margin: 0 var(--respiro);
+    padding: 10px 0 84px;
+    border-top: 1px solid var(--linha);
+    color: var(--apoio);
+  }
+  body:has(.at-pagina) .at-rodape {
+    padding-bottom: 28px;
+  }
+  .at-rodape > :is(a, button:not(.at-feedback)) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    text-decoration: underline;
+    text-decoration-color: var(--linha);
+    text-underline-offset: 0.28em;
+  }
+  .at-rodape > :is(a, button:not(.at-feedback)):hover {
+    color: var(--tinta);
+    text-decoration-color: var(--traco);
+  }
+  /* Sem isto o fieldset não encolhe abaixo do conteúdo e empurra a página para o lado */
+  fieldset {
+    min-width: 0;
+  }
+  .at-pagina {
+    padding: 30px var(--respiro) 56px;
+  }
+  /* Aviso de cookies: fica embaixo, não tranca a página */
+  /* Tabela dentro do enunciado. Se não couber, só ela rola para o lado */
+  .at-tabela {
+    display: block;
+    max-width: 100%;
+    margin: 16px 0;
+    overflow-x: auto;
+  }
+  .at-tabela > [role="table"] {
+    display: table;
+    border-collapse: collapse;
+  }
+  .at-tabela [role="row"] {
+    display: table-row;
+  }
+  .at-tabela :is([role="cell"], [role="columnheader"]) {
+    display: table-cell;
+    min-width: 44px;
+    height: 40px;
+    padding: 8px 14px;
+    border: 1px solid var(--linha);
+    vertical-align: middle;
+    text-align: left;
+  }
+  .at-tabela [role="columnheader"] {
+    background: var(--leve);
+    font-weight: 600;
+  }
+
+  .at-cookies {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 45;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 40px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px var(--respiro);
+    border-top: 2px solid var(--tinta);
+    background: var(--folha);
+    color: var(--tinta);
+    font-size: 16px;
+  }
+  /* A barra de salvar ou de seguir fica visível: a pergunta sobe em cima dela */
+  body:has([data-barra]) .at-cookies {
+    bottom: 60px;
+  }
+  body:has([data-barra="alta"]) .at-cookies {
+    bottom: 100px;
+  }
+  .at-cookies p {
+    flex: 1 1 420px;
+    max-width: 78ch;
+  }
+  .at-cookies a {
+    text-decoration: underline;
+    text-underline-offset: 0.22em;
+  }
+  .at-cookies div {
+    display: flex;
+    flex: 0 1 auto;
+    gap: 12px;
+  }
+  body:has([data-cookies]) {
+    padding-bottom: 96px;
+  }
+  @media (min-width: 861px) {
+    body:has([data-cookies]) .at-feedback {
+      display: none;
+    }
+  }
+  @media (max-width: 760px) {
+    .at-cookies div {
+      width: 100%;
+    }
+    .at-cookies button {
+      flex: 1;
+      padding-inline: 8px;
+    }
+    body:has([data-cookies]) {
+      padding-bottom: 230px;
+    }
+  }
+  /* Em página de leitura e na tela pequena ele cobria o texto: ali é mais um link do rodapé */
+  .at-feedback {
+    min-height: 44px;
+    text-decoration: underline;
+    text-decoration-color: var(--linha);
+    text-underline-offset: 0.28em;
+  }
+  .at-feedback:hover {
+    color: var(--tinta);
+  }
+  @media (min-width: 861px) {
+    body:not(:has(.at-pagina)) .at-feedback {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 40;
+      min-height: 48px;
+      padding: 0 18px;
+      background: var(--folha);
+      color: var(--tinta);
+      border: 2px solid var(--tinta);
+      font-weight: 600;
+      text-decoration: none;
+    }
+    body:not(:has(.at-pagina)) .at-feedback:hover {
+      background: var(--tinta);
+      color: var(--fundo);
+    }
+  }
+  /* Com a barra da questão na tela, o botão mora dentro dela */
+  body:not(:has(.at-pagina)):has([data-barra]) .at-feedback {
+    bottom: 6px;
+  }
+  body:not(:has(.at-pagina)):has([data-barra="alta"]) .at-feedback {
+    bottom: 26px;
+  }
+
+  @media (max-width: 860px) {
+    body:not(:has([data-barra])) .at-rodape {
+      padding-bottom: 20px;
+    }
+    .at-cabecalho > div {
+      gap: 4px 10px;
+    }
+    .at-cabecalho .at-menu {
+      display: inline-flex;
+    }
+    .at-cabecalho nav {
+      display: none;
+      position: absolute;
+      inset: 100% 0 auto;
+      z-index: 30;
+      flex-direction: column;
+      gap: 0;
+      padding: 4px var(--respiro) 10px;
+      background: var(--folha);
+      border-block: 2px solid var(--tinta);
+    }
+    .at-cabecalho nav[data-aberto] {
+      display: flex;
+    }
+    .at-cabecalho nav a + a {
+      border-top: 1px solid var(--linha);
+    }
   }
 }
 
-/* ==========================================================================
-   COMPONENTES DE ESTÉTICA DE QUADRO
-   ========================================================================== */
-
-/* 1. Badges unificadas (Fim do efeito Árvore de Natal) */
-.lemma-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  padding: 0.1875rem 0.625rem;
-  font-size: 0.75rem;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  border-radius: 0.375rem;
-  background-color: var(--badge-bg);
-  border: 1px solid var(--border-badge);
-  color: var(--ink-secondary);
-  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 150ms var(--ease-out);
+/* Fora das camadas para vencer o CSS da KaTeX */
+html .katex {
+  font-size: 1.06em;
 }
 
-/* Indicador pontual (Bolinha de giz/piloto em vez de pintar o fundo inteiro) */
-.lemma-badge-dot {
-  width: 0.375rem;
-  height: 0.375rem;
-  border-radius: 9999px;
-  flex-shrink: 0;
-}
-
-/* 2. Nitidez Cirúrgica para Equações (KaTeX / MathJax) */
-.katex, .MathJax {
-  color: var(--ink-primary) !important;
-  -webkit-font-smoothing: antialiased;
-}
-
-/* 3. Tratamento de Figuras Geométricas no Quadro Negro */
-/* No modo dark, transforma diagramas P&B de fundo branco em traços de giz na lousa */
-.dark .question-diagram-invertible,
-html[data-theme="lemmas-dark"] .question-diagram-invertible {
+/* Figuras em preto e branco viram traço claro à noite */
+.dark .question-diagram-invertible {
   filter: invert(0.91) hue-rotate(180deg) contrast(1.05);
   mix-blend-mode: screen;
-  border-radius: 0.5rem;
-}
-
-body {
-  background-color: var(--bg-board);
-  color: var(--ink-primary);
-  font-family: var(--font-sans);
-  overflow-x: hidden;
-  transition: background-color 180ms ease, color 180ms ease;
-}
-
-/* Scrollbar estilizada */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-::-webkit-scrollbar-track {
-  background: var(--scrollbar-track);
-}
-::-webkit-scrollbar-thumb {
-  background: var(--scrollbar-thumb);
-  border-radius: 9999px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: var(--accent-gold);
-}
-
-.font-serif-math {
-  font-family: var(--font-serif);
-}
-
-.font-chalk {
-  font-family: var(--font-chalk);
-}
-
-.lemmas-gold-cta {
-  background-color: var(--marker-blue, #1d4ed8);
-  color: #ffffff;
-  border: 1px solid transparent;
-  transition: transform 150ms var(--ease-out), background-color 180ms ease, border-color 180ms ease, color 180ms ease, box-shadow 180ms var(--ease-out);
-}
-.lemmas-gold-cta:hover {
-  background-color: #1e40af;
-}
-
-.dark .lemmas-gold-cta,
-html[data-theme="lemmas-dark"] .lemmas-gold-cta {
-  border: 1px solid rgba(253, 224, 71, 0.4);
-  background-color: rgba(253, 224, 71, 0.1);
-  color: #fde047;
-}
-.dark .lemmas-gold-cta:hover,
-html[data-theme="lemmas-dark"] .lemmas-gold-cta:hover {
-  background-color: rgba(253, 224, 71, 0.2);
-  border-color: rgba(253, 224, 71, 0.6);
-}
-
-.math-font {
-  font-family: 'Cambria Math', 'KaTeX_Main', Georgia, 'Times New Roman', serif;
-}
-
-.gold-glow {
-  box-shadow: 0 0 20px rgba(217, 180, 82, 0.2);
-}
-
-html[data-theme="lemmas-light"] .gold-glow,
-html:not(.dark) .gold-glow {
-  box-shadow: 0 0 20px rgba(37, 99, 235, 0.25);
-}
-
-.glass-panel {
-  background: var(--bg-card);
-  border: 1px solid var(--border-subtle);
-}
-
-/* Superfície Mineral (Quadro Negro) & Porcelana Acetinada (Lousa) no App Interno */
-.lemmas-app-frame {
-  position: relative;
-  min-height: 100vh;
-  background-color: var(--bg-board);
-  background-image: radial-gradient(ellipse 80% 45% at 50% 0%, rgba(147, 197, 253, 0.045), transparent 70%);
-  transition: background-color 200ms ease;
-}
-
-html[data-theme="lemmas-light"] .lemmas-app-frame,
-html:not(.dark) .lemmas-app-frame {
-  background-color: var(--bg-board);
-  background-image: radial-gradient(ellipse 80% 45% at 50% 0%, rgba(255, 255, 255, 0.72), transparent 70%);
-}
-
-html[data-proposal="b"].dark .lemmas-app-frame,
-html[data-proposal="b"][data-theme="lemmas-dark"] .lemmas-app-frame {
-  background-image: radial-gradient(ellipse 80% 45% at 50% 0%, rgba(125, 211, 252, 0.04), transparent 70%);
-}
-
-.lemmas-grain-overlay {
-  display: none;
-}
-
-@keyframes lemmasFadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(4px) scale(0.985);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes lemmasPopoverIn {
-  from {
-    opacity: 0;
-    transform: translateY(-4px) scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-.animate-fadeIn {
-  animation: lemmasFadeIn 180ms var(--ease-out) both;
-}
-
-.lemmas-popover-enter {
-  animation: lemmasPopoverIn 160ms var(--ease-out) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-fadeIn,
-  .lemmas-popover-enter {
-    animation-duration: 120ms;
-    transform: none !important;
-  }
-  button:not(:disabled):active,
-  [role="button"]:not([aria-disabled="true"]):active {
-    transform: none;
-  }
-}
-
-
-/* ==========================================================================
-   PROTOTYPE VARIANT PICKER (verbatim from prototype/PICKER.md)
-   ========================================================================== */
-.proto-picker {
-  position: fixed;
-  bottom: 24px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 2147483647;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 4px;
-  border-radius: 999px;
-  background: rgba(10, 10, 10, 0.82);
-  -webkit-backdrop-filter: blur(12px) saturate(1.4);
-  backdrop-filter: blur(12px) saturate(1.4);
-  box-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.08) inset,
-    0 8px 24px rgba(0, 0, 0, 0.24),
-    0 2px 6px rgba(0, 0, 0, 0.12);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  font-size: 13px;
-  line-height: 1;
-  -webkit-font-smoothing: antialiased;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
-.proto-picker-highlight {
-  position: absolute;
-  top: 4px;
-  left: 0;
-  height: 28px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
-}
-
-/* The slide is enabled only after first paint (data-ready), so load doesn't animate. */
-.proto-picker[data-ready] .proto-picker-highlight {
-  transition:
-    transform 250ms cubic-bezier(0.23, 1, 0.32, 1),
-    width 250ms cubic-bezier(0.23, 1, 0.32, 1);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .proto-picker[data-ready] .proto-picker-highlight { transition: none; }
-}
-
-.proto-picker-item {
-  position: relative; /* sits above the highlight */
-  display: flex;
-  align-items: center;
-  height: 28px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: rgba(255, 255, 255, 0.55);
-  font: inherit;
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    color 150ms ease-out,
-    transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .proto-picker-item:hover {
-    color: rgba(255, 255, 255, 0.85);
-  }
-}
-
-.proto-picker-item:active {
-  transform: scale(0.97);
-}
-
-.proto-picker-item:focus-visible {
-  outline: 2px solid rgba(255, 255, 255, 0.4);
-  outline-offset: 2px;
-}
-
-.proto-picker-item[data-active] {
-  color: #fff;
-}
-
-.proto-picker-divider {
-  width: 1px;
-  height: 16px;
-  margin: 0 4px;
-  background: rgba(255, 255, 255, 0.12);
-}
-
-.proto-picker-replay {
-  padding: 0 10px;
-  font-size: 14px;
-}
-
-.proto-picker[data-position="top"] {
-  bottom: auto;
-  top: 24px;
-}
-
-html[data-proto-replay="1"] .animate-fadeIn,
-html[data-proto-replay="1"] .lemmas-mode-view-enter,
-html[data-proto-replay="1"] .lemmas-popover-enter,
-html[data-proto-replay="1"] .lemmas-stagger-group > *,
-html[data-proto-replay="1"] .lemmas-kpi-grid > *,
-html[data-proto-replay="1"] .lemmas-hero-copy > * {
-  animation: none !important;
-}
-
-/* ==========================================================================
-   COREOGRAFIA STAGGER (Dashboard & KPIs — exceto variante Original)
-   ========================================================================== */
-html:not([data-design-variant="original"]) .lemmas-stagger-group > *,
-html:not([data-design-variant="original"]) .lemmas-kpi-grid > * {
-  animation: lemmasFadeIn 260ms var(--ease-out) both;
-}
-html:not([data-design-variant="original"]) .lemmas-stagger-group > *:nth-child(1),
-html:not([data-design-variant="original"]) .lemmas-kpi-grid > *:nth-child(1) { animation-delay: 0ms; }
-html:not([data-design-variant="original"]) .lemmas-stagger-group > *:nth-child(2),
-html:not([data-design-variant="original"]) .lemmas-kpi-grid > *:nth-child(2) { animation-delay: 45ms; }
-html:not([data-design-variant="original"]) .lemmas-stagger-group > *:nth-child(3),
-html:not([data-design-variant="original"]) .lemmas-kpi-grid > *:nth-child(3) { animation-delay: 85ms; }
-html:not([data-design-variant="original"]) .lemmas-stagger-group > *:nth-child(4),
-html:not([data-design-variant="original"]) .lemmas-kpi-grid > *:nth-child(4) { animation-delay: 120ms; }
-html:not([data-design-variant="original"]) .lemmas-stagger-group > *:nth-child(n+5) { animation-delay: 155ms; }
-
-@media (prefers-reduced-motion: reduce) {
-  html:not([data-design-variant="original"]) .lemmas-stagger-group > *,
-  html:not([data-design-variant="original"]) .lemmas-kpi-grid > * {
-    animation-duration: 120ms;
-    animation-delay: 0ms !important;
-    transform: none !important;
-  }
-}
-
-/* ==========================================================================
-   VARIANTE 2 · EDITORIAL (Tratado Matemático, Dupla Moldura & Ouro/Ardósia)
-   ========================================================================== */
-html[data-design-variant="editorial"].dark .lemmas-app-frame,
-html[data-design-variant="editorial"][data-theme="lemmas-dark"] .lemmas-app-frame,
-html[data-design-variant="editorial"][data-theme="lemmas-dark"] .lemmas-page {
-  background-color: #111015;
-  background-image:
-    radial-gradient(ellipse 80% 45% at 50% 0%, rgba(217, 180, 82, 0.09), transparent 70%),
-    repeating-linear-gradient(0deg, transparent 0 39px, rgba(217, 180, 82, 0.025) 39px 40px);
-}
-
-html[data-design-variant="editorial"][data-theme="lemmas-light"] .lemmas-app-frame,
-html[data-design-variant="editorial"]:not(.dark) .lemmas-app-frame {
-  background-color: #f6f2e8;
-  background-image:
-    radial-gradient(ellipse 80% 45% at 50% 0%, rgba(180, 83, 9, 0.06), transparent 70%),
-    repeating-linear-gradient(0deg, transparent 0 39px, rgba(148, 120, 72, 0.04) 39px 40px);
-}
-
-html[data-design-variant="editorial"] .lemmas-hero-banner,
-html[data-design-variant="editorial"] .lemmas-kpi-card,
-html[data-design-variant="editorial"] .lemmas-surface-card,
-html[data-design-variant="editorial"] .lemmas-roadmap-card,
-html[data-design-variant="editorial"] .lemmas-magic-step {
-  border-color: rgba(217, 180, 82, 0.34) !important;
-  box-shadow:
-    inset 0 0 0 1px rgba(217, 180, 82, 0.22),
-    inset 0 1px 0 0 rgba(255, 240, 198, 0.14),
-    0 12px 32px -8px rgba(0, 0, 0, 0.35);
-  transition:
-    transform 200ms var(--ease-out),
-    border-color 180ms ease,
-    box-shadow 220ms var(--ease-out);
-}
-
-html[data-design-variant="editorial"]:not(.dark) .lemmas-hero-banner,
-html[data-design-variant="editorial"]:not(.dark) .lemmas-kpi-card,
-html[data-design-variant="editorial"]:not(.dark) .lemmas-surface-card,
-html[data-design-variant="editorial"][data-theme="lemmas-light"] .lemmas-hero-banner,
-html[data-design-variant="editorial"][data-theme="lemmas-light"] .lemmas-kpi-card,
-html[data-design-variant="editorial"][data-theme="lemmas-light"] .lemmas-surface-card {
-  background: #fdfaf2 !important;
-  border-color: rgba(180, 83, 9, 0.26) !important;
-  box-shadow:
-    inset 0 0 0 1px rgba(180, 83, 9, 0.12),
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.9),
-    0 12px 28px -10px rgba(92, 64, 24, 0.14);
-}
-
-html[data-design-variant="editorial"] .lemmas-hero-banner h1,
-html[data-design-variant="editorial"] .lemmas-hero h1 {
-  letter-spacing: -0.025em;
-  text-shadow: 0 1px 16px rgba(217, 180, 82, 0.12);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  html[data-design-variant="editorial"] .lemmas-kpi-card:hover,
-  html[data-design-variant="editorial"] .lemmas-question-item:hover {
-    transform: translateY(-3px);
-    box-shadow:
-      inset 0 0 0 1px rgba(217, 180, 82, 0.38),
-      0 18px 36px -10px rgba(0, 0, 0, 0.45);
-  }
-}
-
-/* ==========================================================================
-   VARIANTE 3 · LINEAR GLASS (Apple/Linear Translucent Glass & Specular Highlights)
-   ========================================================================== */
-html[data-design-variant="glass"].dark .lemmas-app-frame,
-html[data-design-variant="glass"][data-theme="lemmas-dark"] .lemmas-app-frame,
-html[data-design-variant="glass"][data-theme="lemmas-dark"] .lemmas-page {
-  background-color: #080910;
-  background-image:
-    radial-gradient(ellipse 75% 50% at 15% 0%, rgba(56, 189, 248, 0.12), transparent 60%),
-    radial-gradient(ellipse 65% 45% at 88% 8%, rgba(217, 180, 82, 0.12), transparent 62%),
-    radial-gradient(ellipse 70% 50% at 50% 100%, rgba(99, 102, 241, 0.08), transparent 65%);
-}
-
-html[data-design-variant="glass"][data-theme="lemmas-light"] .lemmas-app-frame,
-html[data-design-variant="glass"]:not(.dark) .lemmas-app-frame {
-  background-color: #eef3fb;
-  background-image:
-    radial-gradient(ellipse 75% 50% at 15% 0%, rgba(37, 99, 235, 0.11), transparent 60%),
-    radial-gradient(ellipse 65% 45% at 88% 10%, rgba(14, 165, 233, 0.1), transparent 62%),
-    radial-gradient(ellipse 70% 50% at 50% 100%, rgba(99, 102, 241, 0.07), transparent 65%);
-}
-
-html[data-design-variant="glass"] .lemmas-hero-banner,
-html[data-design-variant="glass"] .lemmas-kpi-card,
-html[data-design-variant="glass"] .lemmas-surface-card,
-html[data-design-variant="glass"] .lemmas-question-item,
-html[data-design-variant="glass"] .lemmas-roadmap-card,
-html[data-design-variant="glass"] .lemmas-magic-step {
-  -webkit-backdrop-filter: blur(20px) saturate(1.6);
-  backdrop-filter: blur(20px) saturate(1.6);
-  transition:
-    transform 220ms var(--ease-out),
-    border-color 180ms ease,
-    box-shadow 220ms var(--ease-out),
-    background-color 180ms ease;
-}
-
-html[data-design-variant="glass"].dark .lemmas-hero-banner,
-html[data-design-variant="glass"].dark .lemmas-kpi-card,
-html[data-design-variant="glass"].dark .lemmas-surface-card,
-html[data-design-variant="glass"].dark .lemmas-question-item,
-html[data-design-variant="glass"].dark .lemmas-roadmap-card,
-html[data-design-variant="glass"].dark .lemmas-magic-step,
-html[data-design-variant="glass"][data-theme="lemmas-dark"] .lemmas-hero-banner,
-html[data-design-variant="glass"][data-theme="lemmas-dark"] .lemmas-kpi-card,
-html[data-design-variant="glass"][data-theme="lemmas-dark"] .lemmas-surface-card,
-html[data-design-variant="glass"][data-theme="lemmas-dark"] .lemmas-question-item {
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.055) 0%, rgba(18, 20, 30, 0.68) 100%) !important;
-  border-color: rgba(255, 255, 255, 0.12) !important;
-  box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.18),
-    0 16px 36px -10px rgba(0, 0, 0, 0.45);
-}
-
-html[data-design-variant="glass"]:not(.dark) .lemmas-hero-banner,
-html[data-design-variant="glass"]:not(.dark) .lemmas-kpi-card,
-html[data-design-variant="glass"]:not(.dark) .lemmas-surface-card,
-html[data-design-variant="glass"]:not(.dark) .lemmas-question-item,
-html[data-design-variant="glass"][data-theme="lemmas-light"] .lemmas-hero-banner,
-html[data-design-variant="glass"][data-theme="lemmas-light"] .lemmas-kpi-card,
-html[data-design-variant="glass"][data-theme="lemmas-light"] .lemmas-surface-card,
-html[data-design-variant="glass"][data-theme="lemmas-light"] .lemmas-question-item {
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.85) 0%, rgba(248, 250, 255, 0.65) 100%) !important;
-  border-color: rgba(255, 255, 255, 0.78) !important;
-  box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.95),
-    0 14px 30px -10px rgba(29, 78, 216, 0.12);
-}
-
-html[data-design-variant="glass"] header.sticky {
-  margin: 10px auto 0;
-  width: min(1240px, calc(100% - 24px));
-  border-radius: 18px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  -webkit-backdrop-filter: blur(20px) saturate(1.6);
-  backdrop-filter: blur(20px) saturate(1.6);
-  box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.35);
-}
-
-html[data-design-variant="glass"]:not(.dark) header.sticky,
-html[data-design-variant="glass"][data-theme="lemmas-light"] header.sticky {
-  border-color: rgba(148, 163, 184, 0.3);
-  box-shadow: 0 12px 28px -12px rgba(15, 23, 42, 0.12);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  html[data-design-variant="glass"] .lemmas-kpi-card:hover,
-  html[data-design-variant="glass"] .lemmas-question-item:hover {
-    transform: translateY(-4px) scale(1.01);
-    border-color: rgba(253, 224, 71, 0.45) !important;
-    box-shadow:
-      inset 0 1px 0 0 rgba(255, 255, 255, 0.25),
-      0 24px 44px -12px rgba(0, 0, 0, 0.55),
-      0 0 24px -6px rgba(217, 180, 82, 0.2);
-  }
-
-  html[data-design-variant="glass"]:not(.dark) .lemmas-kpi-card:hover,
-  html[data-design-variant="glass"]:not(.dark) .lemmas-question-item:hover,
-  html[data-design-variant="glass"][data-theme="lemmas-light"] .lemmas-kpi-card:hover,
-  html[data-design-variant="glass"][data-theme="lemmas-light"] .lemmas-question-item:hover {
-    border-color: rgba(37, 99, 235, 0.4) !important;
-    box-shadow:
-      inset 0 1px 0 0 rgba(255, 255, 255, 0.95),
-      0 20px 38px -12px rgba(37, 99, 235, 0.2);
-  }
-}
-
-/* ==========================================================================
-   VARIANTE 4 · FOCUS STUDIO (Geometria Precisa, Faixa Lateral & Snap 120ms)
-   ========================================================================== */
-html[data-design-variant="studio"] .lemmas-hero-banner,
-html[data-design-variant="studio"] .lemmas-kpi-card,
-html[data-design-variant="studio"] .lemmas-surface-card,
-html[data-design-variant="studio"] .lemmas-question-item,
-html[data-design-variant="studio"] .lemmas-roadmap-card,
-html[data-design-variant="studio"] .lemmas-magic-step {
-  border-radius: 10px !important;
-  transition:
-    transform 120ms var(--ease-out),
-    border-color 120ms ease,
-    box-shadow 120ms var(--ease-out);
-}
-
-html[data-design-variant="studio"] .lemmas-kpi-card,
-html[data-design-variant="studio"] .lemmas-question-item,
-html[data-design-variant="studio"] .lemmas-roadmap-card {
-  border-color: var(--border-default) !important;
-}
-
-html[data-design-variant="studio"]:not(.dark) .lemmas-kpi-card,
-html[data-design-variant="studio"]:not(.dark) .lemmas-question-item,
-html[data-design-variant="studio"]:not(.dark) .lemmas-roadmap-card,
-html[data-design-variant="studio"][data-theme="lemmas-light"] .lemmas-kpi-card,
-html[data-design-variant="studio"][data-theme="lemmas-light"] .lemmas-question-item,
-html[data-design-variant="studio"][data-theme="lemmas-light"] .lemmas-roadmap-card {
-  border-color: rgba(29, 78, 216, 0.25) !important;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
-}
-
-html[data-design-variant="studio"].dark .lemmas-hero-banner,
-html[data-design-variant="studio"].dark .lemmas-kpi-card,
-html[data-design-variant="studio"].dark .lemmas-surface-card,
-html[data-design-variant="studio"][data-theme="lemmas-dark"] .lemmas-hero-banner,
-html[data-design-variant="studio"][data-theme="lemmas-dark"] .lemmas-kpi-card,
-html[data-design-variant="studio"][data-theme="lemmas-dark"] .lemmas-surface-card {
-  background: var(--bg-card) !important;
-  border-color: var(--border-default) !important;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  html[data-design-variant="studio"] .lemmas-kpi-card:hover,
-  html[data-design-variant="studio"] .lemmas-question-item:hover {
-    transform: translateY(-1px);
-    border-color: rgba(253, 224, 71, 0.35) !important;
-  }
-
-  html[data-design-variant="studio"]:not(.dark) .lemmas-kpi-card:hover,
-  html[data-design-variant="studio"]:not(.dark) .lemmas-question-item:hover,
-  html[data-design-variant="studio"][data-theme="lemmas-light"] .lemmas-kpi-card:hover,
-  html[data-design-variant="studio"][data-theme="lemmas-light"] .lemmas-question-item:hover {
-    border-color: rgba(29, 78, 216, 0.45) !important;
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
   }
 }

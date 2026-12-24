@@ -84,7 +84,6 @@ export async function POST(req: NextRequest) {
       metadados: mergedMetadados,
     };
 
-    let data: any = null;
     let error: any = null;
 
     // 1ª Tentativa: insere com tentativa_id e avaliacao_ia_id
@@ -95,10 +94,7 @@ export async function POST(req: NextRequest) {
           ...feedbackPayload,
           tentativa_id: tentativaIdNum,
           avaliacao_ia_id: avaliacaoIaIdNum,
-        })
-        .select("id, criado_em")
-        .single();
-      data = res.data;
+        });
       error = res.error;
     } catch (insertErr) {
       error = insertErr;
@@ -108,10 +104,7 @@ export async function POST(req: NextRequest) {
     if (error && (error.message?.includes("tentativa_id") || error.code === "PGRST204")) {
       const fallbackRes = await supabase
         .from("feedbacks_aluno")
-        .insert(feedbackPayload)
-        .select("id, criado_em")
-        .single();
-      data = fallbackRes.data;
+        .insert(feedbackPayload);
       error = fallbackRes.error;
     }
 
@@ -138,8 +131,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       success: true,
       message: "Feedback registrado com sucesso no Supabase.",
-      id: data?.id,
-      criado_em: data?.criado_em,
     });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Erro interno ao processar feedback.";

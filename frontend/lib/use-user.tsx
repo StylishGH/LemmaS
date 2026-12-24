@@ -1,7 +1,9 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from "react";
+import { PAINEL } from "@/lib/destino";
 import { createClient } from "@/lib/supabase";
+import { inferirMotivacoes, lerMotivos, materiasDaConta, objetivoAtual, provasDaConta } from "@/lib/objetivos";
 
 export interface UserProfile {
   id?: number | string;
@@ -73,7 +75,7 @@ export const DEFAULT_GUEST_PROFILE: UserProfile = {
   cidade: "",
   estado: "RJ",
   dataNascimento: "",
-  optInNotificacoes: true,
+  optInNotificacoes: false,
 };
 
 export function getInitials(name?: string): string {
@@ -140,110 +142,6 @@ export function calcularStreakDias(tentativas: { data_hora?: string | null }[]):
 const STORAGE_KEY = "lemmas_user_profile";
 export const CUSTOM_AVATAR_KEY = "lemmas_custom_avatar";
 
-/**
- * Heurística resiliente para inferir motivações ativas caso o array `motivacoes_selecionadas`
- * tenha vindo vazio do banco ou legado do onboarding.
- */
-export function inferirMotivacoes(
-  concursosFoco: string | null | undefined,
-  currentMotivacoes: string[] | undefined,
-  motivosObj?: any
-): string[] {
-  if (Array.isArray(currentMotivacoes) && currentMotivacoes.length > 0) {
-    return currentMotivacoes;
-  }
-
-  // Se vier no padrão do onboarding legado
-  if (motivosObj && typeof motivosObj === "object") {
-    const categoria = motivosObj.objetivo_categoria;
-    if (categoria === "militar") return ["militares_altodesempenho"];
-    if (categoria === "vestibular") return ["enem_vestibulares"];
-    if (categoria === "professor") return ["superior_docencia"];
-    if (categoria === "profissional") {
-      const seg = motivosObj.detalhes_objetivo?.profissional?.segmento;
-      if (seg === "dados_ia") return ["data_science_ml"];
-      if (seg === "concursos_publicos") return ["concursos_publicos"];
-      return ["fundamentos_logica_intuicao"];
-    }
-  }
-
-  const foco = (concursosFoco || "").trim().toLowerCase();
-  if (!foco) return [];
-
-  const detected: string[] = [];
-  if (
-    foco.includes("fundamento") ||
-    foco.includes("lógica") ||
-    foco.includes("logica") ||
-    foco.includes("intuição") ||
-    foco.includes("intuicao")
-  ) {
-    detected.push("fundamentos_logica_intuicao");
-  }
-  if (
-    foco.includes("militar") ||
-    foco.includes("esa") ||
-    foco.includes("espcex") ||
-    foco.includes("ime") ||
-    foco.includes("ita") ||
-    foco.includes("afa") ||
-    foco.includes("efomm") ||
-    foco.includes("epcar") ||
-    foco.includes("naval")
-  ) {
-    detected.push("militares_altodesempenho");
-  }
-  if (
-    foco.includes("superior") ||
-    foco.includes("docência") ||
-    foco.includes("docencia") ||
-    foco.includes("graduação") ||
-    foco.includes("licenciatura") ||
-    foco.includes("cálculo") ||
-    foco.includes("álgebra linear")
-  ) {
-    detected.push("superior_docencia");
-  }
-  if (
-    foco.includes("dados") ||
-    foco.includes("machine learning") ||
-    foco.includes("ml") ||
-    foco.includes("ciência de dados") ||
-    foco.includes("data science")
-  ) {
-    detected.push("data_science_ml");
-  }
-  if (
-    foco.includes("olimpíada") ||
-    foco.includes("olimpiada") ||
-    foco.includes("obmep") ||
-    foco.includes("obm") ||
-    foco.includes("canguru")
-  ) {
-    detected.push("olimpiadas_mat");
-  }
-  if (
-    foco.includes("enem") ||
-    foco.includes("vestibular") ||
-    foco.includes("fuvest") ||
-    foco.includes("unicamp")
-  ) {
-    detected.push("enem_vestibulares");
-  }
-  if (
-    foco.includes("concurso") ||
-    foco.includes("receita") ||
-    foco.includes("banco") ||
-    foco.includes("tribunal") ||
-    foco.includes("pf") ||
-    foco.includes("prf")
-  ) {
-    detected.push("concursos_publicos");
-  }
-
-  return detected.length > 0 ? detected : ["fundamentos_logica_intuicao"];
-}
-
 function getCachedProfile(): UserProfile | null {
   if (typeof window === "undefined") return null;
   try {
@@ -265,6 +163,7 @@ export interface UserContextType {
   isAuthenticated: boolean;
   loading: boolean;
   initials: string;
+  /** Falha com a mensagem pronta para a tela quando o banco não guarda. */
   saveProfile: (updated: Partial<UserProfile>) => Promise<void>;
   logout: () => Promise<void>;
   refresh: (providedUser?: any) => Promise<UserProfile | null>;
@@ -386,7 +285,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
                       }
                     }
                   }
-                  if (Array.isArray(parsed.concursos_selecionados)) concursosSalvos = parsed.concursos_selecionados;
+                  concursosSalvos = provasDaConta(parsed);
                   if (Array.isArray(parsed.motivacoes_selecionadas)) motivacoesSalvas = parsed.motivacoes_selecionadas;
                   if (Array.isArray(parsed.conceitos_selecionados)) conceitosSalvos = parsed.conceitos_selecionados;
                   if (parsed.pedagogical_preference) pedPrefSalva = parsed.pedagogical_preference;
@@ -409,19 +308,14 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
             );
 
             // Parsing dos novos campos de personalização pedagógica V2 (com compatibilidade retroativa)
-            let parsedMotivosObj: Record<string, any> = {};
-            if (dbUser.motivos) {
-              try {
-                parsedMotivosObj = typeof dbUser.motivos === "string" ? JSON.parse(dbUser.motivos) : dbUser.motivos;
-              } catch {}
-            }
+            const parsedMotivosObj = lerMotivos(dbUser.motivos);
 
             const objetivoPrincipalSalvo = parsedMotivosObj.objetivo_principal !== undefined
-              ? parsedMotivosObj.objetivo_principal
+              ? objetivoAtual(parsedMotivosObj.objetivo_principal)
               : (motivacoesRecuperadas[0] || null);
 
             const objetivosSecundariosSalvos = Array.isArray(parsedMotivosObj.objetivos_secundarios)
-              ? parsedMotivosObj.objetivos_secundarios
+              ? parsedMotivosObj.objetivos_secundarios.map((id: string) => objetivoAtual(id))
               : motivacoesRecuperadas.slice(1);
 
             const disponibilidadeSalva = typeof parsedMotivosObj.disponibilidade_minutos === "number"
@@ -432,9 +326,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
               ? parsedMotivosObj.meta_tipo
               : "questoes";
 
-            const conteudosSelecionadosSalvos = Array.isArray(parsedMotivosObj.conteudos_selecionados)
-              ? parsedMotivosObj.conteudos_selecionados
-              : (conceitosSalvos.length > 0 ? conceitosSalvos : []);
+            const conteudosSelecionadosSalvos = materiasDaConta(parsedMotivosObj);
 
             const conteudosRecomendadosSalvos = Array.isArray(parsedMotivosObj.conteudos_recomendados)
               ? parsedMotivosObj.conteudos_recomendados
@@ -464,6 +356,10 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
               objetivoPrincipal: objetivoPrincipalSalvo,
               objetivosSecundarios: objetivosSecundariosSalvos,
               disponibilidadeMinutos: disponibilidadeSalva,
+              metaQuestoesDia: typeof parsedMotivosObj.meta_questoes_dia === "number"
+                ? parsedMotivosObj.meta_questoes_dia
+                : loadedProfile.metaQuestoesDia,
+              semestre: typeof parsedMotivosObj.semestre === "string" ? parsedMotivosObj.semestre : loadedProfile.semestre,
               metaTipo: metaTipoSalva,
               conteudosSelecionados: conteudosSelecionadosSalvos,
               conteudosRecomendados: conteudosRecomendadosSalvos,
@@ -479,7 +375,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
               estado: dbUser.estado || loadedProfile.estado || "RJ",
               complemento: parsedFaturamento.complemento || loadedProfile.complemento || "",
               dataNascimento: parsedFaturamento.data_nascimento || loadedProfile.dataNascimento || "",
-              optInNotificacoes: parsedFaturamento.opt_in_notificacoes ?? loadedProfile.optInNotificacoes ?? true,
+              optInNotificacoes: parsedFaturamento.opt_in_notificacoes ?? loadedProfile.optInNotificacoes ?? false,
             };
           } else if (user.email) {
             const { data: novoDbUser } = await supabase
@@ -488,7 +384,6 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
                 nome: loadedProfile.nome,
                 email: user.email,
                 senha_hash: "supabase_managed",
-                escolaridade: "Ensino Superior",
                 verificado: estaVerificado ? 1 : 0,
               })
               .select("id, nome, email, escolaridade, faculdade, curso, concursos_foco, verificado")
@@ -615,7 +510,20 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
+    // O banco recusou: a tela volta ao que está mesmo guardado
+    const desfazer = () => {
+      setProfile(profile);
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
+        if (updated.fotoUrl !== undefined) {
+          if (profile.fotoUrl) localStorage.setItem(CUSTOM_AVATAR_KEY, profile.fotoUrl);
+          else localStorage.removeItem(CUSTOM_AVATAR_KEY);
+        }
+      } catch {}
+    };
+
     if (!next.isGuest && next.email) {
+      let recusa: string | null = null;
       // 1. Tenta salvar via rota de API dedicada (SSR Server Supabase com cookies autenticados)
       try {
         const res = await fetch("/api/user/profile", {
@@ -633,6 +541,8 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
             objetivoPrincipal: next.objetivoPrincipal,
             objetivosSecundarios: next.objetivosSecundarios,
             disponibilidadeMinutos: next.disponibilidadeMinutos,
+            metaQuestoesDia: next.metaQuestoesDia,
+            semestre: next.semestre,
             metaTipo: next.metaTipo,
             conteudosSelecionados: next.conteudosSelecionados,
             conteudosRecomendados: next.conteudosRecomendados,
@@ -654,8 +564,14 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
         if (res.ok) {
           return;
         }
+        if (res.status === 409) recusa = (await res.json().catch(() => null))?.error || "Não deu para salvar agora.";
       } catch (apiErr) {
         console.warn("Aviso na chamada da API /api/user/profile, usando fallback direto no Supabase Client:", apiErr);
+      }
+
+      if (recusa) {
+        desfazer();
+        throw new Error(recusa);
       }
 
       // 2. Fallback direto no Supabase Client
@@ -693,6 +609,12 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
         }
         if (next.disponibilidadeMinutos !== undefined) {
           parsed.disponibilidade_minutos = next.disponibilidadeMinutos;
+        }
+        if (next.metaQuestoesDia) {
+          parsed.meta_questoes_dia = next.metaQuestoesDia;
+        }
+        if (next.semestre) {
+          parsed.semestre = next.semestre;
         }
         if (next.metaTipo !== undefined) {
           parsed.meta_tipo = next.metaTipo;
@@ -746,10 +668,12 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
 
         if (upsertErr) {
           console.warn("Aviso no upsert de perfil no Supabase, tentando update:", upsertErr);
-          await supabase
+          const { data: guardou, error: updateErr } = await supabase
             .from("usuarios")
             .update(updatePayload)
-            .eq("email", next.email);
+            .eq("email", next.email)
+            .select("id");
+          if (updateErr || !guardou?.length) throw updateErr ?? new Error("nada gravado");
         }
 
         // NUNCA grave data: URLs (base64) no Supabase Auth user_metadata para não inflar o JWT/cookies além do limite de 32KB do Vercel
@@ -764,18 +688,23 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
         }
       } catch (err) {
         console.error("Erro ao sincronizar perfil no Supabase:", err);
+        desfazer();
+        throw new Error("Não deu para salvar agora. Confira a internet e tente de novo.");
       }
     }
   };
 
   const logout = async () => {
     try {
-      await supabase.auth.signOut();
+      // Só neste aparelho: sair no celular não derruba o computador
+      await supabase.auth.signOut({ scope: "local" });
     } catch (e) {
       console.warn("Erro ao fazer logout:", e);
     }
     if (typeof window !== "undefined") {
-      localStorage.removeItem(STORAGE_KEY);
+      // Computador de escola ou de família: CPF, endereço e foto não podem ficar para a próxima pessoa
+      for (const chave of [STORAGE_KEY, CUSTOM_AVATAR_KEY, "lemmas_apelido", "lemmas_dados_faturamento", "lemmas_onboarding_profile", "lemmas_user_email", "lemmas_user_name"])
+        localStorage.removeItem(chave);
     }
     setProfile(DEFAULT_GUEST_PROFILE);
   };
@@ -786,8 +715,8 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
     }
     try {
       const redirectUri = typeof window !== "undefined"
-        ? `${window.location.origin}/auth/callback?next=/questoes`
-        : "/auth/callback?next=/questoes";
+        ? `${window.location.origin}/auth/callback?next=${PAINEL}`
+        : `/auth/callback?next=${PAINEL}`;
 
       const { error } = await supabase.auth.resend({
         type: "signup",

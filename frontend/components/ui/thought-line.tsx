@@ -240,7 +240,7 @@ export const ThoughtLine: React.FC<ThoughtLineProps> = ({
       {showTimer ? (
         <span
           ref={timerRef}
-          className="ml-1.5 tabular-nums [opacity:var(--tl-timer)] font-mono text-[0.9em] [transition:opacity_var(--tl-settle)_ease,transform_var(--tl-settle)_cubic-bezier(0.77,0,0.175,1)] data-[done]:[opacity:var(--tl-done)] motion-reduce:[transition:opacity_var(--tl-settle)_ease]"
+          className="ml-1.5 tabular-nums [opacity:var(--tl-timer)] text-[0.9em] [transition:opacity_var(--tl-settle)_ease,transform_var(--tl-settle)_cubic-bezier(0.77,0,0.175,1)] data-[done]:[opacity:var(--tl-done)] motion-reduce:[transition:opacity_var(--tl-settle)_ease]"
           data-done={isWorking ? undefined : ""}
           aria-hidden="true"
         >
@@ -309,7 +309,7 @@ export const ThoughtLine: React.FC<ThoughtLineProps> = ({
           aria-hidden={!open}
         >
           <div className="min-h-0 overflow-x-visible overflow-y-clip">
-            <div className="flex w-max flex-col gap-[0.45em] pt-[0.6em] pb-[0.2em] pl-[1.6em] text-[0.875em] font-normal whitespace-nowrap">
+            <div className="flex max-w-full flex-col gap-[0.45em] pt-[0.6em] pb-[0.2em] pl-[1.6em] font-normal">
               {steps.map((text, i) => {
                 const done = !isWorking || i < steps.length - 1;
                 return (
@@ -319,7 +319,7 @@ export const ThoughtLine: React.FC<ThoughtLineProps> = ({
                     data-done={done ? "" : undefined}
                   >
                     <span
-                      className="inline-grid h-[1em] w-[1em] flex-none place-items-center opacity-60 text-amber-500"
+                      className="inline-grid h-[1em] w-[1em] flex-none place-items-center text-traco-texto"
                       aria-hidden="true"
                     >
                       {done ? (
@@ -328,7 +328,7 @@ export const ThoughtLine: React.FC<ThoughtLineProps> = ({
                         <i className="block h-[0.4em] w-[0.4em] rounded-full bg-current [animation:thought-line-pulse_1.6s_cubic-bezier(0.77,0,0.175,1)_infinite] motion-reduce:[animation-duration:2.4s]" />
                       )}
                     </span>
-                    <span className="[transition:opacity_var(--tl-settle)_ease] group-data-[done]/step:opacity-60 text-slate-700 dark:text-zinc-300">
+                    <span className="[transition:opacity_var(--tl-settle)_ease] text-apoio">
                       {text}
                     </span>
                   </div>

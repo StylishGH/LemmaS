@@ -1,30 +1,14 @@
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
+import { medir } from "@/lib/consentimento";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  GraduationCap,
-  Target,
-  ArrowRight,
-  ArrowLeft,
-  CheckCircle2,
-  Sparkles,
-  School,
-  BookOpen,
-  Briefcase,
-  Award,
-  Check,
-  Loader2,
-} from "lucide-react";
-import { ThemeToggle } from "@/components/ThemeToggle";
-import { BoardFrame } from "../landing/components/BoardFrame";
-import { Logo } from "../landing/components/Logo";
+import { Entrada } from "@/components/atlas/Entrada";
+import s from "@/components/atlas/entrada.module.css";
+import { PAINEL, destinoSeguro } from "@/lib/destino";
 import { createClient } from "@/lib/supabase";
-import { validarCPF, formatarCPF } from "@/lib/validation";
-import "../landing/components/BoardFrame.css";
-import "../landing/components/Logo.css";
-import "../landing/components/LandingPage.css";
+import { useUserProfile } from "@/lib/use-user";
+import { CPF_REPETIDO, cpfRepetido, validarCPF, formatarCPF } from "@/lib/validation";
 
 // Opções de Escolaridade
 const OPCOES_ESCOLARIDADE = [
@@ -40,6 +24,7 @@ const OPCOES_ESCOLARIDADE = [
 // Subtags Militares
 const CONCURSOS_MILITARES = [
   "ESA",
+  "EEAR",
   "EsPCEx",
   "EFOMM",
   "Colégio Naval",
@@ -53,6 +38,9 @@ const CONCURSOS_MILITARES = [
 // Foco Vestibulares
 const FOCOS_VESTIBULAR = ["ENEM", "Fuvest", "Unicamp", "UERJ", "Vunesp", "Outros"];
 
+// Matérias da faculdade que já têm questão no banco
+const MATERIAS_FACULDADE = ["Cálculo", "Cálculo 3", "Álgebra Linear"];
+
 // Segmentos Educadores
 const SEGMENTOS_PROFESSOR = [
   "Ensino Fundamental",
@@ -63,6 +51,7 @@ const SEGMENTOS_PROFESSOR = [
 
 // Segmentos Profissionais
 const SEGMENTOS_PROFISSIONAL = [
+  "Curiosidade",
   "Ciência de Dados / IA",
   "Finanças / Mercado Financeiro",
   "Engenharia",
@@ -70,32 +59,52 @@ const SEGMENTOS_PROFISSIONAL = [
   "Outros",
 ];
 
+// O nome interno da categoria não muda: é ele que o perfil e o banco leem
+const OBJETIVOS = [
+  { id: "militar", nome: "Passar em concurso militar", detalhe: "ESA, EEAR, EsPCEx, EFOMM, AFA, Colégio Naval, ITA e IME." },
+  { id: "publico", nome: "Passar em outro concurso público", detalhe: "Prefeitura, banco, tribunal, polícia e outros com matemática na prova." },
+  { id: "vestibular", nome: "Passar no ENEM ou no vestibular", detalhe: "ENEM, Fuvest, Unicamp, UERJ e outros." },
+  { id: "faculdade", nome: "Ir bem no curso superior", detalhe: "Cálculo, Cálculo 3 e Álgebra Linear, com questões de prova do CEDERJ." },
+  { id: "professor", nome: "Dar aula", detalhe: "Montar listas e achar o lema certo para explicar." },
+  { id: "profissional", nome: "Aprender por conta própria", detalhe: "Para o trabalho ou por curiosidade." },
+] as const;
+type Objetivo = (typeof OBJETIVOS)[number]["id"];
+
 export default function OnboardingPage() {
   const supabase = createClient();
   const router = useRouter();
+  const { refresh } = useUserProfile();
   const [etapa, setEtapa] = useState<1 | 2>(1);
   const [salvando, setSalvando] = useState(false);
+  const [erroSalvar, setErroSalvar] = useState("");
 
   // Etapa 1: Escolaridade
   const [cpf, setCpf] = useState("");
   const [erroCpf, setErroCpf] = useState("");
-  const [escolaridade, setEscolaridade] = useState("superior_cursando");
+  const [escolaridade, setEscolaridade] = useState("");
   const [instituicaoSuperior, setInstituicaoSuperior] = useState("");
   const [cursoGraduacao, setCursoGraduacao] = useState("");
 
   // Etapa 2: Objetivo
-  const [categoriaObjetivo, setCategoriaObjetivo] = useState<
-    "militar" | "vestibular" | "professor" | "profissional"
-  >("militar");
+  // Nada vem marcado: quem passa direto não pode sair com um plano que não escolheu
+  const [categoriaObjetivo, setCategoriaObjetivo] = useState<Objetivo | null>(null);
+  const [faltaObjetivo, setFaltaObjetivo] = useState(false);
 
   // Subcampos específicos
-  const [concursosSelecionados, setConcursosSelecionados] = useState<string[]>(["EFOMM", "ESA"]);
-  const [statusVestibular, setStatusVestibular] = useState<"medio" | "cursinho">("cursinho");
-  const [focosVestibular, setFocosVestibular] = useState<string[]>(["ENEM"]);
+  const [concursosSelecionados, setConcursosSelecionados] = useState<string[]>([]);
+  const [statusVestibular, setStatusVestibular] = useState<"medio" | "cursinho" | null>(null);
+  const [focosVestibular, setFocosVestibular] = useState<string[]>([]);
+  const [materiasFaculdade, setMateriasFaculdade] = useState<string[]>([]);
   const [segmentoProfessor, setSegmentoProfessor] = useState("Ensino Médio");
   const [instituicaoProfessor, setInstituicaoProfessor] = useState("");
-  const [segmentoProfissional, setSegmentoProfissional] = useState("Ciência de Dados / IA");
+  const [segmentoProfissional, setSegmentoProfissional] = useState("Curiosidade");
 
+  const titulo = useRef<HTMLHeadingElement>(null);
+  const trocou = useRef(false);
+  useEffect(() => {
+    if (trocou.current) titulo.current?.focus();
+    trocou.current = true;
+  }, [etapa]);
 
   const toggleConcurso = (item: string) => {
     setConcursosSelecionados((prev) =>
@@ -109,15 +118,30 @@ export default function OnboardingPage() {
     );
   };
 
+  const toggleMateria = (item: string) => {
+    setMateriasFaculdade((prev) =>
+      prev.includes(item) ? prev.filter((c) => c !== item) : [...prev, item]
+    );
+  };
+
   const handleConcluir = async () => {
+    if (!categoriaObjetivo) {
+      setFaltaObjetivo(true);
+      return;
+    }
     setSalvando(true);
+    setErroSalvar("");
     const escolaridadeFormatada =
       OPCOES_ESCOLARIDADE.find((op) => op.id === escolaridade)?.label || escolaridade;
     const focoConcursoFormatado =
       categoriaObjetivo === "militar"
-        ? concursosSelecionados.join(", ")
+        ? concursosSelecionados.join(", ") || "Concursos militares"
+        : categoriaObjetivo === "publico"
+        ? "Concursos públicos"
         : categoriaObjetivo === "vestibular"
-        ? focosVestibular.join(", ")
+        ? focosVestibular.join(", ") || "ENEM e vestibulares"
+        : categoriaObjetivo === "faculdade"
+        ? materiasFaculdade.join(", ") || "Curso superior"
         : categoriaObjetivo === "professor"
         ? `${segmentoProfessor}${instituicaoProfessor ? ` - ${instituicaoProfessor}` : ""}`
         : segmentoProfissional;
@@ -134,6 +158,7 @@ export default function OnboardingPage() {
           categoriaObjetivo === "vestibular"
             ? { status: statusVestibular, focos: focosVestibular }
             : null,
+        faculdade: categoriaObjetivo === "faculdade" ? { materias: materiasFaculdade } : null,
         professor:
           categoriaObjetivo === "professor"
             ? { segmento: segmentoProfessor, instituicao: instituicaoProfessor }
@@ -165,8 +190,9 @@ export default function OnboardingPage() {
 
         const estaVerificado = Boolean(user.email_confirmed_at);
 
+        let recusa;
         if (existente) {
-          await supabase
+          ({ error: recusa } = await supabase
             .from("usuarios")
             .update({
               cpf: cpfLimpo,
@@ -177,9 +203,9 @@ export default function OnboardingPage() {
               motivos: JSON.stringify(perfilData),
               ...(estaVerificado ? { verificado: 1 } : {}),
             })
-            .eq("email", user.email);
+            .eq("email", user.email));
         } else {
-          await supabase
+          ({ error: recusa } = await supabase
             .from("usuarios")
             .insert({
               nome: nomeUsuario,
@@ -191,480 +217,244 @@ export default function OnboardingPage() {
               concursos_foco: focoConcursoFormatado,
               motivos: JSON.stringify(perfilData),
               verificado: estaVerificado ? 1 : 0,
-            });
+            }));
         }
+        if (cpfRepetido(recusa)) {
+          setErroCpf(CPF_REPETIDO);
+          setSalvando(false);
+          setEtapa(1);
+          return;
+        }
+        if (recusa) throw recusa;
+        // O painel e o banco de questões abrem já com o objetivo escolhido aqui
+        await refresh();
       }
     } catch (err) {
       console.error("Erro ao persistir perfil no onboarding:", err);
-    } finally {
+      setErroSalvar("Não deu para guardar suas respostas agora. Confira a internet e tente de novo.");
       setSalvando(false);
-      router.push("/questoes");
+      return;
     }
+    medir("cadastro_concluido");
+    router.push(destinoSeguro(new URLSearchParams(location.search).get("redirectTo")) ?? PAINEL);
   };
 
-  return (
-    <BoardFrame>
-      <div className="lemmas-page max-w-4xl mx-auto px-4 py-8">
-        {/* Navegação Superior */}
-        <nav className="flex items-center justify-between pb-6 border-b border-[var(--border-subtle)] mb-8">
-          <div className="flex items-center gap-4">
-            <Logo compact />
+  const marcaveis = (nome: string, itens: string[], escolhidos: string[], alternar: (item: string) => void) => (
+    <fieldset>
+      <legend className="mb-1 font-medium">{nome}</legend>
+      <div className="grid sm:grid-cols-3 sm:gap-x-6">
+        {itens.map((item) => (
+          <label key={item} className="at-opcao">
+            <input type="checkbox" checked={escolhidos.includes(item)} onChange={() => alternar(item)} />
+            {item}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+
+  if (etapa === 1) {
+    return (
+      <Entrada
+        key="1"
+        passo={1}
+        lado={
+          <div>
+            <h2>Por que o CPF?</h2>
+            <p>Serve para manter uma conta por pessoa. Ele não aparece para outros alunos e ninguém é cobrado por causa dele.</p>
+            <p className="at-apoio mt-4">Sua escolaridade ajuda a escolher por onde começar. Dá para mudar tudo isso depois, no perfil.</p>
           </div>
-
-          <ThemeToggle compact />
-        </nav>
-
-        {/* Indicador de Passos (Stepper) */}
-        <div className="max-w-2xl mx-auto mb-8 space-y-4">
-          <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-[var(--ink-muted)]">
-            <span className={etapa >= 1 ? "text-[var(--marker-blue)] dark:text-[var(--marker-amber)]" : ""}>
-              1. Escolaridade & Formação
-            </span>
-            <span className={etapa >= 2 ? "text-[var(--marker-blue)] dark:text-[var(--marker-amber)]" : ""}>
-              2. Objetivo de Aprendizagem
-            </span>
-          </div>
-
-          <div className="h-1.5 w-full bg-[var(--bg-subtle)] rounded-full overflow-hidden">
-            <div
-              className="h-full bg-[var(--marker-blue)] dark:bg-[var(--marker-amber)] transition-[width] duration-300 rounded-full"
-              style={{ width: etapa === 1 ? "50%" : "100%" }}
+        }
+      >
+        <h1 ref={titulo} tabIndex={-1}>
+          Conte um pouco de você
+        </h1>
+        <p>Falta esta tela e mais uma.</p>
+        <form
+          className={s.campos}
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!validarCPF(cpf)) {
+              setErroCpf(cpf.replace(/\D/g, "").length === 11 ? "Esse CPF não existe. Confira os números." : "O CPF tem 11 números. Confira se falta algum.");
+              document.getElementById("cpf")?.focus();
+              return;
+            }
+            setErroCpf("");
+            setEtapa(2);
+          }}
+        >
+          <div className="at-campo">
+            <label htmlFor="cpf">CPF</label>
+            <input
+              id="cpf"
+              className="at-entrada tabular-nums"
+              type="text"
+              inputMode="numeric"
+              value={cpf}
+              onChange={(e) => {
+                setCpf(formatarCPF(e.target.value));
+                if (erroCpf) setErroCpf("");
+              }}
+              placeholder="000.000.000-00"
+              maxLength={14}
+              aria-invalid={Boolean(erroCpf)}
+              aria-describedby="cpf-erro"
             />
+            <p id="cpf-erro" role="alert" className="text-traco-texto empty:hidden">
+              {erroCpf}
+            </p>
           </div>
-        </div>
 
-        {/* Conteúdo do Card de Onboarding */}
-        <div className="max-w-2xl mx-auto lemmas-surface-card bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded-2xl p-6 sm:p-8 shadow-xl space-y-6">
-          {etapa === 1 ? (
-            /* ============================================================ */
-            /* ETAPA 1: ESCOLARIDADE E FORMAÇÃO GERAL                       */
-            /* ============================================================ */
-            <div className="space-y-6">
-              <div className="space-y-1">
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[var(--marker-blue-dim)] dark:bg-[var(--marker-amber-dim)] text-[var(--marker-blue)] dark:text-[var(--marker-amber)] border border-[var(--marker-blue-border)] dark:border-[var(--marker-amber-border)]">
-                  <GraduationCap size={14} /> Passo 1 de 2
-                </div>
-                <h1 className="text-2xl font-serif-math font-normal text-[var(--ink-primary)]">
-                  Informações <em className="italic text-[var(--marker-blue)] dark:text-[var(--marker-amber)]">Pessoais & Escolaridade</em>
-                </h1>
-                <p className="text-xs text-[var(--ink-secondary)]">
-                  Precisamos de alguns dados essenciais para evitar contas duplicadas e personalizar sua experiência no LEMMAS.
-                </p>
-              </div>
+          <label className="at-campo">
+            Escolaridade
+            <select className="at-entrada" value={escolaridade} onChange={(e) => setEscolaridade(e.target.value)} required>
+              <option value="" disabled>
+                Escolha
+              </option>
+              {OPCOES_ESCOLARIDADE.map((op) => (
+                <option key={op.id} value={op.id}>
+                  {op.label}
+                </option>
+              ))}
+            </select>
+          </label>
 
-              <div className="space-y-2">
-                <label className="text-xs font-bold text-[var(--ink-primary)] block">
-                  CPF (Apenas para verificação de unicidade)
-                </label>
+          {escolaridade === "superior_cursando" && (
+            <>
+              <label className="at-campo">
+                Onde você estuda
                 <input
+                  className="at-entrada"
                   type="text"
-                  value={cpf}
-                  onChange={(e) => {
-                    const formatted = formatarCPF(e.target.value);
-                    setCpf(formatted);
-                    if (erroCpf) setErroCpf("");
-                  }}
-                  placeholder="000.000.000-00"
-                  maxLength={14}
-                  className={`w-full px-3.5 py-3 rounded-xl border ${erroCpf ? "border-[var(--marker-red)] focus:ring-[var(--marker-red)]" : "border-[var(--border-subtle)] focus:ring-[var(--marker-blue)] dark:focus:ring-[var(--marker-amber)]"} bg-[var(--bg-elevated)] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] text-xs sm:text-sm focus:outline-none focus:ring-1 font-mono tabular-nums font-medium`}
+                  value={instituicaoSuperior}
+                  onChange={(e) => setInstituicaoSuperior(e.target.value)}
+                  placeholder="UFF, UFRJ, USP"
                 />
-                {erroCpf && <p className="text-[10px] text-[var(--marker-red)] mt-1 font-semibold">{erroCpf}</p>}
-              </div>
-
-              <div className="space-y-2">
-                <label className="text-xs font-bold text-[var(--ink-primary)] block">
-                  Selecione sua escolaridade atual:
-                </label>
-                <select
-                  value={escolaridade}
-                  onChange={(e) => setEscolaridade(e.target.value)}
-                  className="w-full px-3.5 py-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--ink-primary)] text-xs sm:text-sm focus:outline-none focus:ring-1 focus:ring-[var(--marker-blue)] dark:focus:ring-[var(--marker-amber)] font-medium"
-                >
-                  {OPCOES_ESCOLARIDADE.map((op) => (
-                    <option key={op.id} value={op.id}>
-                      {op.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Campos condicionais para Ensino Superior Cursando */}
-              {escolaridade === "superior_cursando" && (
-                <div className="p-4 rounded-xl bg-[var(--marker-blue-dim)] dark:bg-[var(--marker-amber-dim)] border border-[var(--marker-blue-border)] dark:border-[var(--marker-amber-border)] space-y-4 animate-fadeIn">
-                  <div className="flex items-center gap-2 text-xs font-bold text-[var(--marker-blue)] dark:text-[var(--marker-amber)]">
-                    <School size={15} /> Detalhes da Graduação
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div className="space-y-1">
-                      <label className="text-[11px] font-semibold text-[var(--ink-secondary)]">
-                        Instituição de Ensino
-                      </label>
-                      <input
-                        type="text"
-                        value={instituicaoSuperior}
-                        onChange={(e) => setInstituicaoSuperior(e.target.value)}
-                        placeholder="Ex: UFF, UFRJ, USP, UNICAMP..."
-                        className="w-full px-3 py-2 text-xs rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none focus:ring-1 focus:ring-[var(--marker-blue)] dark:focus:ring-[var(--marker-amber)]"
-                      />
-                    </div>
-
-                    <div className="space-y-1">
-                      <label className="text-[11px] font-semibold text-[var(--ink-secondary)]">
-                        Curso de Graduação
-                      </label>
-                      <input
-                        type="text"
-                        value={cursoGraduacao}
-                        onChange={(e) => setCursoGraduacao(e.target.value)}
-                        placeholder="Ex: Matemática, Engenharia, Computação..."
-                        className="w-full px-3 py-2 text-xs rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none focus:ring-1 focus:ring-[var(--marker-blue)] dark:focus:ring-[var(--marker-amber)]"
-                      />
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              <div className="pt-4 flex justify-end">
-                <button
-                  type="button"
-                  onClick={() => { if (!validarCPF(cpf)) { setErroCpf("CPF inválido ou incompleto."); return; } setErroCpf(""); setEtapa(2); }}
-                  className="lemmas-gold-cta py-3 px-6 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-2 shadow-md transition-transform hover:scale-[1.01]"
-                >
-                  Avançar para Objetivos <ArrowRight size={16} />
-                </button>
-              </div>
-            </div>
-          ) : (
-            /* ============================================================ */
-            /* ETAPA 2: OBJETIVO DE APRENDIZAGEM (CARDS EM GRID)            */
-            /* ============================================================ */
-            <div className="space-y-6">
-              <div className="space-y-1">
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[var(--marker-blue-dim)] dark:bg-[var(--marker-amber-dim)] text-[var(--marker-blue)] dark:text-[var(--marker-amber)] border border-[var(--marker-blue-border)] dark:border-[var(--marker-amber-border)]">
-                  <Target size={14} /> Passo 2 de 2
-                </div>
-                <h1 className="text-2xl font-serif-math font-normal text-[var(--ink-primary)]">
-                  Qual é o seu objetivo <em className="italic text-[var(--marker-blue)] dark:text-[var(--marker-amber)]">principal?</em>
-                </h1>
-                <p className="text-xs text-[var(--ink-secondary)]">
-                  Selecione uma categoria para configurar a meta pedagógica e as listas recomendadas.
-                </p>
-              </div>
-
-              {/* Cards de Categorias em Grid Interativo */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {/* 1. Concurso Militar */}
-                <button
-                  type="button"
-                  onClick={() => setCategoriaObjetivo("militar")}
-                  className={`p-4 rounded-xl border text-left transition-colors flex flex-col justify-between gap-3 ${
-                    categoriaObjetivo === "militar"
-                      ? "border-[var(--marker-blue-border)] bg-[var(--marker-blue-dim)] dark:border-[var(--marker-amber-border)] dark:bg-[var(--marker-amber-dim)] shadow-sm"
-                      : "border-[var(--border-subtle)] hover:border-[var(--border-default)] bg-[var(--bg-elevated)]"
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="inline-flex items-center justify-center"><Target size={22} className="text-[var(--marker-blue)] dark:text-[var(--marker-amber)]" /></span>
-                    <span
-                      className={`w-4 h-4 rounded-full border flex items-center justify-center ${
-                        categoriaObjetivo === "militar"
-                          ? "lemmas-gold-cta border-transparent"
-                          : "border-[var(--border-default)]"
-                      }`}
-                    >
-                      {categoriaObjetivo === "militar" && <Check size={10} className="stroke-[3]" />}
-                    </span>
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-xs sm:text-sm text-[var(--ink-primary)]">
-                      Concurso Militar
-                    </h3>
-                    <p className="text-[11px] text-[var(--ink-secondary)]">
-                      EFOMM, ESA, EsPCEx, AFA, ITA, IME e Colégio Naval.
-                    </p>
-                  </div>
-                </button>
-
-                {/* 2. ENEM / Vestibular */}
-                <button
-                  type="button"
-                  onClick={() => setCategoriaObjetivo("vestibular")}
-                  className={`p-4 rounded-xl border text-left transition-colors flex flex-col justify-between gap-3 ${
-                    categoriaObjetivo === "vestibular"
-                      ? "border-[var(--marker-blue-border)] bg-[var(--marker-blue-dim)] dark:border-[var(--marker-amber-border)] dark:bg-[var(--marker-amber-dim)] shadow-sm"
-                      : "border-[var(--border-subtle)] hover:border-[var(--border-default)] bg-[var(--bg-elevated)]"
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="inline-flex items-center justify-center"><BookOpen size={22} className="text-[var(--marker-blue)] dark:text-[var(--marker-amber)]" /></span>
-                    <span
-                      className={`w-4 h-4 rounded-full border flex items-center justify-center ${
-                        categoriaObjetivo === "vestibular"
-                          ? "lemmas-gold-cta border-transparent"
-                          : "border-[var(--border-default)]"
-                      }`}
-                    >
-                      {categoriaObjetivo === "vestibular" && <Check size={10} className="stroke-[3]" />}
-                    </span>
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-xs sm:text-sm text-[var(--ink-primary)]">
-                      ENEM / Vestibular
-                    </h3>
-                    <p className="text-[11px] text-[var(--ink-secondary)]">
-                      ENEM, Fuvest, Unicamp, UERJ e vestibulares regionais.
-                    </p>
-                  </div>
-                </button>
-
-                {/* 3. Professor / Educador */}
-                <button
-                  type="button"
-                  onClick={() => setCategoriaObjetivo("professor")}
-                  className={`p-4 rounded-xl border text-left transition-colors flex flex-col justify-between gap-3 ${
-                    categoriaObjetivo === "professor"
-                      ? "border-[var(--marker-blue-border)] bg-[var(--marker-blue-dim)] dark:border-[var(--marker-amber-border)] dark:bg-[var(--marker-amber-dim)] shadow-sm"
-                      : "border-[var(--border-subtle)] hover:border-[var(--border-default)] bg-[var(--bg-elevated)]"
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="inline-flex items-center justify-center"><GraduationCap size={22} className="text-[var(--marker-blue)] dark:text-[var(--marker-amber)]" /></span>
-                    <span
-                      className={`w-4 h-4 rounded-full border flex items-center justify-center ${
-                        categoriaObjetivo === "professor"
-                          ? "lemmas-gold-cta border-transparent"
-                          : "border-[var(--border-default)]"
-                      }`}
-                    >
-                      {categoriaObjetivo === "professor" && <Check size={10} className="stroke-[3]" />}
-                    </span>
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-xs sm:text-sm text-[var(--ink-primary)]">
-                      Professor / Educador
-                    </h3>
-                    <p className="text-[11px] text-[var(--ink-secondary)]">
-                      Criação de listas, banco de lemas e suporte didático.
-                    </p>
-                  </div>
-                </button>
-
-                {/* 4. Uso Profissional / Autoaperfeiçoamento */}
-                <button
-                  type="button"
-                  onClick={() => setCategoriaObjetivo("profissional")}
-                  className={`p-4 rounded-xl border text-left transition-colors flex flex-col justify-between gap-3 ${
-                    categoriaObjetivo === "profissional"
-                      ? "border-[var(--marker-blue-border)] bg-[var(--marker-blue-dim)] dark:border-[var(--marker-amber-border)] dark:bg-[var(--marker-amber-dim)] shadow-sm"
-                      : "border-[var(--border-subtle)] hover:border-[var(--border-default)] bg-[var(--bg-elevated)]"
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="inline-flex items-center justify-center"><Briefcase size={22} className="text-[var(--marker-blue)] dark:text-[var(--marker-amber)]" /></span>
-                    <span
-                      className={`w-4 h-4 rounded-full border flex items-center justify-center ${
-                        categoriaObjetivo === "profissional"
-                          ? "lemmas-gold-cta border-transparent"
-                          : "border-[var(--border-default)]"
-                      }`}
-                    >
-                      {categoriaObjetivo === "profissional" && <Check size={10} className="stroke-[3]" />}
-                    </span>
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-xs sm:text-sm text-[var(--ink-primary)]">
-                      Uso Profissional & IA
-                    </h3>
-                    <p className="text-[11px] text-[var(--ink-secondary)]">
-                      Ciência de Dados, Finanças, Engenharia e Pesquisa.
-                    </p>
-                  </div>
-                </button>
-              </div>
-
-              {/* Subcampos correspondentes à categoria selecionada */}
-              <div className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-3">
-                {categoriaObjetivo === "militar" && (
-                  <div className="space-y-2">
-                    <label className="text-xs font-bold text-[var(--ink-primary)] block">
-                      Selecione seus concursos-alvo (múltipla escolha):
-                    </label>
-                    <div className="flex flex-wrap gap-1.5">
-                      {CONCURSOS_MILITARES.map((c) => {
-                        const ativo = concursosSelecionados.includes(c);
-                        return (
-                          <button
-                            key={c}
-                            type="button"
-                            onClick={() => toggleConcurso(c)}
-                            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 ${
-                              ativo
-                                ? "lemmas-gold-cta font-bold"
-                                : "bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
-                            }`}
-                          >
-                            <span>{c}</span>
-                            {ativo && <Check size={12} className="stroke-[3]" />}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                {categoriaObjetivo === "vestibular" && (
-                  <div className="space-y-4">
-                    <div className="space-y-1.5">
-                      <label className="text-xs font-bold text-[var(--ink-primary)] block">
-                        Status Atual:
-                      </label>
-                      <div className="flex gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setStatusVestibular("medio")}
-                          className={`flex-1 py-2 px-3 rounded-lg text-xs font-semibold border transition-colors ${
-                            statusVestibular === "medio"
-                              ? "lemmas-gold-cta border-transparent font-bold"
-                              : "border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
-                          }`}
-                        >
-                          Cursando Ensino Médio
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setStatusVestibular("cursinho")}
-                          className={`flex-1 py-2 px-3 rounded-lg text-xs font-semibold border transition-colors ${
-                            statusVestibular === "cursinho"
-                              ? "lemmas-gold-cta border-transparent font-bold"
-                              : "border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
-                          }`}
-                        >
-                          Pré-Vestibular / Concurseiro
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="space-y-2">
-                      <label className="text-xs font-bold text-[var(--ink-primary)] block">
-                        Vestibulares Foco:
-                      </label>
-                      <div className="flex flex-wrap gap-1.5">
-                        {FOCOS_VESTIBULAR.map((v) => {
-                          const ativo = focosVestibular.includes(v);
-                          return (
-                            <button
-                              key={v}
-                              type="button"
-                              onClick={() => toggleVestibular(v)}
-                              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 ${
-                                ativo
-                                  ? "lemmas-gold-cta font-bold"
-                                  : "bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
-                              }`}
-                            >
-                              <span>{v}</span>
-                              {ativo && <Check size={12} className="stroke-[3]" />}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {categoriaObjetivo === "professor" && (
-                  <div className="space-y-3">
-                    <div className="space-y-1">
-                      <label className="text-xs font-bold text-[var(--ink-primary)] block">
-                        Segmento de Atuação:
-                      </label>
-                      <select
-                        value={segmentoProfessor}
-                        onChange={(e) => setSegmentoProfessor(e.target.value)}
-                        className="w-full px-3 py-2 text-xs rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--ink-primary)]"
-                      >
-                        {SEGMENTOS_PROFESSOR.map((s) => (
-                          <option key={s} value={s}>
-                            {s}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div className="space-y-1">
-                      <label className="text-xs font-semibold text-[var(--ink-secondary)] block">
-                        Instituição de Ensino (Opcional):
-                      </label>
-                      <input
-                        type="text"
-                        value={instituicaoProfessor}
-                        onChange={(e) => setInstituicaoProfessor(e.target.value)}
-                        placeholder="Ex: Colégio Pedro II, Escola Militar..."
-                        className="w-full px-3 py-2 text-xs rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]"
-                      />
-                    </div>
-                  </div>
-                )}
-
-                {categoriaObjetivo === "profissional" && (
-                  <div className="space-y-2">
-                    <label className="text-xs font-bold text-[var(--ink-primary)] block">
-                      Segmento de Atuação / Foco Analítico:
-                    </label>
-                    <select
-                      value={segmentoProfissional}
-                      onChange={(e) => setSegmentoProfissional(e.target.value)}
-                      className="w-full px-3 py-2 text-xs rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--ink-primary)]"
-                    >
-                      {SEGMENTOS_PROFISSIONAL.map((s) => (
-                        <option key={s} value={s}>
-                          {s}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                )}
-              </div>
-
-              {/* Botões de Ação */}
-              <div className="pt-4 flex items-center justify-between">
-                <button
-                  type="button"
-                  onClick={() => setEtapa(1)}
-                  className="px-4 py-2.5 rounded-xl border border-[var(--border-subtle)] text-[var(--ink-secondary)] text-xs font-semibold hover:bg-[var(--bg-elevated)] hover:text-[var(--ink-primary)] transition-colors flex items-center gap-1.5"
-                >
-                  <ArrowLeft size={14} /> Voltar à Escolaridade
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleConcluir}
-                  disabled={salvando}
-                  className="lemmas-gold-cta py-3 px-6 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-2 shadow-md transition-transform hover:scale-[1.01]"
-                >
-                  {salvando ? (
-                    <>
-                      <Loader2 size={16} className="animate-spin" /> Concluindo...
-                    </>
-                  ) : (
-                    <>
-                      Concluir e Começar a Estudar <CheckCircle2 size={16} />
-                    </>
-                  )}
-                </button>
-              </div>
-            </div>
+              </label>
+              <label className="at-campo">
+                Curso
+                <input
+                  className="at-entrada"
+                  type="text"
+                  value={cursoGraduacao}
+                  onChange={(e) => setCursoGraduacao(e.target.value)}
+                  placeholder="Matemática, Engenharia"
+                />
+              </label>
+            </>
           )}
+
+          <button type="submit" className="at-botao">
+            Continuar
+          </button>
+        </form>
+      </Entrada>
+    );
+  }
+
+  return (
+    <Entrada
+      key="2"
+      passo={2}
+      lado={
+        <div>
+          <h2>O que muda com isso</h2>
+          <ol className="at-rota">
+            <li>Seu painel abre com questões do seu objetivo e, depois, com seus números e o que rever.</li>
+            <li>O banco também mostra essas questões na frente.</li>
+            <li>O resto do acervo continua aberto. Dá para trocar de objetivo no perfil.</li>
+          </ol>
+        </div>
+      }
+    >
+      <h1 ref={titulo} tabIndex={-1}>
+        O que te traz aqui?
+      </h1>
+      <p>Escolha o principal. Os outros continuam valendo.</p>
+
+      <div className="mt-7 grid gap-7">
+        <fieldset>
+          <legend className="sr-only">Objetivo</legend>
+          {OBJETIVOS.map((o) => (
+            <label key={o.id} className="at-opcao">
+              <input type="radio" name="objetivo" checked={categoriaObjetivo === o.id} onChange={() => { setCategoriaObjetivo(o.id); setFaltaObjetivo(false); }} />
+              <span>
+                <b className="block text-lg">{o.nome}</b>
+                <span className="at-apoio">{o.detalhe}</span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+
+        {categoriaObjetivo === "militar" && marcaveis("Quais provas?", CONCURSOS_MILITARES, concursosSelecionados, toggleConcurso)}
+
+        {categoriaObjetivo === "vestibular" && (
+          <>
+            {marcaveis("Quais provas?", FOCOS_VESTIBULAR, focosVestibular, toggleVestibular)}
+            <fieldset>
+              <legend className="mb-2 font-medium">Você está</legend>
+              <div className="at-seg max-w-[440px]">
+                <button type="button" aria-pressed={statusVestibular === "medio"} onClick={() => setStatusVestibular("medio")}>
+                  No ensino médio
+                </button>
+                <button type="button" aria-pressed={statusVestibular === "cursinho"} onClick={() => setStatusVestibular("cursinho")}>
+                  No cursinho
+                </button>
+              </div>
+            </fieldset>
+          </>
+        )}
+
+        {categoriaObjetivo === "faculdade" && marcaveis("Quais matérias?", MATERIAS_FACULDADE, materiasFaculdade, toggleMateria)}
+
+        {categoriaObjetivo === "professor" && (
+          <div className="grid max-w-[440px] gap-[18px]">
+            <label className="at-campo">
+              Para quem você dá aula
+              <select className="at-entrada" value={segmentoProfessor} onChange={(e) => setSegmentoProfessor(e.target.value)}>
+                {SEGMENTOS_PROFESSOR.map((item) => (
+                  <option key={item}>{item}</option>
+                ))}
+              </select>
+            </label>
+            <label className="at-campo">
+              Onde, se quiser contar
+              <input className="at-entrada" type="text" value={instituicaoProfessor} onChange={(e) => setInstituicaoProfessor(e.target.value)} placeholder="Colégio Pedro II" />
+            </label>
+          </div>
+        )}
+
+        {categoriaObjetivo === "profissional" && (
+          <label className="at-campo max-w-[440px]">
+            Para quê?
+            <select className="at-entrada" value={segmentoProfissional} onChange={(e) => setSegmentoProfissional(e.target.value)}>
+              {SEGMENTOS_PROFISSIONAL.map((item) => (
+                <option key={item}>{item}</option>
+              ))}
+            </select>
+          </label>
+        )}
+
+        {faltaObjetivo && (
+          <p role="alert" className="at-aviso" data-erro>
+            Escolha um objetivo para o painel abrir com as questões certas.
+          </p>
+        )}
+        {erroSalvar && (
+          <p role="alert" className="at-aviso" data-erro>
+            {erroSalvar}
+          </p>
+        )}
+        <div className="flex flex-wrap items-center gap-x-7 gap-y-2">
+          <button type="button" onClick={handleConcluir} disabled={salvando} className="at-botao">
+            {salvando ? "Salvando" : "Começar"}
+          </button>
+          <button type="button" onClick={() => setEtapa(1)} className="at-texto">
+            Voltar
+          </button>
         </div>
       </div>
-    </BoardFrame>
+    </Entrada>
   );
 }
-
-
-
-
-
-
-

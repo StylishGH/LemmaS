@@ -1,55 +1,39 @@
 "use client";
 
-import React, { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useRef, useMemo, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { 
-  GraduationCap, 
-  Target, 
-  Save, 
-  ShieldCheck, 
-  Cpu, 
-  CheckCircle2, 
-  Flame, 
-  Check,
-  User,
-  LogIn,
-  LogOut,
-  Info,
-  Sparkles,
-  CreditCard,
-  Loader2,
-  Camera,
-  Trash2,
-  BookOpen,
-  Layers,
-  HelpCircle,
-  X,
-  Search,
-  Compass,
-  Award,
-  Binary,
-  AlertTriangle,
-  Crown,
-  Clock,
-  ArrowRight,
-  Filter,
-  CheckCheck,
-  Lightbulb
-} from "lucide-react";
-import CommunityAliasField from "@/components/community/CommunityAliasField";
-import { useUserProfile, getInitials, inferirMotivacoes } from "@/lib/use-user";
 import { AdminAnalyticsShortcut } from "@/components/AdminAnalyticsShortcut";
-import {
-  TRILHAS_MOTIVACOES,
-  TRILHAS_CONCEITUAIS_CATALOGO,
-  BANCAS_EXAMES_CATALOGO,
-  calcularRecomendacoesConceituais,
-  calcularRecomendacoesBancas,
-  RecomendacaoPedagogica,
-  RecomendacaoBanca,
-  getTopicLabel,
-  getObjectiveLabel
-} from "@/lib/pedagogical-engine";
+import { Janela } from "@/components/atlas/Janela";
+import { JEITOS, OBJETIVO, type Jeito } from "@/components/atlas/perfil/jeitos";
+import s from "@/components/atlas/perfil/perfil.module.css";
+import { Plano } from "@/components/atlas/perfil/Plano";
+import { Simbolos } from "@/components/atlas/perfil/Simbolos";
+import CommunityAliasField from "@/components/community/CommunityAliasField";
+import { MathText } from "@/components/math/MathDisplay";
+import { useUserProfile, getInitials } from "@/lib/use-user";
+import { inferirMotivacoes } from "@/lib/objetivos";
+import { TRILHAS_MOTIVACOES, calcularRecomendacoesConceituais, calcularRecomendacoesBancas } from "@/lib/pedagogical-engine";
+
+/** Os comentários mandam para cá quem ainda não escolheu o apelido. */
+const ANCORA_APELIDO = "#apelido-comunidade";
+const semAssinatura = () => () => {};
+const mostrarSePedido = (el: HTMLElement | null) => {
+  if (el && window.location.hash === ANCORA_APELIDO) el.scrollIntoView({ block: "center" });
+};
+
+const ABAS = [
+  { id: "objetivo", nome: "Objetivo", titulo: "Para que você estuda", texto: "O painel e o banco usam isto para escolher o que mostrar primeiro." },
+  { id: "plano", nome: "Matérias e provas", titulo: "O que entra no seu plano", texto: "Marque só o que você quer estudar. A ordem segue o seu objetivo e o que cada matéria pede antes." },
+  { id: "dicas", nome: "Dicas", titulo: "Como a IA te ajuda", texto: "O jeito muda a explicação. A resposta continua sendo sua." },
+  { id: "conta", nome: "Conta", titulo: "Sua conta", texto: "" },
+] as const;
+type Aba = (typeof ABAS)[number]["id"];
+
+const MINUTOS = Array.from({ length: 12 }, (_, i) => (i + 1) * 15);
+const METAS = Array.from({ length: 10 }, (_, i) => (i + 1) * 5);
+/** Mantém na lista o valor que já veio do banco, mesmo fora das opções. */
+const comValor = <T,>(opcoes: T[], atual: T) => (!atual || opcoes.includes(atual) ? opcoes : [atual, ...opcoes]);
+const maiuscula = (t: string) => t.replace(/^(o|a) /, "").replace(" e a ", " e ").replace(/^./, (c) => c.toUpperCase());
 
 const ESCOLARIDADE_OPCOES = [
   "Ensino Médio (em andamento / concluído)",
@@ -74,7 +58,7 @@ const FACULDADES_BRASIL = [
   "Outra Instituição"
 ];
 
-function compressAvatar(file: File, maxSize = 256): Promise<string> {
+function compressAvatar(file: File, maxSize = 192): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = (e) => {
@@ -90,7 +74,7 @@ function compressAvatar(file: File, maxSize = 256): Promise<string> {
         } else {
           if (height > maxSize) {
             width = Math.round((width * maxSize) / height);
-            width = maxSize;
+            height = maxSize;
           }
         }
         const canvas = document.createElement("canvas");
@@ -102,7 +86,13 @@ function compressAvatar(file: File, maxSize = 256): Promise<string> {
           return;
         }
         ctx.drawImage(img, 0, 0, width, height);
-        resolve(canvas.toDataURL("image/webp", 0.85));
+        const webp = canvas.toDataURL("image/webp", 0.85);
+        if (webp.startsWith("data:image/webp")) return resolve(webp);
+        // O Safari não grava WebP e devolve PNG, bem mais pesado. No JPEG o fundo transparente viraria preto
+        ctx.globalCompositeOperation = "destination-over";
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(0, 0, width, height);
+        resolve(canvas.toDataURL("image/jpeg", 0.85));
       };
       img.onerror = () => reject(new Error("Falha ao processar imagem"));
       img.src = e.target?.result as string;
@@ -145,8 +135,10 @@ function calcularFocoSugerido(
 
 export default function PerfilPage() {
   const { profile, loading, saveProfile, logout } = useUserProfile();
-  const [activeTab, setActiveTab] = useState<"academico" | "concursos" | "engine">("concursos");
-  
+  const hash = useSyncExternalStore(semAssinatura, () => window.location.hash, () => "");
+  const [abaEscolhida, setAbaEscolhida] = useState<Aba | null>(null);
+  const aba = abaEscolhida ?? (hash === ANCORA_APELIDO ? "conta" : "objetivo");
+  const { titulo, texto } = ABAS.find((a) => a.id === aba)!;
   const [nome, setNome] = useState(profile.nome);
   const [email, setEmail] = useState(profile.email);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -168,7 +160,7 @@ export default function PerfilPage() {
   );
   
   // Preferência pedagógica do tutor MathAI (soberana sobre objetivos)
-  const [pedagogicalPreference, setPedagogicalPreference] = useState<'conceitual' | 'rigor_formal' | 'aplicado_ml' | 'competitivo'>('conceitual');
+  const [pedagogicalPreference, setPedagogicalPreference] = useState<Jeito>('conceitual');
   
   // Conteúdos selecionados explicitamente pelo estudante vs recomendações do motor
   const [selectedConceituais, setSelectedConceituais] = useState<string[]>(
@@ -181,12 +173,12 @@ export default function PerfilPage() {
   const [metaTipo, setMetaTipo] = useState<"questoes" | "sessoes">(profile.metaTipo || "questoes");
   const [metaQuestoesDia, setMetaQuestoesDia] = useState<number>(profile.metaQuestoesDia || 10);
   
-  // Visualizações e filtros da interface
-  const [filtroGrauRecomendacao, setFiltroGrauRecomendacao] = useState<"todas" | "prioritarias" | "complementares" | "futuras">("todas");
-  const [catalogoVisualizacao, setCatalogoVisualizacao] = useState<"recomendadas" | "conceituais" | "bancas" | "todas">("recomendadas");
-  const [buscaCatalogo, setBuscaCatalogo] = useState<string>("");
   const [focoCustomizado, setFocoCustomizado] = useState<string>("");
   const [salvo, setSalvo] = useState(false);
+  const [salvando, setSalvando] = useState(false);
+  const [erroSalvar, setErroSalvar] = useState<string | null>(null);
+  const [mudou, setMudou] = useState(false);
+  const [tirarFoto, setTirarFoto] = useState(false);
 
   const currentFoto = previewUrl || profile.fotoUrl;
   const lastLoadedUserRef = useRef<string | null>(null);
@@ -222,7 +214,7 @@ export default function PerfilPage() {
         setSelectedBancas(profile.concursosSelecionados || []);
         setSelectedConceituais(profile.conteudosSelecionados || profile.conceitosSelecionados || []);
         
-        const pref = profile.pedagogicalPreference as 'conceitual' | 'rigor_formal' | 'aplicado_ml' | 'competitivo';
+        const pref = profile.pedagogicalPreference as Jeito;
         if (['conceitual', 'rigor_formal', 'aplicado_ml', 'competitivo'].includes(pref)) {
           setPedagogicalPreference(pref);
         } else {
@@ -247,23 +239,6 @@ export default function PerfilPage() {
       objetivosSecundarios,
     });
   }, [objetivoPrincipal, objetivosSecundarios]);
-
-  const recomendacoesFiltradas = useMemo(() => {
-    if (filtroGrauRecomendacao === "todas") return recomendacoesConceituais;
-    if (filtroGrauRecomendacao === "prioritarias") return recomendacoesConceituais.filter((r) => r.categoria === "prioritaria");
-    if (filtroGrauRecomendacao === "complementares") return recomendacoesConceituais.filter((r) => r.categoria === "complementar");
-    if (filtroGrauRecomendacao === "futuras") return recomendacoesConceituais.filter((r) => r.categoria === "futura");
-    return recomendacoesConceituais;
-  }, [recomendacoesConceituais, filtroGrauRecomendacao]);
-
-  const contagensCategorias = useMemo(() => {
-    return {
-      prioritarias: recomendacoesConceituais.filter((r) => r.categoria === "prioritaria").length,
-      complementares: recomendacoesConceituais.filter((r) => r.categoria === "complementar").length,
-      futuras: recomendacoesConceituais.filter((r) => r.categoria === "futura").length,
-      total: recomendacoesConceituais.length,
-    };
-  }, [recomendacoesConceituais]);
 
   // Gestão de Objetivos (Etapa 1)
   const handleDefinirObjetivoPrincipal = (id: string) => {
@@ -305,37 +280,54 @@ export default function PerfilPage() {
     if (!file) return;
 
     if (!file.type.startsWith("image/")) {
-      alert("Por favor, selecione um arquivo de imagem válido (PNG, JPG, WebP).");
+      setFotoFeedback("Escolha uma imagem PNG, JPG ou WebP.");
       return;
     }
 
     try {
       setSalvandoFoto(true);
-      const dataUrl = await compressAvatar(file, 256);
+      const dataUrl = await compressAvatar(file);
       setPreviewUrl(dataUrl);
       setImgError(false);
       await saveProfile({ fotoUrl: dataUrl });
-      setFotoFeedback("Foto atualizada com sucesso!");
+      setFotoFeedback("Foto trocada.");
       setTimeout(() => setFotoFeedback(null), 3000);
     } catch (err) {
       console.error("Erro ao salvar foto de perfil:", err);
-      alert("Erro ao processar imagem. Tente uma foto menor.");
+      setFotoFeedback("Não deu para usar essa foto. Tente uma menor.");
     } finally {
       setSalvandoFoto(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
     }
   };
 
+  const handleEscolherSimbolo = async (imagem: string) => {
+    try {
+      setSalvandoFoto(true);
+      setPreviewUrl(imagem);
+      setImgError(false);
+      await saveProfile({ fotoUrl: imagem });
+      setFotoFeedback("Símbolo escolhido.");
+      setTimeout(() => setFotoFeedback(null), 3000);
+    } catch {
+      setPreviewUrl(null);
+      setFotoFeedback("Não deu para salvar agora. Tente de novo.");
+    } finally {
+      setSalvandoFoto(false);
+    }
+  };
+
   const handleRemoverFoto = async () => {
-    if (!confirm("Deseja remover sua foto de perfil e voltar para suas iniciais?")) return;
+    setTirarFoto(false);
     try {
       setSalvandoFoto(true);
       setPreviewUrl(null);
       await saveProfile({ fotoUrl: null });
-      setFotoFeedback("Foto removida!");
+      setFotoFeedback("Foto retirada.");
       setTimeout(() => setFotoFeedback(null), 3000);
     } catch (err) {
       console.error("Erro ao remover foto:", err);
+      setFotoFeedback("Não deu para tirar a foto agora. Tente de novo.");
     } finally {
       setSalvandoFoto(false);
     }
@@ -353,49 +345,46 @@ export default function PerfilPage() {
 
   const handleSalvar = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSalvando(true);
     const motivacoesConsolidadas = [
       ...(objetivoPrincipal ? [objetivoPrincipal] : []),
       ...objetivosSecundarios.filter((s) => s !== objetivoPrincipal),
     ];
 
-    await saveProfile({
-      nome,
-      email,
-      fotoUrl: currentFoto,
-      escolaridade,
-      faculdade,
-      semestre,
-      metaQuestoesDia,
-      disponibilidadeMinutos,
-      metaTipo,
-      objetivoPrincipal,
-      objetivosSecundarios,
-      conteudosSelecionados: selectedConceituais,
-      conteudosRecomendados: recomendacoesConceituais.map((r) => r.topicId),
-      concursosSelecionados: selectedBancas,
-      conceitosSelecionados: selectedConceituais,
-      motivacoesSelecionadas: motivacoesConsolidadas,
-      focoConcurso: focoFinal,
-      pedagogicalPreference,
-    });
+    setErroSalvar(null);
+    try {
+      await saveProfile({
+        nome,
+        email,
+        fotoUrl: currentFoto,
+        escolaridade,
+        faculdade,
+        semestre,
+        metaQuestoesDia,
+        disponibilidadeMinutos,
+        metaTipo,
+        objetivoPrincipal,
+        objetivosSecundarios,
+        conteudosSelecionados: selectedConceituais,
+        conteudosRecomendados: recomendacoesConceituais.map((r) => r.topicId),
+        concursosSelecionados: selectedBancas,
+        conceitosSelecionados: selectedConceituais,
+        motivacoesSelecionadas: motivacoesConsolidadas,
+        focoConcurso: focoFinal,
+        pedagogicalPreference,
+      });
+    } catch (err) {
+      setErroSalvar(err instanceof Error ? err.message : "Não deu para salvar agora. Tente de novo.");
+      return;
+    } finally {
+      setSalvando(false);
+    }
+    setMudou(false);
     setSalvo(true);
     setTimeout(() => setSalvo(false), 3000);
   };
 
   const userInitials = getInitials(nome);
-
-  // Filtragem para busca no catálogo
-  const catalogoFiltradoBusca = useMemo(() => {
-    if (!buscaCatalogo.trim()) return null;
-    const term = buscaCatalogo.toLowerCase().trim();
-    const conc = TRILHAS_CONCEITUAIS_CATALOGO.filter(
-      (c) => c.label.toLowerCase().includes(term) || (c.descricao && c.descricao.toLowerCase().includes(term))
-    );
-    const banc = BANCAS_EXAMES_CATALOGO.filter(
-      (b) => b.label.toLowerCase().includes(term) || b.categoriaOrigem.toLowerCase().includes(term)
-    );
-    return { conceituais: conc, bancas: banc };
-  }, [buscaCatalogo]);
 
   // Estimativa pedagógica realista de tempo por questão/sessão
   const tempoMedioEstimado = useMemo(() => {
@@ -405,44 +394,23 @@ export default function PerfilPage() {
 
   if (loading) {
     return (
-      <div className="max-w-xl mx-auto py-24 text-center space-y-4 animate-pulse text-[var(--ink-primary)]">
-        <div className="w-14 h-14 rounded-2xl bg-[var(--marker-blue-dim)] border border-[var(--marker-blue-border)] dark:bg-[var(--marker-amber-dim)] dark:border-[var(--marker-amber-border)] flex items-center justify-center mx-auto shadow-sm">
-          <Loader2 className="w-6 h-6 animate-spin text-[var(--marker-blue)] dark:text-[var(--marker-amber)]" />
-        </div>
-        <p className="text-xs text-[var(--ink-secondary)] font-sans">
-          Sincronizando perfil e preferências pedagógicas com a nuvem...
-        </p>
-      </div>
+      <p role="status" className="at-pagina at-apoio">
+        Buscando o seu perfil…
+      </p>
     );
   }
 
   if (profile.isGuest) {
     return (
-      <div className="max-w-xl mx-auto py-12 px-4 animate-fadeIn text-center space-y-6 text-[var(--ink-primary)]">
-        <div className="w-16 h-16 rounded-2xl bg-[var(--marker-blue-dim)] border border-[var(--marker-blue-border)] text-[var(--marker-blue)] dark:bg-[var(--marker-amber-dim)] dark:border-[var(--marker-amber-border)] dark:text-[var(--marker-amber)] flex items-center justify-center mx-auto shadow-sm">
-          <User className="w-8 h-8" />
-        </div>
-        <div className="space-y-3">
-          <h1 className="font-serif-math text-3xl font-bold tracking-tight">
-            Perfil de Estudante
-          </h1>
-          <p className="text-sm text-[var(--ink-secondary)] leading-relaxed font-sans max-w-md mx-auto">
-            Você não está conectado a nenhuma conta. Para personalizar seus objetivos pedagógicos, calibrar o tutor MathAI e sincronizar sua rotina na nuvem, entre na sua conta ou cadastre-se gratuitamente.
-          </p>
-        </div>
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
-          <Link
-            href="/login?tab=signup"
-            className="w-full sm:w-auto px-6 py-3 rounded-xl lemmas-gold-cta font-bold text-xs flex items-center justify-center gap-2 shadow-sm hover:scale-[1.02] transition-transform"
-          >
-            <span>Criar Conta Gratuita</span>
+      <div className="at-pagina">
+        <h1 className="at-titulo">O seu plano de estudo mora aqui</h1>
+        <p className="mt-4 max-w-[52ch]">Com uma conta você diz para o que estuda, escolhe o jeito das dicas e guarda o seu mapa de revisões. É grátis.</p>
+        <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
+          <Link href="/login?tab=signup" className="at-botao">
+            Criar conta
           </Link>
-          <Link
-            href="/login"
-            className="w-full sm:w-auto px-6 py-3 rounded-xl border border-[var(--border-default)] hover:bg-[var(--bg-elevated)] text-[var(--ink-primary)] font-semibold text-xs flex items-center justify-center gap-2 transition-colors"
-          >
-            <LogIn className="w-4 h-4" />
-            <span>Já tenho conta (Entrar)</span>
+          <Link href="/login" className="at-texto">
+            Já tenho conta
           </Link>
         </div>
       </div>
@@ -450,1131 +418,258 @@ export default function PerfilPage() {
   }
 
   return (
-    <div className="space-y-8 max-w-5xl mx-auto py-2 animate-fadeIn text-[var(--ink-primary)]">
-      {/* 1. HEADER DO PERFIL ESTILO EDITORIAL LEMMAS */}
-      <div className="lemmas-surface-card relative rounded-3xl overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 md:p-8 shadow-sm">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5">
-            {/* AVATAR COM FOTO E BOTÃO DE CÂMERA */}
-            <div className="relative group shrink-0">
-              <div 
-                onClick={() => fileInputRef.current?.click()}
-                className="w-20 h-20 sm:w-22 sm:h-22 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-default)] p-0.5 shadow-sm overflow-hidden relative cursor-pointer group-hover:scale-[1.02] transition-transform"
-                title="Clique para alterar sua foto de perfil"
-              >
-                {currentFoto && !imgError ? (
-                  <img
-                    src={currentFoto}
-                    alt={nome || "Foto de Perfil"}
-                    onError={() => setImgError(true)}
-                    className="w-full h-full rounded-[14px] object-cover"
-                  />
-                ) : (
-                  <div className="w-full h-full rounded-[14px] bg-[var(--bg-board)] flex items-center justify-center text-[var(--marker-blue)] dark:text-[var(--marker-amber)] font-black text-2xl tracking-wider font-serif-math">
-                    {userInitials}
-                  </div>
-                )}
-                {salvandoFoto && (
-                  <div className="absolute inset-0 bg-black/60 rounded-[14px] flex items-center justify-center z-20">
-                    <Loader2 className="w-6 h-6 text-[var(--marker-blue)] dark:text-[var(--marker-amber)] animate-spin" />
-                  </div>
-                )}
-                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-[10px] font-bold gap-1 rounded-[14px]">
-                  <Camera className="w-4 h-4 text-[var(--marker-blue)] dark:text-[var(--marker-amber)]" />
-                  <span>Trocar</span>
-                </div>
-              </div>
+    <div className="at-pagina">
+      <div className="at-seg at-vistas" role="group" aria-label="Partes do perfil">
+        {ABAS.map((a) => (
+          <button key={a.id} type="button" aria-pressed={aba === a.id} onClick={() => setAbaEscolhida(a.id)}>
+            {a.nome}
+          </button>
+        ))}
+      </div>
+      <header className={s.topo}>
+        <h1 className="at-titulo">{titulo}</h1>
+        {texto && <p className="at-apoio">{texto}</p>}
+      </header>
 
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={salvandoFoto}
-                className="lemmas-gold-cta absolute -bottom-1 -right-1 w-7 h-7 rounded-full flex items-center justify-center shadow-sm border-2 border-[var(--bg-card)] transition-transform hover:scale-110 cursor-pointer z-10"
-                title="Alterar foto de perfil"
-                aria-label="Alterar foto de perfil"
-              >
-                <Camera className="w-3.5 h-3.5 fill-current" />
+      {aba === "conta" && (
+        <div className={s.pessoa}>
+          <button type="button" className={s.foto} onClick={() => fileInputRef.current?.click()} disabled={salvandoFoto} aria-label="Trocar a foto do perfil">
+            {currentFoto && !imgError ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={currentFoto} alt="" onError={() => setImgError(true)} />
+            ) : (
+              userInitials
+            )}
+          </button>
+          <input ref={fileInputRef} type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={handleUploadFoto} className="hidden" />
+          <div>
+            <p>
+              <b>{nome || "Estudante"}</b>
+            </p>
+            <p className="at-apoio">
+              {email || "Sem e-mail cadastrado"}
+              {!profile.emailVerificado && ", ainda não confirmado"}
+            </p>
+            <div className="flex flex-wrap items-center gap-x-5">
+              <button type="button" className="at-texto" onClick={() => fileInputRef.current?.click()} disabled={salvandoFoto}>
+                {salvandoFoto ? "Salvando a foto…" : currentFoto ? "Trocar foto" : "Pôr uma foto"}
               </button>
-
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/png,image/jpeg,image/webp,image/gif"
-                onChange={handleUploadFoto}
-                className="hidden"
-              />
-            </div>
-
-            <div className="space-y-1">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="font-serif-math text-2xl md:text-3xl font-semibold text-[var(--ink-primary)] tracking-tight">
-                  {nome || "Estudante Convidado"}
-                </h1>
-                {profile.emailVerificado ? (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[var(--marker-green-dim)] border border-[var(--marker-green-border)] text-[var(--marker-green)] text-[11px] font-bold">
-                    <ShieldCheck className="w-3.5 h-3.5" /> E-mail Verificado
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[var(--marker-blue-dim)] border border-[var(--marker-blue-border)] text-[var(--marker-blue)] dark:bg-[var(--marker-amber-dim)] dark:border-[var(--marker-amber-border)] dark:text-[var(--marker-amber)] text-[11px] font-bold">
-                    <AlertTriangle className="w-3.5 h-3.5" /> E-mail Não Verificado
-                  </span>
-                )}
-              </div>
-              <p className="text-xs md:text-sm text-[var(--ink-secondary)] font-medium">
-                {escolaridade || "Ensino Superior"} • {faculdade || "Universidade"}
-              </p>
-              <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] text-[var(--ink-muted)]">
-                <span>{email || "Sem e-mail cadastrado"}</span>
-                <span>•</span>
-                <span className="font-mono tabular-nums text-[var(--marker-blue)] dark:text-[var(--marker-amber)] font-semibold">
-                  ID #{profile.id || "LEMMAS-STUDENT"}
-                </span>
-                <span>•</span>
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={salvandoFoto}
-                  className="inline-flex items-center gap-1 font-semibold text-[var(--marker-blue)] dark:text-[var(--marker-amber)] hover:underline cursor-pointer"
-                >
-                  <Camera className="w-3 h-3" />
-                  <span>{currentFoto ? "Alterar foto" : "Adicionar foto"}</span>
+              {currentFoto && (
+                <button type="button" className="at-texto" onClick={() => setTirarFoto(true)} disabled={salvandoFoto}>
+                  Tirar foto
                 </button>
-                {currentFoto && (
-                  <>
-                    <span>•</span>
-                    <button
-                      type="button"
-                      onClick={handleRemoverFoto}
-                      disabled={salvandoFoto}
-                      className="inline-flex items-center gap-1 font-semibold text-[var(--marker-red)] hover:underline cursor-pointer"
-                    >
-                      <Trash2 className="w-3 h-3" />
-                      <span>Remover foto</span>
-                    </button>
-                  </>
-                )}
-                {fotoFeedback && (
-                  <span className="text-[var(--marker-green)] font-bold ml-1 animate-fadeIn">
-                    ✓ {fotoFeedback}
-                  </span>
-                )}
-              </div>
+              )}
+              {fotoFeedback && <span role="status">{fotoFeedback}</span>}
             </div>
-          </div>
-
-          {/* CHIPS RÁPIDOS DE STATUS */}
-          <div className="flex sm:flex-col gap-2">
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[var(--marker-blue-dim)] border border-[var(--marker-blue-border)] text-xs font-bold text-[var(--marker-blue)] dark:bg-[var(--marker-amber-dim)] dark:border-[var(--marker-amber-border)] dark:text-[var(--marker-amber)]">
-              <Flame className="w-4 h-4 fill-current" />
-              <span>{profile.streakDias} {profile.streakDias === 1 ? "dia consecutivo" : "dias consecutivos"}</span>
-            </div>
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-xs font-bold text-[var(--ink-secondary)]">
-              <Target className="w-4 h-4 text-[var(--marker-blue)] dark:text-[var(--marker-amber)]" />
-              <span>Foco: {profile.focoConcurso || "Matemática Geral"}</span>
-            </div>
+            <p className="mt-3">Não quer mostrar o rosto? Use um símbolo.</p>
+            <Simbolos atual={currentFoto} ocupado={salvandoFoto} aoEscolher={handleEscolherSimbolo} />
+            <p className="at-apoio mt-2">A foto ou o símbolo aparece junto do seu apelido nos comentários, para todo mundo.</p>
           </div>
         </div>
-      </div>
+      )}
 
-      <CommunityAliasField />
-      <AdminAnalyticsShortcut />
-
-      {/* 2. NAVEGAÇÃO POR ABAS */}
-      <div className="flex border-b border-[var(--border-subtle)] gap-2 overflow-x-auto">
-        <button
-          type="button"
-          onClick={() => setActiveTab("concursos")}
-          className={`pb-3 px-4 text-xs md:text-sm font-semibold transition-colors relative flex items-center gap-2 shrink-0 ${
-            activeTab === "concursos"
-              ? "text-[var(--marker-blue)] dark:text-[var(--marker-amber)] border-b-2 border-[var(--marker-blue)] dark:border-[var(--marker-amber)] font-bold"
-              : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
-          }`}
-        >
-          <Target className="w-4 h-4" />
-          <span>Personalização Pedagógica Inteligente</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab("academico")}
-          className={`pb-3 px-4 text-xs md:text-sm font-semibold transition-colors relative flex items-center gap-2 shrink-0 ${
-            activeTab === "academico"
-              ? "text-[var(--marker-blue)] dark:text-[var(--marker-amber)] border-b-2 border-[var(--marker-blue)] dark:border-[var(--marker-amber)] font-bold"
-              : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
-          }`}
-        >
-          <GraduationCap className="w-4 h-4" />
-          <span>Formação & Dados Acadêmicos</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab("engine")}
-          className={`pb-3 px-4 text-xs md:text-sm font-semibold transition-colors relative flex items-center gap-2 shrink-0 ${
-            activeTab === "engine"
-              ? "text-[var(--marker-blue)] dark:text-[var(--marker-amber)] border-b-2 border-[var(--marker-blue)] dark:border-[var(--marker-amber)] font-bold"
-              : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
-          }`}
-        >
-          <Cpu className="w-4 h-4" />
-          <span>LEMMAS Core & MathAI</span>
-        </button>
-
-        <Link
-          href="/perfil/faturamento"
-          className="pb-3 px-4 text-xs md:text-sm font-semibold transition-colors relative flex items-center gap-2 text-[var(--ink-secondary)] hover:text-[var(--marker-blue)] dark:hover:text-[var(--marker-amber)] ml-auto sm:ml-0 shrink-0"
-        >
-          <CreditCard className="w-4 h-4 text-[var(--marker-blue)] dark:text-[var(--marker-amber)]" />
-          <span>Dados Fiscais & Faturamento</span>
-        </Link>
-      </div>
-
-      {/* 3. CONTEÚDO PRINCIPAL: 5 ETAPAS PROGRESSIVAS */}
-      <form onSubmit={handleSalvar} className="space-y-6">
-        {activeTab === "concursos" && (
-          <div className="lemmas-surface-card bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded-2xl p-6 md:p-8 space-y-10 shadow-sm">
-            
-            <div className="space-y-1">
-              <h2 className="font-serif-math text-2xl font-semibold text-[var(--ink-primary)]">
-                Personalização Pedagógica do Estudante
-              </h2>
-              <p className="text-xs text-[var(--ink-secondary)]">
-                Configure sua jornada em 5 etapas pedagógicas estruturadas: objetivos, modo do tutor, trilha recomendada com justificativas, catálogo avançado e rotina de estudos.
-              </p>
-            </div>
-
-            {/* ETAPA 1: OBJETIVOS (PRINCIPAL EXCLUSIVO + SECUNDÁRIOS OPCIONAIS) */}
-            <div className="space-y-5 pt-2">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
-                <div className="space-y-0.5">
-                  <label className="text-xs font-bold text-[var(--ink-primary)] uppercase tracking-wider flex items-center gap-2">
-                    <span className="w-5 h-5 rounded-full bg-[var(--marker-blue-dim)] text-[var(--marker-blue)] dark:bg-[var(--marker-amber-dim)] dark:text-[var(--marker-amber)] flex items-center justify-center text-[11px] font-mono tabular-nums font-bold">1</span>
-                    <span>Seus Objetivos de Estudo</span>
-                  </label>
-                  <p className="text-[11px] text-[var(--ink-secondary)]">
-                    Defina <strong>1 Objetivo Principal</strong> prioritário e, se desejar, adicione interesses secundários complementares.
-                  </p>
-                </div>
-                <div className="text-right">
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--marker-blue-dim)] text-[var(--marker-blue)] dark:bg-[var(--marker-amber-dim)] dark:text-[var(--marker-amber)] text-xs font-bold">
-                    <Crown className="w-3.5 h-3.5" />
-                    <span>Principal: {objetivoPrincipal ? getObjectiveLabel(objetivoPrincipal) : "Nenhum selecionado"}</span>
-                  </span>
-                </div>
-              </div>
-
-              {/* GRID DE SELEÇÃO DE OBJETIVOS */}
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                {TRILHAS_MOTIVACOES.map((trilha) => {
-                  const isPrincipal = objetivoPrincipal === trilha.id;
-                  const isSecundario = objetivosSecundarios.includes(trilha.id);
-                  const TrilhaIcon =
-                    trilha.id === "enem_vestibulares"
-                      ? GraduationCap
-                      : trilha.id === "concursos_publicos"
-                      ? ShieldCheck
-                      : trilha.id === "concursos_militares"
-                      ? Target
-                      : trilha.id === "superior_docencia"
-                      ? BookOpen
-                      : trilha.id === "data_science_ml"
-                      ? Binary
-                      : trilha.id === "olimpiadas_mat"
-                      ? Award
-                      : Compass;
-                  
-                  return (
-                    <div
-                      key={trilha.id}
-                      className={`p-4 rounded-2xl border transition-colors flex flex-col justify-between gap-3 text-xs select-none ${
-                        isPrincipal
-                          ? "bg-[var(--marker-blue-dim)] dark:bg-[var(--marker-amber-dim)] border-[var(--marker-blue-border)] dark:border-[var(--marker-amber-border)] shadow-sm ring-1 ring-[var(--marker-blue)]/30 dark:ring-[var(--marker-amber)]/30"
-                          : isSecundario
-                          ? "bg-[var(--bg-elevated)] border-[var(--marker-blue-border)] dark:border-[var(--marker-amber-border)]"
-                          : "bg-[var(--bg-elevated)] border-[var(--border-subtle)] hover:border-[var(--border-default)]"
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex items-center gap-2 font-bold text-[var(--ink-primary)]">
-                          <TrilhaIcon className="w-4 h-4 shrink-0 text-[var(--marker-blue)] dark:text-[var(--marker-amber)]" />
-                          <span className="text-xs font-bold">{trilha.titulo}</span>
-                        </div>
-                        {isPrincipal && (
-                          <span className="lemmas-gold-cta px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider flex items-center gap-1 shrink-0">
-                            <Crown className="w-3 h-3" />
-                            <span>Principal</span>
-                          </span>
-                        )}
-                        {isSecundario && (
-                          <span className="px-2 py-0.5 rounded-md bg-[var(--marker-blue-dim)] text-[var(--marker-blue)] dark:bg-[var(--marker-amber-dim)] dark:text-[var(--marker-amber)] text-[10px] font-bold uppercase tracking-wider shrink-0">
-                            Secundário
-                          </span>
-                        )}
-                      </div>
-
-                      <p className="text-[11px] text-[var(--ink-secondary)] leading-relaxed font-sans">
-                        {trilha.subtitulo}
-                      </p>
-
-                      {/* BOTÕES DE DEFINIÇÃO EXPLÍCITA */}
-                      <div className="flex items-center gap-2 pt-2 border-t border-[var(--border-subtle)]">
-                        <button
-                          type="button"
-                          onClick={() => handleDefinirObjetivoPrincipal(trilha.id)}
-                          className={`flex-1 py-1.5 px-2 rounded-lg text-[11px] font-bold transition-colors flex items-center justify-center gap-1 cursor-pointer ${
-                            isPrincipal
-                              ? "lemmas-gold-cta"
-                              : "bg-[var(--bg-subtle)] hover:bg-[var(--bg-card)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] border border-[var(--border-subtle)]"
-                          }`}
-                        >
-                          <Crown className="w-3 h-3" />
-                          <span>{isPrincipal ? "Objetivo Central" : "Definir Principal"}</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => handleToggleObjetivoSecundario(trilha.id)}
-                          disabled={isPrincipal}
-                          className={`py-1.5 px-2.5 rounded-lg text-[11px] font-semibold transition-colors flex items-center justify-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
-                            isSecundario
-                              ? "bg-[var(--marker-blue-dim)] text-[var(--marker-blue)] dark:bg-[var(--marker-amber-dim)] dark:text-[var(--marker-amber)] border border-[var(--marker-blue-border)] dark:border-[var(--marker-amber-border)]"
-                              : "hover:bg-[var(--bg-subtle)] text-[var(--ink-secondary)]"
-                          }`}
-                          title={isPrincipal ? "O objetivo principal já inclui priorização máxima" : "Adicionar como interesse secundário"}
-                        >
-                          {isSecundario ? <Check className="w-3 h-3 stroke-[2.5]" /> : "+"}
-                          <span>{isSecundario ? "Secundário" : "+ Secundário"}</span>
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* ETAPA 2: COMO DESEJA APRENDER (PREFERÊNCIA PEDAGÓGICA SOBERANA DO TUTOR MATHAI) */}
-            <div className="space-y-4 pt-4 border-t border-[var(--border-subtle)]">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div className="space-y-0.5">
-                  <label className="text-xs font-bold text-[var(--ink-primary)] uppercase tracking-wider flex items-center gap-2">
-                    <span className="w-5 h-5 rounded-full bg-[var(--marker-blue-dim)] text-[var(--marker-blue)] dark:bg-[var(--marker-amber-dim)] dark:text-[var(--marker-amber)] flex items-center justify-center text-[11px] font-mono tabular-nums font-bold">2</span>
-                    <span>Como Deseja Aprender (Tutor Socrático MathAI)</span>
-                  </label>
-                  <p className="text-[11px] text-[var(--ink-secondary)]">
-                    Defina a abordagem didática das dicas socráticas. Sua escolha é <strong>soberana</strong> e nunca será substituída automaticamente.
-                  </p>
-                </div>
-                <span className="text-[11px] px-2.5 py-1 rounded-full bg-[var(--marker-green-dim)] border border-[var(--marker-green-border)] text-[var(--marker-green)] font-bold flex items-center gap-1 self-start sm:self-auto">
-                  <ShieldCheck className="w-3.5 h-3.5" />
-                  <span>Escolha Manual Soberana</span>
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                {[
-                  {
-                    id: "conceitual" as const,
-                    titulo: "Conceitual & Intuitivo",
-                    Icon: Lightbulb,
-                    badge: "Padrão Pedagógico",
-                    descricao: "Começa pela intuição geométrica e numérica, exemplos pertinentes e explicação do porquê antes da formalização abstrata.",
-                  },
-                  {
-                    id: "rigor_formal" as const,
-                    titulo: "Rigor Formal & Axiomas",
-                    Icon: BookOpen,
-                    badge: "Ensino Superior / Licenciatura",
-                    descricao: "Identifica definições axiomáticas com precisão, hipóteses formais, teoremas e lemas estruturais passo a passo.",
-                  },
-                  {
-                    id: "aplicado_ml" as const,
-                    titulo: "Aplicado a Dados & ML",
-                    Icon: Binary,
-                    badge: "Data Science & IA",
-                    descricao: "Conecta conceitos matemáticos a matrizes, espaços vetoriais, otimização convexa, gradientes e modelos de Machine Learning.",
-                  },
-                  {
-                    id: "competitivo" as const,
-                    titulo: "Competitivo & Eficiente",
-                    Icon: Flame,
-                    badge: "Bancas Militares & Concursos",
-                    descricao: "Destaca o 'pulo do gato', atalhos algébricos, padrões de bancas de alta pressão e técnicas de eliminação ágil.",
-                  },
-                ].map((modo) => {
-                  const isSelected = pedagogicalPreference === modo.id;
-                  const ModoIcon = modo.Icon;
-                  return (
-                    <div
-                      key={modo.id}
-                      onClick={() => setPedagogicalPreference(modo.id)}
-                      className={`p-4 rounded-2xl border cursor-pointer transition-colors flex flex-col justify-between gap-2.5 text-xs select-none ${
-                        isSelected
-                          ? "bg-[var(--marker-blue-dim)] dark:bg-[var(--marker-amber-dim)] border-[var(--marker-blue-border)] dark:border-[var(--marker-amber-border)] shadow-sm ring-1 ring-[var(--marker-blue)]/20 dark:ring-[var(--marker-amber)]/20"
-                          : "bg-[var(--bg-elevated)] border-[var(--border-subtle)] hover:border-[var(--border-default)]"
-                      }`}
-                    >
-                      <div className="space-y-1.5">
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-1.5 font-bold text-[var(--ink-primary)]">
-                            <ModoIcon className="w-4 h-4 shrink-0 text-[var(--marker-blue)] dark:text-[var(--marker-amber)]" />
-                            <span className="text-xs font-bold">{modo.titulo}</span>
-                          </div>
-                          <div className={`w-4 h-4 rounded-md border shrink-0 flex items-center justify-center transition-colors ${
-                            isSelected ? "lemmas-gold-cta border-transparent font-bold" : "border-[var(--border-default)]"
-                          }`}>
-                            {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
-                          </div>
-                        </div>
-                        <span className="inline-block text-[10px] font-semibold text-[var(--marker-blue)] dark:text-[var(--marker-amber)]">
-                          {modo.badge}
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-[var(--ink-secondary)] leading-relaxed font-sans">
-                        {modo.descricao}
-                      </p>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* ETAPA 3: SUA TRILHA SUGERIDA (MOTOR DETERMINÍSTICO E EXPLICÁVEL V1) */}
-            <div className="space-y-5 pt-4 border-t border-[var(--border-subtle)]">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="space-y-0.5">
-                  <label className="text-xs font-bold text-[var(--ink-primary)] uppercase tracking-wider flex items-center gap-2">
-                    <span className="w-5 h-5 rounded-full bg-[var(--marker-blue-dim)] text-[var(--marker-blue)] dark:bg-[var(--marker-amber-dim)] dark:text-[var(--marker-amber)] flex items-center justify-center text-[11px] font-mono tabular-nums font-bold">3</span>
-                    <span>Sua Trilha Sugerida (Motor Pedagógico Explicável)</span>
-                  </label>
-                  <p className="text-[11px] text-[var(--ink-secondary)]">
-                    Sugestões calculadas por relevância, pré-requisitos e acervo real. As matérias <strong>não são selecionadas automaticamente</strong>: você decide o que adicionar.
-                  </p>
-                </div>
-
-                {/* FILTROS POR GRAU DE PRIORIDADE */}
-                <div className="flex items-center gap-1.5 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] p-1 rounded-xl text-[11px] font-semibold">
-                  <button
-                    type="button"
-                    onClick={() => setFiltroGrauRecomendacao("todas")}
-                    className={`px-2.5 py-1 rounded-lg transition-colors ${
-                      filtroGrauRecomendacao === "todas"
-                        ? "bg-[var(--bg-card)] border border-[var(--border-subtle)] shadow-xs text-[var(--marker-blue)] dark:text-[var(--marker-amber)] font-bold"
-                        : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
-                    }`}
-                  >
-                    Todas ({contagensCategorias.total})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setFiltroGrauRecomendacao("prioritarias")}
-                    className={`px-2.5 py-1 rounded-lg transition-colors ${
-                      filtroGrauRecomendacao === "prioritarias"
-                        ? "bg-[var(--bg-card)] border border-[var(--border-subtle)] shadow-xs text-[var(--marker-green)] font-bold"
-                        : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
-                    }`}
-                  >
-                    Prioritárias ({contagensCategorias.prioritarias})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setFiltroGrauRecomendacao("complementares")}
-                    className={`px-2.5 py-1 rounded-lg transition-colors ${
-                      filtroGrauRecomendacao === "complementares"
-                        ? "bg-[var(--bg-card)] border border-[var(--border-subtle)] shadow-xs text-[var(--marker-blue)] font-bold"
-                        : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
-                    }`}
-                  >
-                    Complementares ({contagensCategorias.complementares})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setFiltroGrauRecomendacao("futuras")}
-                    className={`px-2.5 py-1 rounded-lg transition-colors ${
-                      filtroGrauRecomendacao === "futuras"
-                        ? "bg-[var(--bg-card)] border border-[var(--border-subtle)] shadow-xs text-[var(--marker-amber)] font-bold"
-                        : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
-                    }`}
-                  >
-                    Futuras ({contagensCategorias.futuras})
-                  </button>
-                </div>
-              </div>
-
-              {/* CARDS EXPLICÁVEIS DE DISCIPLINAS SUGERIDAS */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                {recomendacoesFiltradas.map((rec) => {
-                  const jaSelecionado = selectedConceituais.includes(rec.titulo);
-                  const isPrioritaria = rec.categoria === "prioritaria";
-                  const isComplementar = rec.categoria === "complementar";
-
-                  return (
-                    <div
-                      key={rec.topicId}
-                      className={`p-4 rounded-2xl border transition-colors flex flex-col justify-between gap-3 text-xs ${
-                        jaSelecionado
-                          ? "bg-[var(--marker-blue-dim)] dark:bg-[var(--marker-amber-dim)] border-[var(--marker-blue-border)] dark:border-[var(--marker-amber-border)]"
-                          : "bg-[var(--bg-elevated)] border-[var(--border-subtle)]"
-                      }`}
-                    >
-                      <div className="space-y-2">
-                        {/* HEADER DO CARD COM CATEGORIA E SCORE */}
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2">
-                            <span className="font-serif-math font-bold text-sm text-[var(--ink-primary)]">
-                              {rec.titulo}
-                            </span>
-                            <span className="text-[10px] text-[var(--ink-muted)]">
-                              • {rec.categoriaOrigem}
-                            </span>
-                          </div>
-
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            {isPrioritaria && (
-                              <span className="px-2 py-0.5 rounded-md bg-[var(--marker-green-dim)] text-[var(--marker-green)] font-bold text-[10px] uppercase tracking-wider">
-                                Prioritária
-                              </span>
-                            )}
-                            {isComplementar && (
-                              <span className="px-2 py-0.5 rounded-md bg-[var(--marker-blue-dim)] text-[var(--marker-blue)] font-bold text-[10px] uppercase tracking-wider">
-                                Complementar
-                              </span>
-                            )}
-                            {rec.categoria === "futura" && (
-                              <span className="px-2 py-0.5 rounded-md bg-[var(--marker-amber-dim)] text-[var(--marker-amber)] font-bold text-[10px] uppercase tracking-wider">
-                                Trilha Futura
-                              </span>
-                            )}
-                            <span className="px-2 py-0.5 rounded-md bg-[var(--bg-subtle)] text-[var(--ink-secondary)] font-mono tabular-nums text-[10px] font-bold">
-                              {rec.score} pts
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* DESCRIÇÃO RÁPIDA */}
-                        {rec.descricao && (
-                          <p className="text-[11px] text-[var(--ink-secondary)] font-sans leading-relaxed">
-                            {rec.descricao}
-                          </p>
-                        )}
-
-                        {/* MOTIVOS E JUSTIFICATIVAS PEDAGÓGICAS EXPLICÁVEIS */}
-                        <div className="p-2.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)] space-y-1">
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--ink-muted)] flex items-center gap-1">
-                            <Sparkles className="w-3 h-3 text-[var(--marker-blue)] dark:text-[var(--marker-amber)]" />
-                            <span>Por que recomendamos:</span>
-                          </span>
-                          <ul className="space-y-1 text-[11px] text-[var(--ink-secondary)] font-sans">
-                            {rec.motivos.map((motivo, idx) => (
-                              <li key={idx} className="flex items-start gap-1.5 leading-snug">
-                                <span className="text-[var(--marker-blue)] dark:text-[var(--marker-amber)] shrink-0 font-bold">›</span>
-                                <span>{motivo}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-
-                        {/* PRÉ-REQUISITOS PENDENTES (SE HOUVER) */}
-                        {rec.preRequisitosPendentes.length > 0 && (
-                          <div className="flex items-center gap-1.5 text-[10px] text-[var(--marker-amber)] font-medium">
-                            <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                            <span>Pré-requisitos conceituais recomendados: {rec.preRequisitosPendentes.map(getTopicLabel).join(", ")}</span>
-                          </div>
-                        )}
-                      </div>
-
-                      {/* RODAPÉ DO CARD COM STATUS DO ACERVO E BOTÃO DE ADICIONAR */}
-                      <div className="flex items-center justify-between gap-3 pt-2.5 border-t border-[var(--border-subtle)]">
-                        <div>
-                          {rec.disponivel ? (
-                            <span className="text-[10px] text-[var(--marker-green)] font-bold font-mono tabular-nums">
-                              ✓ {rec.quantidadeQuestoes} questões ativas
-                            </span>
-                          ) : (
-                            <span className="text-[10px] text-[var(--ink-muted)] font-medium">
-                              Trilha teórica planejada
-                            </span>
-                          )}
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={() => toggleConceitoSelecionado(rec.titulo)}
-                          className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs ${
-                            jaSelecionado
-                              ? "bg-[var(--marker-green-dim)] border border-[var(--marker-green-border)] text-[var(--marker-green)] hover:opacity-90"
-                              : "lemmas-gold-cta"
-                          }`}
-                        >
-                          {jaSelecionado ? (
-                            <>
-                              <CheckCheck className="w-3.5 h-3.5" />
-                              <span>No meu plano (Remover)</span>
-                            </>
-                          ) : (
-                            <>
-                              <span>+ Adicionar ao Plano</span>
-                            </>
-                          )}
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* BANCAS RECOMENDADAS PELO MOTOR */}
-              <div className="space-y-3 pt-4 border-t border-[var(--border-subtle)]">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-secondary)] flex items-center gap-1.5">
-                  <Award className="w-3.5 h-3.5 text-[var(--marker-blue)] dark:text-[var(--marker-amber)]" />
-                  <span>Bancas e Exames Recomendados para o seu Objetivo</span>
-                </span>
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
-                  {recomendacoesBancas.slice(0, 6).map((b) => {
-                    const isSelected = selectedBancas.includes(b.label);
-                    return (
-                      <div
-                        key={b.bancaId}
-                        className={`p-3 rounded-xl border text-left transition-colors flex flex-col justify-between gap-2 ${
-                          isSelected
-                            ? "bg-[var(--marker-blue-dim)] dark:bg-[var(--marker-amber-dim)] border-[var(--marker-blue-border)] dark:border-[var(--marker-amber-border)] shadow-xs"
-                            : "bg-[var(--bg-elevated)] border-[var(--border-subtle)]"
-                        }`}
-                      >
-                        <div className="space-y-1">
-                          <div className="flex items-center justify-between gap-1">
-                            <span className="font-semibold text-xs truncate text-[var(--ink-primary)]">
-                              {b.label}
-                            </span>
-                            {isSelected && <Check className="w-3.5 h-3.5 shrink-0 stroke-[3] text-[var(--marker-blue)] dark:text-[var(--marker-amber)]" />}
-                          </div>
-                          <p className="text-[10px] text-[var(--ink-muted)] line-clamp-1">
-                            {b.motivos[0] || b.categoriaOrigem}
-                          </p>
-                        </div>
-
-                        <div className="flex items-center justify-between text-[10px] pt-1 border-t border-[var(--border-subtle)]">
-                          {b.disponivel ? (
-                            <span className="text-[var(--marker-green)] font-bold font-mono tabular-nums">
-                              ✓ {b.quantidadeQuestoes} q.
-                            </span>
-                          ) : (
-                            <span className="text-[var(--ink-muted)]">Planejada</span>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => toggleBancaSelecionada(b.label)}
-                            className="text-[10px] font-bold text-[var(--marker-blue)] dark:text-[var(--marker-amber)] hover:underline cursor-pointer"
-                          >
-                            {isSelected ? "Remover" : "+ Adicionar"}
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-
-            {/* ETAPA 4: AJUSTES AVANÇADOS & CATÁLOGO COMPLETO */}
-            <div className="space-y-5 pt-4 border-t border-[var(--border-subtle)]">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div className="space-y-0.5">
-                  <label className="text-xs font-bold text-[var(--ink-primary)] uppercase tracking-wider flex items-center gap-2">
-                    <span className="w-5 h-5 rounded-full bg-[var(--marker-blue-dim)] text-[var(--marker-blue)] dark:bg-[var(--marker-amber-dim)] dark:text-[var(--marker-amber)] flex items-center justify-center text-[11px] font-mono tabular-nums font-bold">4</span>
-                    <span>Ajustes Avançados & Catálogo Amplo</span>
-                  </label>
-                  <p className="text-[11px] text-[var(--ink-secondary)]">
-                    Explore o acervo completo, selecione bancas específicas ou defina um foco customizado para a barra superior.
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-[11px] text-[var(--ink-muted)] font-medium font-mono tabular-nums">
-                    {selectedConceituais.length} disciplinas, {selectedBancas.length} bancas ativas
-                  </span>
-                  {(selectedConceituais.length > 0 || selectedBancas.length > 0) && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedBancas([]);
-                        setSelectedConceituais([]);
-                      }}
-                      className="text-[10px] text-[var(--marker-red)] hover:underline font-semibold"
-                    >
-                      Limpar tudo
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {/* FOCO PERSONALIZADO COM PREVIEW */}
-              <div className="p-4 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-3">
-                <label className="text-xs font-bold text-[var(--ink-primary)] flex items-center gap-2">
-                  <Target className="w-4 h-4 text-[var(--marker-blue)] dark:text-[var(--marker-amber)]" />
-                  <span>Foco Customizado ou Concurso Específico (Opcional):</span>
-                </label>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 items-center">
-                  <input
-                    type="text"
-                    value={focoCustomizado}
-                    onChange={(e) => setFocoCustomizado(e.target.value)}
-                    placeholder="Ex: Concurso Professor SEEDUC, Perito PF, Mestrado PROFMAT..."
-                    className="w-full px-4 py-2.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)] text-xs text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--marker-blue)] dark:focus:border-[var(--marker-amber)] outline-none transition-colors"
-                  />
-                  <div className="p-2.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)] flex items-center justify-between text-xs">
-                    <span className="text-[11px] text-[var(--ink-muted)] font-medium">
-                      Exibição na barra superior:
-                    </span>
-                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-xs font-semibold text-[var(--ink-primary)] max-w-[220px] truncate">
-                      <Target className="w-3.5 h-3.5 text-[var(--marker-blue)] dark:text-[var(--marker-amber)] shrink-0" />
-                      <span className="text-[10px] text-[var(--ink-muted)]">Foco:</span>
-                      <span className="truncate">{focoFinal}</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* 4 ABAS DO CATÁLOGO GERAL */}
-              <div className="space-y-3">
-                <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-thin">
-                  <button
-                    type="button"
-                    onClick={() => setCatalogoVisualizacao("recomendadas")}
-                    className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors ${
-                      catalogoVisualizacao === "recomendadas"
-                        ? "lemmas-gold-cta font-bold shadow-xs"
-                        : "bg-[var(--bg-elevated)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] border border-[var(--border-subtle)]"
-                    }`}
-                  >
-                    <Sparkles className="w-3.5 h-3.5" />
-                    <span>Sugestões do Motor ({recomendacoesConceituais.length})</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setCatalogoVisualizacao("conceituais")}
-                    className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors ${
-                      catalogoVisualizacao === "conceituais"
-                        ? "lemmas-gold-cta font-bold shadow-xs"
-                        : "bg-[var(--bg-elevated)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] border border-[var(--border-subtle)]"
-                    }`}
-                  >
-                    <Compass className="w-3.5 h-3.5" />
-                    <span>Disciplinas Conceituais ({TRILHAS_CONCEITUAIS_CATALOGO.length})</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setCatalogoVisualizacao("bancas")}
-                    className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors ${
-                      catalogoVisualizacao === "bancas"
-                        ? "lemmas-gold-cta font-bold shadow-xs"
-                        : "bg-[var(--bg-elevated)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] border border-[var(--border-subtle)]"
-                    }`}
-                  >
-                    <Award className="w-3.5 h-3.5" />
-                    <span>Bancas e Exames ({BANCAS_EXAMES_CATALOGO.length})</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setCatalogoVisualizacao("todas")}
-                    className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors ${
-                      catalogoVisualizacao === "todas"
-                        ? "lemmas-gold-cta font-bold shadow-xs"
-                        : "bg-[var(--bg-elevated)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] border border-[var(--border-subtle)]"
-                    }`}
-                  >
-                    <Layers className="w-3.5 h-3.5" />
-                    <span>Todas as Áreas</span>
-                  </button>
-                </div>
-
-                {/* BUSCA RÁPIDA NO CATÁLOGO */}
-                <div className="relative">
-                  <Search className="w-4 h-4 text-[var(--ink-muted)] absolute left-3.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    value={buscaCatalogo}
-                    onChange={(e) => setBuscaCatalogo(e.target.value)}
-                    placeholder="Filtrar catálogo por disciplina, área ou banca..."
-                    className="w-full pl-9 pr-4 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-xs text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] outline-none focus:border-[var(--marker-blue)] dark:focus:border-[var(--marker-amber)] transition-colors"
-                  />
-                  {buscaCatalogo && (
-                    <button
-                      type="button"
-                      onClick={() => setBuscaCatalogo("")}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--ink-muted)] hover:text-[var(--ink-primary)] text-xs"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
-
-                {/* CONTEÚDO EXPANDIDO DO CATÁLOGO */}
-                <div className="pt-2">
-                  {(catalogoVisualizacao === "conceituais" || catalogoVisualizacao === "todas" || catalogoFiltradoBusca) && (
-                    <div className="space-y-4">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-secondary)] flex items-center gap-1.5">
-                        <Compass className="w-3.5 h-3.5 text-[var(--marker-blue)] dark:text-[var(--marker-amber)]" />
-                        <span>Disciplinas Conceituais ({catalogoFiltradoBusca ? catalogoFiltradoBusca.conceituais.length : TRILHAS_CONCEITUAIS_CATALOGO.length})</span>
-                      </span>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
-                        {(catalogoFiltradoBusca ? catalogoFiltradoBusca.conceituais : TRILHAS_CONCEITUAIS_CATALOGO).map((item) => {
-                          const isSelected = selectedConceituais.includes(item.label);
-                          return (
-                            <button
-                              type="button"
-                              key={item.id}
-                              onClick={() => toggleConceitoSelecionado(item.label)}
-                              className={`p-3 rounded-xl border text-left transition-colors flex flex-col justify-between gap-1.5 cursor-pointer ${
-                                isSelected
-                                  ? "lemmas-gold-cta font-bold shadow-xs scale-[1.01]"
-                                  : "bg-[var(--bg-elevated)] border-[var(--border-subtle)] hover:border-[var(--border-default)]"
-                              }`}
-                            >
-                              <div className="flex items-center justify-between gap-1">
-                                <span className="font-semibold text-xs truncate">{item.label}</span>
-                                {isSelected && <Check className="w-3.5 h-3.5 shrink-0 stroke-[3]" />}
-                              </div>
-                              <p className={`text-[10px] line-clamp-2 ${isSelected ? "opacity-85" : "text-[var(--ink-secondary)]"}`}>
-                                {item.descricao}
-                              </p>
-                              <div className="flex items-center justify-between text-[10px] pt-1 border-t border-[var(--border-subtle)]">
-                                <span className="opacity-75">{item.categoriaOrigem}</span>
-                                {item.disponivel ? (
-                                  <span className="px-1.5 py-0.5 rounded-md bg-[var(--marker-green-dim)] text-[var(--marker-green)] font-mono tabular-nums font-bold">
-                                    ✓ {item.contagemQuestoes} q.
-                                  </span>
-                                ) : (
-                                  <span className="px-1.5 py-0.5 rounded-md bg-[var(--marker-amber-dim)] text-[var(--marker-amber)] font-medium">
-                                    Trilha Teórica
-                                  </span>
-                                )}
-                              </div>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-
-                  {(catalogoVisualizacao === "bancas" || catalogoVisualizacao === "todas" || catalogoFiltradoBusca) && (
-                    <div className="space-y-4 pt-4 border-t border-[var(--border-subtle)] mt-4">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-secondary)] flex items-center gap-1.5">
-                        <Award className="w-3.5 h-3.5 text-[var(--marker-blue)] dark:text-[var(--marker-amber)]" />
-                        <span>Bancas e Exames ({catalogoFiltradoBusca ? catalogoFiltradoBusca.bancas.length : BANCAS_EXAMES_CATALOGO.length})</span>
-                      </span>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
-                        {(catalogoFiltradoBusca ? catalogoFiltradoBusca.bancas : BANCAS_EXAMES_CATALOGO).map((item) => {
-                          const isSelected = selectedBancas.includes(item.label);
-                          return (
-                            <button
-                              type="button"
-                              key={item.id}
-                              onClick={() => toggleBancaSelecionada(item.label)}
-                              className={`p-3 rounded-xl border text-left transition-colors flex flex-col justify-between gap-1.5 cursor-pointer ${
-                                isSelected
-                                  ? "lemmas-gold-cta font-bold shadow-xs scale-[1.01]"
-                                  : "bg-[var(--bg-elevated)] border-[var(--border-subtle)] hover:border-[var(--border-default)]"
-                              }`}
-                            >
-                              <div className="flex items-center justify-between gap-1">
-                                <span className="font-semibold text-xs truncate">{item.label}</span>
-                                {isSelected && <Check className="w-3.5 h-3.5 shrink-0 stroke-[3]" />}
-                              </div>
-                              <div className="flex items-center justify-between text-[10px] pt-1 border-t border-[var(--border-subtle)]">
-                                <span className="opacity-75">{item.categoriaOrigem}</span>
-                                {item.disponivel ? (
-                                  <span className="px-1.5 py-0.5 rounded-md bg-[var(--marker-green-dim)] text-[var(--marker-green)] font-mono tabular-nums font-bold">
-                                    ✓ {item.contagemQuestoes} q.
-                                  </span>
-                                ) : (
-                                  <span className="px-1.5 py-0.5 rounded-md bg-[var(--marker-amber-dim)] text-[var(--marker-amber)] font-medium">
-                                    Planejada
-                                  </span>
-                                )}
-                              </div>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* ETAPA 5: SUA ROTINA DE ESTUDOS & DISPONIBILIDADE REALISTA */}
-            <div className="space-y-4 pt-4 border-t border-[var(--border-subtle)]">
-              <div className="space-y-0.5">
-                <label className="text-xs font-bold text-[var(--ink-primary)] uppercase tracking-wider flex items-center gap-2">
-                  <span className="w-5 h-5 rounded-full bg-[var(--marker-blue-dim)] text-[var(--marker-blue)] dark:bg-[var(--marker-amber-dim)] dark:text-[var(--marker-amber)] flex items-center justify-center text-[11px] font-mono tabular-nums font-bold">5</span>
-                  <span>Sua Rotina de Estudos & Metas de Resolução</span>
-                </label>
-                <p className="text-[11px] text-[var(--ink-secondary)]">
-                  Calibre sua disponibilidade real de estudo diário e o ritmo de questões para calibrar suas revisões espaçadas.
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 p-4 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
-                {/* 1. DISPONIBILIDADE DIÁRIA (MINUTOS) */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-[var(--ink-primary)] flex items-center gap-1.5">
-                      <Clock className="w-3.5 h-3.5 text-[var(--marker-blue)] dark:text-[var(--marker-amber)]" />
-                      <span>Tempo Disponível para Estudo:</span>
-                    </span>
-                    <span className="font-mono tabular-nums text-xs font-bold text-[var(--marker-blue)] dark:text-[var(--marker-amber)]">
-                      {disponibilidadeMinutos} minutos/dia
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min="15"
-                    max="180"
-                    step="15"
-                    value={disponibilidadeMinutos}
-                    onChange={(e) => setDisponibilidadeMinutos(Number(e.target.value))}
-                    className="w-full accent-[var(--marker-blue)] dark:accent-[var(--marker-amber)] cursor-pointer"
-                  />
-                  <div className="flex justify-between text-[10px] font-mono tabular-nums text-[var(--ink-muted)]">
-                    <span>15 min</span>
-                    <span>45 min</span>
-                    <span>90 min</span>
-                    <span>3 horas</span>
-                  </div>
-                </div>
-
-                {/* 2. META DE ATIVIDADES & TIPO */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-semibold text-[var(--ink-primary)]">
-                        Meta Diária:
-                      </span>
-                      <div className="flex items-center gap-1 bg-[var(--bg-card)] p-0.5 rounded-lg border border-[var(--border-subtle)] text-[10px]">
-                        <button
-                          type="button"
-                          onClick={() => setMetaTipo("questoes")}
-                          className={`px-2 py-0.5 rounded-md font-bold transition-colors ${
-                            metaTipo === "questoes"
-                              ? "lemmas-gold-cta"
-                              : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
-                          }`}
-                        >
-                          Questões
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setMetaTipo("sessoes")}
-                          className={`px-2 py-0.5 rounded-md font-bold transition-colors ${
-                            metaTipo === "sessoes"
-                              ? "lemmas-gold-cta"
-                              : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
-                          }`}
-                        >
-                          Sessões
-                        </button>
-                      </div>
-                    </div>
-                    <span className="font-mono tabular-nums text-xs font-bold text-[var(--marker-blue)] dark:text-[var(--marker-amber)]">
-                      {metaQuestoesDia} {metaTipo === "questoes" ? "questões/dia" : "sessões/dia"}
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min="5"
-                    max="50"
-                    step="5"
-                    value={metaQuestoesDia}
-                    onChange={(e) => setMetaQuestoesDia(Number(e.target.value))}
-                    className="w-full accent-[var(--marker-blue)] dark:accent-[var(--marker-amber)] cursor-pointer"
-                  />
-                  <div className="flex justify-between text-[10px] font-mono tabular-nums text-[var(--ink-muted)]">
-                    <span>5 / dia</span>
-                    <span>15 / dia</span>
-                    <span>30 / dia</span>
-                    <span>50 / dia</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* ESTIMATIVA REALISTA DA ROTINA */}
-              <div className="p-3.5 rounded-xl bg-[var(--marker-blue-dim)] dark:bg-[var(--marker-amber-dim)] border border-[var(--marker-blue-border)] dark:border-[var(--marker-amber-border)] text-xs text-[var(--ink-primary)] flex items-start gap-2.5">
-                <Info className="w-4 h-4 text-[var(--marker-blue)] dark:text-[var(--marker-amber)] shrink-0 mt-0.5" />
-                <p className="leading-relaxed font-sans">
-                  Com <strong>{disponibilidadeMinutos} minutos diários</strong> e meta de <strong>{metaQuestoesDia} {metaTipo === "questoes" ? "questões" : "sessões"}</strong>, você terá em média <strong>{tempoMedioEstimado} minutos</strong> por atividade. Esse ritmo é ideal para explorar o raciocínio socrático com o tutor MathAI sem sobrecarga cognitiva.
-                </p>
-              </div>
-            </div>
-
-          </div>
-        )}
-
-        {activeTab === "academico" && (
-          <div className="lemmas-surface-card bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded-2xl p-6 md:p-8 space-y-6 shadow-sm">
-            <div className="space-y-1">
-              <h2 className="font-serif-math text-lg font-semibold text-[var(--ink-primary)]">Perfil Acadêmico</h2>
-              <p className="text-xs text-[var(--ink-secondary)]">
-                Informações para calibrar a didática e o nível de profundidade matemática sugerido pelo LEMMAS Core.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-[var(--ink-secondary)]">
-                  Nome Completo
-                </label>
-                <input
-                  type="text"
-                  value={nome}
-                  onChange={(e) => setNome(e.target.value)}
-                  placeholder="Seu nome"
-                  className="w-full px-4 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-sm text-[var(--ink-primary)] focus:border-[var(--marker-blue)] dark:focus:border-[var(--marker-amber)] outline-none transition-colors"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-[var(--ink-secondary)]">
-                  E-mail Institucional ou Pessoal
-                </label>
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="seu.email@exemplo.com"
-                  className="w-full px-4 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-sm text-[var(--ink-primary)] focus:border-[var(--marker-blue)] dark:focus:border-[var(--marker-amber)] outline-none transition-colors"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-[var(--ink-secondary)]">
-                  Nível de Escolaridade
-                </label>
-                <select
-                  value={escolaridade}
-                  onChange={(e) => setEscolaridade(e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-sm text-[var(--ink-primary)] focus:border-[var(--marker-blue)] dark:focus:border-[var(--marker-amber)] outline-none transition-colors"
-                >
-                  {ESCOLARIDADE_OPCOES.map((opt) => (
-                    <option key={opt} value={opt}>
-                      {opt}
+      <form onSubmit={handleSalvar} onChange={() => setMudou(true)}>
+        {aba === "objetivo" && (
+          <>
+            <div className={s.campos}>
+              <label className="at-campo">
+                Objetivo principal
+                <select className="at-entrada" value={objetivoPrincipal ?? ""} onChange={(e) => handleDefinirObjetivoPrincipal(e.target.value)}>
+                  {objetivoPrincipal === null && <option value="">Escolher</option>}
+                  {TRILHAS_MOTIVACOES.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {maiuscula(OBJETIVO[t.id] ?? t.titulo)}
                     </option>
                   ))}
                 </select>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-[var(--ink-secondary)]">
-                  Universidade / Instituição de Ensino
-                </label>
-                <select
-                  value={faculdade}
-                  onChange={(e) => setFaculdade(e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-sm text-[var(--ink-primary)] focus:border-[var(--marker-blue)] dark:focus:border-[var(--marker-amber)] outline-none transition-colors"
-                >
-                  {FACULDADES_BRASIL.map((f) => (
-                    <option key={f} value={f}>
-                      {f}
+              </label>
+              <label className="at-campo">
+                Tempo por dia
+                <select className="at-entrada" value={disponibilidadeMinutos} onChange={(e) => setDisponibilidadeMinutos(Number(e.target.value))}>
+                  {comValor(MINUTOS, disponibilidadeMinutos).map((m) => (
+                    <option key={m} value={m}>
+                      {m} minutos
                     </option>
                   ))}
                 </select>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-[var(--ink-secondary)]">
-                  Semestre / Período
-                </label>
-                <input
-                  type="text"
-                  value={semestre}
-                  onChange={(e) => setSemestre(e.target.value)}
-                  placeholder="Ex: 5º Período"
-                  className="w-full px-4 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-sm text-[var(--ink-primary)] focus:border-[var(--marker-blue)] dark:focus:border-[var(--marker-amber)] outline-none transition-colors"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-[var(--ink-secondary)]">
-                  Trilha Profissional Complementar
-                </label>
-                <input
-                  type="text"
-                  defaultValue="Ciência de Dados & Machine Learning (Python/SQL)"
-                  readOnly
-                  className="w-full px-4 py-2.5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-sm text-[var(--ink-muted)] cursor-not-allowed"
-                />
+              </label>
+              <div className="at-campo">
+                <span id="meta-por-dia">Meta por dia</span>
+                <div className={s.meta} role="group" aria-labelledby="meta-por-dia">
+                  <select className="at-entrada" aria-label="Quantidade" value={metaQuestoesDia} onChange={(e) => setMetaQuestoesDia(Number(e.target.value))}>
+                    {comValor(METAS, metaQuestoesDia).map((m) => (
+                      <option key={m} value={m}>
+                        {m}
+                      </option>
+                    ))}
+                  </select>
+                  <select className="at-entrada" aria-label="Tipo de meta" value={metaTipo} onChange={(e) => setMetaTipo(e.target.value as "questoes" | "sessoes")}>
+                    <option value="questoes">questões</option>
+                    <option value="sessoes">sessões</option>
+                  </select>
+                </div>
+                <span className="at-apoio font-normal">
+                  Dá uns {tempoMedioEstimado.toLocaleString("pt-BR")} {tempoMedioEstimado === 1 ? "minuto" : "minutos"} por {metaTipo === "questoes" ? "questão" : "sessão"}.
+                </span>
               </div>
             </div>
-          </div>
+            <fieldset className={s.parte}>
+              <legend>Também me interessa</legend>
+              <div className={s.duas}>
+                {TRILHAS_MOTIVACOES.filter((t) => t.id !== objetivoPrincipal).map((t) => (
+                  <label key={t.id} className="at-opcao">
+                    <input type="checkbox" checked={objetivosSecundarios.includes(t.id)} onChange={() => handleToggleObjetivoSecundario(t.id)} />
+                    {maiuscula(OBJETIVO[t.id] ?? t.titulo)}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          </>
         )}
 
-        {activeTab === "engine" && (
-          <div className="lemmas-surface-card bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded-2xl p-6 md:p-8 space-y-6 shadow-sm">
-            <div className="space-y-1">
-              <h2 className="font-serif-math text-lg font-semibold text-[var(--ink-primary)]">
-                Calibração da MathAI Engine & Roteamento Axiomático
-              </h2>
-              <p className="text-xs text-[var(--ink-secondary)]">
-                Ajuste os parâmetros de avaliação passo a passo, OCR multimodal e telemetria socrática.
+        {aba === "plano" && (
+          <>
+            <Plano
+              materias={recomendacoesConceituais}
+              provas={recomendacoesBancas}
+              materiasMarcadas={selectedConceituais}
+              provasMarcadas={selectedBancas}
+              aoMarcarMateria={toggleConceitoSelecionado}
+              aoMarcarProva={toggleBancaSelecionada}
+              aoLimpar={() => {
+                setSelectedBancas([]);
+                setSelectedConceituais([]);
+                setMudou(true);
+              }}
+            />
+            <div className={s.parte}>
+              <label className="at-campo max-w-xl">
+                Concurso ou prova que não está na lista (opcional)
+                <input type="text" className="at-entrada" value={focoCustomizado} onChange={(e) => setFocoCustomizado(e.target.value)} placeholder="Ex.: professor da SEEDUC, PROFMAT" />
+              </label>
+              <p className="at-apoio mt-2">Vai junto quando você pede uma dica. Do jeito que está: {focoFinal}.</p>
+            </div>
+          </>
+        )}
+
+        {aba === "dicas" && (
+          <div className={s.dicas}>
+            <fieldset>
+              <legend className="sr-only">Jeito das dicas</legend>
+              {JEITOS.map((j) => (
+                <label key={j.id} className="at-opcao">
+                  <input type="radio" name="jeito" checked={pedagogicalPreference === j.id} onChange={() => setPedagogicalPreference(j.id)} />
+                  <span>
+                    <b className="block">{j.nome}</b>
+                    <span className="at-apoio">{j.explica}</span>
+                  </span>
+                </label>
+              ))}
+            </fieldset>
+            <section className={s.previa} aria-live="polite">
+              <h2>Como fica uma dica</h2>
+              <p className="mt-4 font-medium">
+                <MathText text="Quantas diagonais tem um polígono de $n$ lados?" />
               </p>
-            </div>
-
-            <div className="space-y-4 text-xs text-[var(--ink-secondary)] leading-relaxed font-sans">
-              <div className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-2">
-                <div className="flex items-center gap-2 font-bold text-[var(--ink-primary)]">
-                  <Sparkles className="w-4 h-4 text-[var(--marker-blue)] dark:text-[var(--marker-amber)]" />
-                  <span>Roteamento Multi-Modelo & Modulação Pedagógica</span>
-                </div>
-                <p>
-                  O LEMMAS opera integrado à MathAI Engine sob o padrão Strategy desacoplado: todas as dicas socráticas adaptam suas instruções internas de acordo com a preferência pedagógica selecionada (<strong className="text-[var(--marker-blue)] dark:text-[var(--marker-amber)]">{pedagogicalPreference}</strong>), modulando desde a intuição geométrica até axiomas formais.
-                </p>
-              </div>
-
-              <div className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-2">
-                <div className="flex items-center gap-2 font-bold text-[var(--ink-primary)]">
-                  <ShieldCheck className="w-4 h-4 text-[var(--marker-green)]" />
-                  <span>Repetição Espaçada SuperMemo-2 (SM-2) Determinística</span>
-                </div>
-                <p>
-                  Os ciclos de revisão espaçada são calculados deterministicamente no backend. Erros reduzem o intervalo para recalibração imediata, enquanto acertos consistentes expandem o horizonte de fixação na memória de longo prazo.
-                </p>
-              </div>
-            </div>
+              <ol className="at-rota mt-4">
+                <li>
+                  <MathText text={JEITOS.find((j) => j.id === pedagogicalPreference)!.dica} />
+                </li>
+              </ol>
+              <p className="at-apoio">Exemplo escrito por nós. As suas são feitas na hora, para a questão aberta.</p>
+            </section>
           </div>
         )}
 
-        {/* BARRA DE AÇÕES INFERIOR */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2">
-          <div className="text-xs text-[var(--ink-muted)] flex items-center gap-2">
-            <span>Sincronizado na nuvem (Supabase)</span>
-            {salvo && (
-              <span className="inline-flex items-center gap-1 text-[var(--marker-green)] font-bold animate-fadeIn">
-                <CheckCircle2 className="w-4 h-4" /> Alterações salvas com sucesso!
-              </span>
+        {aba === "conta" && (
+          <div className={s.campos}>
+            <label className="at-campo">
+              Nome completo
+              <input type="text" className="at-entrada" value={nome} onChange={(e) => setNome(e.target.value)} autoComplete="name" />
+            </label>
+            <label className="at-campo">
+              Escolaridade
+              <select className="at-entrada" value={escolaridade} onChange={(e) => setEscolaridade(e.target.value)}>
+                {!escolaridade && <option value="">Escolher</option>}
+                {comValor(ESCOLARIDADE_OPCOES, escolaridade).map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="at-campo">
+              Onde estuda
+              <select className="at-entrada" value={faculdade} onChange={(e) => setFaculdade(e.target.value)}>
+                {!faculdade && <option value="">Escolher</option>}
+                {comValor(FACULDADES_BRASIL, faculdade).map((f) => (
+                  <option key={f} value={f}>
+                    {f}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="at-campo">
+              Semestre ou período
+              <input type="text" className="at-entrada" value={semestre} onChange={(e) => setSemestre(e.target.value)} placeholder="Ex.: 5º período" />
+            </label>
+          </div>
+        )}
+
+        {(mudou || salvo) && (
+          <div className={s.salvar} data-barra>
+            <span role="status">{salvo ? "Salvo na sua conta." : erroSalvar ?? "Você mudou o seu perfil e ainda não salvou."}</span>
+            {!salvo && (
+              <button type="submit" className="at-botao at-curto" disabled={salvando}>
+                {salvando ? "Salvando…" : "Salvar"}
+              </button>
             )}
           </div>
+        )}
+      </form>
 
-          <div className="flex items-center gap-3 w-full sm:w-auto">
-            <button
-              type="button"
-              onClick={logout}
-              className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-[var(--marker-red-border)] text-[var(--marker-red)] hover:bg-[var(--marker-red-dim)] text-xs font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <LogOut className="w-4 h-4" />
-              <span>Sair da Conta</span>
+      {aba === "conta" && (
+        <>
+          <div ref={mostrarSePedido} className={s.parte}>
+            <CommunityAliasField />
+          </div>
+          <ul className={s.linhas}>
+            <li>
+              <span>
+                <b>Dados para nota fiscal</b>
+                <span>Só para quem tiver um plano pago. A sua conta é grátis e não precisa disto.</span>
+              </span>
+              <Link href="/perfil/faturamento" className="at-texto">
+                Abrir
+              </Link>
+            </li>
+            <AdminAnalyticsShortcut />
+            <li>
+              <span>
+                <b>Sair da conta</b>
+                <span>As suas respostas e revisões continuam guardadas.</span>
+              </span>
+              <button type="button" className="at-texto" onClick={logout}>
+                Sair
+              </button>
+            </li>
+          </ul>
+        </>
+      )}
+
+      {tirarFoto && (
+        <Janela titulo="Tirar a foto?" aoFechar={() => setTirarFoto(false)} largura={440}>
+          <p className="mt-3">No lugar dela aparecem as suas iniciais, {userInitials}.</p>
+          <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2">
+            <button type="button" className="at-botao" onClick={handleRemoverFoto}>
+              Tirar foto
             </button>
-
-            <button
-              type="submit"
-              className="w-full sm:w-auto px-6 py-2.5 rounded-xl lemmas-gold-cta font-bold text-xs flex items-center justify-center gap-2 shadow-sm hover:scale-[1.02] transition-transform cursor-pointer"
-            >
-              <Save className="w-4 h-4" />
-              <span>Salvar Alterações</span>
+            <button type="button" className="at-texto" onClick={() => setTirarFoto(false)}>
+              Deixar como está
             </button>
           </div>
-        </div>
-      </form>
+        </Janela>
+      )}
     </div>
   );
 }

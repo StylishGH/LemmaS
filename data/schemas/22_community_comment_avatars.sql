@@ -9,6 +9,7 @@ DECLARE
   v_motivos_raw text;
   v_motivos jsonb;
   v_candidate text;
+  v_has_photo_key boolean := false;
 BEGIN
   IF p_user_id IS NULL THEN
     RETURN NULL;
@@ -23,13 +24,12 @@ BEGIN
     SELECT us.motivos
       INTO v_motivos_raw
       FROM public.usuarios us
-     WHERE lower(us.email) = v_email
-     ORDER BY us.id DESC
-     LIMIT 1;
+     WHERE us.email = v_email;
 
     IF v_motivos_raw IS NOT NULL AND left(btrim(v_motivos_raw), 1) = '{' THEN
       BEGIN
         v_motivos := v_motivos_raw::jsonb;
+        v_has_photo_key := v_motivos ? 'foto_url';
         v_candidate := nullif(btrim(v_motivos->>'foto_url'), '');
       EXCEPTION WHEN OTHERS THEN
         v_candidate := NULL;
@@ -37,7 +37,8 @@ BEGIN
     END IF;
   END IF;
 
-  IF v_candidate IS NULL AND v_meta IS NOT NULL THEN
+  -- A chave foto_url em motivos, mesmo null ou vazia (foto removida), prevalece sobre o metadata.
+  IF NOT v_has_photo_key AND v_meta IS NOT NULL THEN
     v_candidate := coalesce(
       nullif(btrim(v_meta->>'foto_url'), ''),
       nullif(btrim(v_meta->>'avatar_url'), ''),

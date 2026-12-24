@@ -305,6 +305,12 @@ export function normalizarQuebrasPdf(texto: string): string {
   // 2. Normaliza quebras para \n
   res = res.replace(/\r\n/g, "\n");
 
+  // Tabela em markdown depende das quebras de linha: sai inteira daqui e volta do jeito que veio
+  const tabelas: string[] = [];
+  res = res.replace(/(^|\n)([ \t]*\$?\|(?:[^\n]|\n(?![ \t]*(?:\n|$)))*)/g, (trecho, _quebra, bloco: string) =>
+    /\|?[ \t]*:?-{2,}:?[ \t]*\|[ \t]*:?-{2,}/.test(bloco) ? `\n\n\u0002${tabelas.push(bloco) - 1}\u0002\n\n` : trecho,
+  );
+
   // 3. Divide em linhas
   const linhas = res.split("\n");
   const resultado: string[] = [];
@@ -360,15 +366,29 @@ export function normalizarQuebrasPdf(texto: string): string {
     }
   }
 
-  return output.trim();
+  return output.trim().replace(/\u0002(\d+)\u0002/g, (_, i) => tabelas[Number(i)]);
 }
 
 /**
  * Extrai o corpo do enunciado e as alternativas (A)-(E), garantindo normalização matemática
  * e blindagem contra encapsulamento de imagens markdown em delimitadores LaTeX $...$.
  */
+/** Itálico escrito com sublinhado, "_P_" ou "_design_". Fica de fora "a_1", "____" e o que está em caminho de imagem. */
+const ITALICO = /(?<![\p{L}\d\\/{}_])_(\p{L}(?:[^_$\n]{0,60}[^_$\s])?)_(?![\p{L}\d{_])/gu;
+
+/** "_P_" é letra de conta e vira $P$; "_design_" é palavra e vira *design*. */
+export const trocarItalico = (texto: string): string =>
+  texto.includes("_")
+    ? applyOutsideMath(texto, (t) =>
+        t.replace(ITALICO, (_, x: string) => (x === "π" ? "$\\pi$" : /^\p{L}$|^[A-Z]{2,4}$/u.test(x) ? `$${x}$` : /^[A-Z]\d$/.test(x) ? `$${x[0]}_${x[1]}$` : `*${x}*`))
+          // "**_m_**": o negrito em volta de uma conta sobraria como asterisco
+          .replace(/\*\*(\$[^$]+\$)\*\*/g, "$1"),
+      )
+    : texto;
+
 export function extrairEnunciadoEAlternativas(texto: string, isDiscursiva: boolean = false): ParsedQuestion {
   if (!texto) return { corpo: "", alternativas: {} };
+  texto = trocarItalico(texto);
 
   // Se for declaradamente discursiva, nunca tenta extrair alternativas de múltipla escolha
   if (isDiscursiva) {

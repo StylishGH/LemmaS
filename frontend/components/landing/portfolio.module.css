@@ -1,0 +1,530 @@
+/* Página técnica: usa a base da landing e acrescenta só o que é dela. */
+
+/* Trechos escuros nos dois temas */
+.noite {
+  --fundo: #0b0e13;
+  --tinta: #eef1f4;
+  --apoio: #b9c2cd;
+  --linha: #6b7685;
+  --leve: #1e2530;
+  --traco: #ff5a36;
+  --traco-texto: #ff8468;
+  color: var(--tinta);
+}
+
+/* Abertura: cada questão do banco é um ponto */
+.noite.abertura {
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  min-height: max(100svh, 790px);
+  padding-block: 84px 0;
+  background: var(--fundo);
+}
+.abertura h1 {
+  padding-top: clamp(20px, 3vh, 44px);
+}
+.noite.abertura h1 {
+  font-size: clamp(3rem, 8.1vw, 8.6rem);
+  line-height: 0.94;
+}
+.abertura h1 span {
+  display: block;
+}
+.fala {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 22px 56px;
+  padding-block: 28px 30px;
+}
+.abertura .fala > p {
+  max-width: 47ch;
+}
+.escolha {
+  flex: none;
+}
+.escolha label {
+  flex: 1 0 auto;
+  min-height: 50px;
+  padding-inline: 20px;
+  line-height: 1.2;
+}
+.escolha label:last-child:has(:checked) {
+  background: var(--traco);
+  color: #0b0e13;
+}
+.campo {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) 40px;
+  min-height: 320px;
+}
+.abertura .leitura {
+  max-width: none;
+  min-height: 27px;
+  margin-bottom: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.leitura b {
+  color: var(--traco-texto);
+}
+.toque,
+.legenda .noEstreito {
+  display: none;
+}
+.campo > div {
+  position: relative;
+}
+.campo canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+}
+.nomes {
+  font-size: 16px;
+}
+.nomes span {
+  position: absolute;
+  top: 8px;
+  white-space: nowrap;
+}
+
+/* O painel que enganou */
+.descoberta {
+  background: var(--folha);
+}
+.descoberta h2 {
+  max-width: 15ch;
+}
+.quadro,
+.achado,
+.piloto,
+.plano ol,
+.pecas {
+  margin-top: clamp(36px, 4vw, 60px);
+}
+.quadro {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--linha);
+}
+.quadro > div {
+  position: relative;
+}
+.quadro img {
+  width: 100%;
+  height: auto;
+}
+.quadro i {
+  position: absolute;
+  top: 8%;
+  left: 49.9%;
+  width: 24.4%;
+  height: 14%;
+  border: 5px solid #f5320a;
+}
+.achado,
+.limite {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 32px clamp(32px, 5vw, 84px);
+  align-items: start;
+}
+.achado p + p {
+  margin-top: 18px;
+}
+.achado .falso,
+.teste .limite > p {
+  max-width: 21ch;
+  font-size: clamp(1.5rem, 2.5vw, 2.15rem);
+  font-weight: 500;
+  letter-spacing: -0.025em;
+  line-height: 1.18;
+}
+.achado .falso {
+  margin-top: 30px;
+  padding-top: 26px;
+  border-top: 2px solid var(--tinta);
+}
+.sql {
+  background: #0b0e13;
+  color: #eef1f4;
+  font-size: 16px;
+}
+.sql pre {
+  padding: 26px 28px;
+  overflow-x: auto;
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  line-height: 1.65;
+}
+.sql pre b {
+  color: #ff8468;
+  font-weight: 400;
+}
+.descoberta .sql p {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 20px;
+  max-width: none;
+  padding: 16px 28px;
+  border-top: 1px solid #343c48;
+  font-variant-numeric: tabular-nums;
+}
+.fonte {
+  margin-top: 14px;
+  color: var(--apoio);
+  font-size: 16px;
+}
+
+/* O teste */
+.teste h2 {
+  max-width: 18ch;
+}
+.teste > p {
+  margin-top: 24px;
+}
+.piloto {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: clamp(36px, 5vw, 84px);
+  align-items: start;
+}
+.eixo,
+.partidas label {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: center;
+}
+.eixo {
+  padding-bottom: 10px;
+  color: var(--apoio);
+  font-size: 16px;
+}
+.eixo > :last-child {
+  display: flex;
+  justify-content: space-between;
+  margin-inline: 8px;
+}
+.partidas {
+  border-bottom: 1px solid var(--linha);
+}
+.partidas label {
+  position: relative;
+  min-height: 56px;
+  border-top: 1px solid var(--linha);
+  line-height: 1.25;
+}
+.partidas label > :first-child {
+  transition: padding-left 180ms var(--curva);
+}
+@media (hover: hover) {
+  .partidas label:hover {
+    color: var(--traco-texto);
+  }
+}
+.partidas label:has(:checked) {
+  font-weight: 600;
+}
+.partidas label:has(:checked) > :first-child {
+  padding-left: 22px;
+}
+.partidas label:has(:checked)::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--traco);
+}
+.trilho {
+  position: relative;
+  height: 20px;
+  margin-inline: 13px;
+  background: linear-gradient(var(--linha), var(--linha)) center / 100% 2px no-repeat;
+}
+.trilho > * {
+  position: absolute;
+  top: 50%;
+}
+.trilho s {
+  height: 6px;
+  background: var(--traco);
+  translate: 0 -50%;
+}
+.trilho i,
+.legenda i {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--tinta);
+}
+.trilho b,
+.legenda b {
+  width: 26px;
+  height: 26px;
+  border: 4px solid var(--traco);
+  border-radius: 50%;
+}
+.trilho i,
+.trilho b {
+  translate: -50% -50%;
+}
+.trilho[data-mudou] b {
+  width: 18px;
+  height: 18px;
+  background: var(--traco);
+}
+.legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 26px;
+  margin-top: 18px;
+  font-size: 16px;
+}
+.legenda span {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.legenda b {
+  width: 16px;
+  height: 16px;
+}
+.sugeridas {
+  min-height: 440px;
+  padding: clamp(22px, 3vw, 40px);
+  background: var(--folha);
+}
+.sugeridas h3,
+.rota h4 {
+  font-weight: 600;
+}
+.sugeridas > p {
+  margin-top: 8px;
+}
+.sugeridas > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 30px 36px;
+  margin-top: 28px;
+}
+.rota {
+  --cor: var(--tinta);
+}
+.rota[data-tipo="lemas"] {
+  --cor: var(--traco);
+}
+.rota h4 {
+  margin-bottom: 16px;
+}
+.rota li {
+  position: relative;
+  padding: 0 0 22px 34px;
+  line-height: 1.3;
+}
+.rota li::before,
+.rota li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  background: var(--cor);
+}
+.rota li::before {
+  top: 3px;
+  left: 0;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+}
+.rota li:not(:last-child)::after {
+  top: 10px;
+  bottom: -10px;
+  left: 7px;
+  width: 4px;
+}
+.rota[data-tipo="ambos"] li::before {
+  z-index: 1;
+  box-shadow: inset 0 0 0 4px var(--traco);
+}
+.rota[data-tipo="ambos"] li:not(:last-child)::after {
+  left: 5px;
+  width: 8px;
+  background: linear-gradient(90deg, var(--tinta) 50%, var(--traco) 50%);
+}
+.rota small {
+  display: block;
+  margin-top: 3px;
+  color: var(--apoio);
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.limite {
+  margin-top: clamp(52px, 6vw, 88px);
+  padding-top: 28px;
+  border-top: 2px solid var(--tinta);
+}
+.limite a {
+  margin-top: 8px;
+}
+
+/* O plano: uma rota de nove pontos */
+.plano {
+  background: var(--fundo);
+}
+:global(.dark) .plano {
+  --fundo: #141922;
+}
+.plano h2 {
+  max-width: 16ch;
+}
+.plano li {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 4px 40px;
+  padding: 17px 0 17px 48px;
+  line-height: 1.35;
+}
+.plano li > :last-child {
+  color: var(--apoio);
+}
+.plano li::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: 19px;
+  left: 0;
+  width: 20px;
+  height: 20px;
+  border: 3px solid var(--linha);
+  border-radius: 50%;
+  background: var(--fundo);
+}
+.plano li:first-child::before {
+  border-color: var(--traco);
+  background: var(--traco);
+}
+.plano li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 38px;
+  bottom: -20px;
+  left: 9px;
+  width: 2px;
+  background: var(--linha);
+}
+.plano em {
+  color: var(--traco-texto);
+  font-style: normal;
+}
+
+/* Onde está cada coisa */
+.pecas {
+  border-bottom: 1px solid var(--linha);
+}
+.pecas a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr) 110px;
+  gap: 4px 36px;
+  padding: 20px 0;
+  border-top: 1px solid var(--linha);
+}
+.pecas a > :last-child {
+  justify-self: end;
+  color: var(--traco-texto);
+  text-decoration: underline;
+  text-underline-offset: 0.24em;
+}
+.pecas a:hover b {
+  color: var(--traco-texto);
+}
+
+/* Contato */
+.fim {
+  --tinta: #0b0e13;
+  --fundo: #fff;
+  background: #f5320a;
+  color: #0b0e13;
+}
+footer.fim {
+  border-top: 0;
+}
+.fim nav {
+  border-top: 2px solid #0b0e13;
+}
+.fim :global(.at-botao):hover {
+  background: #fff;
+}
+.fim :focus-visible {
+  outline-color: #0b0e13;
+}
+
+@media (max-width: 1000px) {
+  .fala {
+    flex-direction: column;
+    align-items: start;
+  }
+  .achado,
+  .piloto,
+  .limite {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  .noite.abertura h1 {
+    font-size: clamp(2.7rem, 13.4vw, 4rem);
+  }
+  .fala {
+    align-items: stretch;
+  }
+  .escolha label {
+    flex: 1 1 0;
+    padding: 6px 10px;
+  }
+  .campo {
+    grid-template-rows: auto 560px 24px;
+  }
+  .abertura .leitura {
+    min-height: 81px;
+  }
+  .toque,
+  .legenda .noEstreito {
+    display: inline;
+  }
+  .noLargo {
+    display: none;
+  }
+  /* Só o cartão que importa, em tamanho de leitura */
+  .quadro {
+    aspect-ratio: 1.15;
+  }
+  .quadro > div {
+    position: absolute;
+    top: 0;
+    left: -152%;
+    width: 330%;
+  }
+  .eixo,
+  .partidas label {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: 18px;
+  }
+  .partidas label {
+    min-height: 64px;
+  }
+  .plano li,
+  .pecas a {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pecas a > :last-child {
+    justify-self: start;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .partidas label > :first-child {
+    transition: none;
+  }
+}

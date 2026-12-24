@@ -1,0 +1,122 @@
+.cabeca {
+  padding: 22px var(--respiro) 16px;
+}
+.cabeca h1 {
+  font-size: 30px;
+  letter-spacing: -0.03em;
+}
+.cabeca p {
+  margin-top: 4px;
+  color: var(--apoio);
+}
+.barra {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 340px);
+  margin: 0 var(--respiro) 20px;
+  border: 2px solid var(--tinta);
+}
+.barra > * {
+  min-height: 60px;
+  border: 0;
+}
+.barra > * + * {
+  border-left: 1px solid var(--linha);
+}
+.barra > :focus-visible {
+  outline-offset: -3px;
+}
+
+/* A lista é um índice: tópico, e os lemas dele */
+.coluna {
+  border-top: 1px solid var(--linha);
+}
+.conta {
+  padding: 18px 22px 0 var(--respiro);
+  color: var(--apoio);
+  font-variant-numeric: tabular-nums;
+}
+.coluna h2 {
+  margin-top: 18px;
+  padding: 10px 22px 10px var(--respiro);
+  border-top: 1px solid var(--linha);
+  background: var(--leve);
+  font-size: 18px;
+}
+.coluna li button {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  align-items: center;
+  width: 100%;
+  min-height: 46px;
+  padding: 9px 22px 9px var(--respiro);
+  border-top: 1px solid var(--linha);
+  text-align: left;
+}
+.coluna section:last-child ul {
+  border-bottom: 1px solid var(--linha);
+}
+.coluna li button:hover {
+  color: var(--traco-texto);
+}
+.coluna li button[aria-current] {
+  background: var(--folha);
+  box-shadow: inset 4px 0 var(--traco);
+  font-weight: 600;
+}
+.coluna li button:focus-visible {
+  outline-offset: -4px;
+}
+.folha {
+  border-top: 1px solid var(--linha);
+}
+.lema {
+  grid-column: 1 / -1;
+  min-width: 0;
+  padding: 26px clamp(20px, 3.4vw, 48px) 40px;
+}
+.lema h2 {
+  max-width: 28ch;
+  margin-bottom: 18px;
+}
+/* A fórmula é o que se veio buscar: fica no azul do que explica */
+.lema > h2 + * {
+  margin-bottom: 22px;
+  padding: 18px 24px;
+  border: 0;
+  background: var(--agua-fundo);
+}
+.lema h3 {
+  margin-top: 22px;
+  font-weight: 600;
+}
+.lema p {
+  max-width: 62ch;
+  font-size: 18px;
+}
+/* Fórmula comprida no meio da frase: só ela rola, a página não */
+.exemplo :global(.katex) {
+  display: inline-block;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  vertical-align: middle;
+}
+.lema > a {
+  margin-top: 32px;
+}
+
+@media (max-width: 760px) {
+  .barra {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .barra > * + * {
+    border-top: 1px solid var(--linha);
+    border-left: 0;
+  }
+  .coluna li button[aria-current] {
+    background: none;
+    box-shadow: none;
+    font-weight: 400;
+  }
+}

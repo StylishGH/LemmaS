@@ -3,10 +3,9 @@
 import { useId, useState } from 'react';
 import Link from 'next/link';
 import { writeCommunity } from '@/lib/community';
+import { guardarApelido } from '@/lib/use-apelido';
+import { useUserProfile } from '@/lib/use-user';
 import { CommentAvatar } from './CommentAvatar';
-
-const inputClass =
-  'w-full rounded-xl border border-slate-300 bg-white p-3 text-sm text-slate-900 placeholder:text-slate-500 focus:outline-2 focus:outline-blue-600 dark:border-amber-500/20 dark:bg-[#141222] dark:text-[#f5f0df] dark:placeholder:text-zinc-400';
 
 export function CommentForm({
   questionId,
@@ -24,6 +23,9 @@ export function CommentForm({
   onCancel?: () => void;
 }) {
   const id = useId();
+  const { profile } = useUserProfile();
+  const [novoApelido, setNovoApelido] = useState('');
+  const apelido = alias ?? novoApelido.trim();
   const [body, setBody] = useState('');
   const [spoiler, setSpoiler] = useState(false);
   const [pending, setPending] = useState(false);
@@ -31,14 +33,14 @@ export function CommentForm({
 
   return (
     <form
-      className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/90 p-3.5 dark:border-amber-500/20 dark:bg-[#1b192b]"
+      className="grid gap-3"
       onSubmit={async (event) => {
         event.preventDefault();
-        if (!alias) return;
         setPending(true);
         setError('');
         try {
-          await writeCommunity({ action: 'post', questionId, parentId, body, spoiler, alias });
+          await writeCommunity({ action: 'post', questionId, parentId, body, spoiler, alias: apelido });
+          if (!alias) guardarApelido(profile.email, apelido);
           setBody('');
           setSpoiler(false);
           onPublished();
@@ -49,81 +51,81 @@ export function CommentForm({
         }
       }}
     >
-      <div className="flex items-center gap-2.5">
-        <CommentAvatar alias={alias || 'Visitante'} avatarUrl={alias ? avatarUrl : null} size="sm" />
-        {alias ? (
-          <p className="min-w-0 truncate text-xs text-slate-600 dark:text-zinc-300">
-            Comentando como <strong className="text-slate-900 dark:text-[#f5f0df]">{alias}</strong>
-          </p>
-        ) : (
-          <p className="text-xs text-slate-700 dark:text-zinc-300">
-            <Link href="/perfil#apelido-comunidade" className="font-semibold underline hover:text-blue-700 dark:hover:text-[#d9b452]">
-              Defina seu apelido no perfil
-            </Link>{' '}
-            para participar da comunidade.
-          </p>
-        )}
+      {!alias && (
+        <label htmlFor={`${id}-apelido`} className="at-campo">
+          Escolha um apelido
+          <input
+            id={`${id}-apelido`}
+            className="at-entrada"
+            value={novoApelido}
+            onChange={(e) => setNovoApelido(e.target.value)}
+            minLength={3}
+            maxLength={30}
+            autoComplete="nickname"
+            required
+            disabled={pending}
+            placeholder="Ex.: Aspirante_2027"
+            aria-describedby={`${id}-publico`}
+          />
+        </label>
+      )}
+      <div className="flex items-center gap-3">
+        <CommentAvatar alias={apelido || profile.nome} avatarUrl={avatarUrl} size="md" decorativa />
+        <p id={`${id}-publico`} className="min-w-0">
+          {alias && (
+            <span className="block truncate">
+              Comentando como <b>{alias}</b>
+            </span>
+          )}
+          <span className="at-apoio">
+            {avatarUrl ? 'Todo mundo vê esta foto e o seu apelido.' : 'Todo mundo vê o seu apelido.'}{' '}
+            <Link href="/perfil#apelido-comunidade" target="_blank" className="underline underline-offset-4">
+              {avatarUrl ? 'Trocar a foto' : 'Pôr foto ou símbolo'}
+              <span className="sr-only"> (abre em outra aba)</span>
+            </Link>
+          </span>
+        </p>
       </div>
 
-      <label htmlFor={`${id}-body`} className="block text-xs font-semibold text-slate-700 dark:text-zinc-200">
-        {parentId ? 'Sua resposta' : 'Deixe seu comentário'}
-      </label>
-
-      <textarea
-        id={`${id}-body`}
-        className={`${inputClass} min-h-24 resize-y`}
-        value={body}
-        onChange={(e) => setBody(e.target.value)}
-        maxLength={2000}
-        required
-        disabled={pending}
-        placeholder="Dúvida, dica, resolução ou observação…"
-      />
-
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 dark:text-zinc-400">
-        <span>Fórmulas opcionais: $x^2$ ou $$…$$</span>
-        <span>{Array.from(body).length}/2.000</span>
-      </div>
-
-      <label className="flex items-center gap-2 text-xs text-slate-700 dark:text-zinc-300 cursor-pointer">
-        <input
-          type="checkbox"
-          checked={spoiler}
+      <label htmlFor={`${id}-body`} className="at-campo">
+        {parentId ? 'Sua resposta' : 'Seu comentário'}
+        <textarea
+          id={`${id}-body`}
+          className="at-entrada"
+          rows={4}
+          value={body}
+          onChange={(e) => setBody(e.target.value)}
+          maxLength={2000}
+          required
           disabled={pending}
-          onChange={(e) => setSpoiler(e.target.checked)}
-          className="rounded border-slate-300 text-blue-600 focus:ring-blue-600 dark:border-zinc-600 dark:bg-zinc-900"
+          placeholder="Dúvida, atalho ou outro jeito de resolver"
         />
-        Contém gabarito ou solução (spoiler)
+      </label>
+      <p className="at-apoio flex flex-wrap justify-between gap-x-4 tabular-nums">
+        <span>Fórmulas entre cifrões: $x^2$</span>
+        <span>{Array.from(body).length} de 2.000</span>
+      </p>
+
+      <label className="at-opcao">
+        <input type="checkbox" checked={spoiler} disabled={pending} onChange={(e) => setSpoiler(e.target.checked)} />
+        Conta a resposta (fica escondido até a pessoa pedir)
       </label>
 
       {error && (
-        <p role="alert" className="text-xs font-medium text-red-700 dark:text-red-300">
+        <p role="alert" className="at-aviso" data-erro>
           {error}
         </p>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2.5 pt-0.5">
-        <p className="text-[11px] text-slate-500 dark:text-zinc-400">
-          Respeite quem está estudando.
-        </p>
-        <div className="flex items-center gap-2">
-          {onCancel && (
-            <button
-              type="button"
-              disabled={pending}
-              onClick={onCancel}
-              className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-zinc-600 dark:text-zinc-300 dark:hover:bg-zinc-800"
-            >
-              Cancelar
-            </button>
-          )}
-          <button
-            disabled={pending || !alias || !body.trim()}
-            className="lemmas-gold-cta rounded-lg px-3.5 py-1.5 text-xs font-semibold disabled:opacity-50"
-          >
-            {pending ? 'Publicando…' : parentId ? 'Responder' : 'Publicar'}
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+        <button disabled={pending || Array.from(apelido).length < 3 || !body.trim()} className="at-contorno">
+          {pending ? 'Publicando…' : parentId ? 'Responder' : 'Publicar'}
+        </button>
+        {onCancel && (
+          <button type="button" disabled={pending} onClick={onCancel} className="at-texto">
+            Cancelar
           </button>
-        </div>
+        )}
       </div>
     </form>
   );

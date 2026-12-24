@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
       data: { session },
     } = await supabase.auth.getSession();
 
-    const { data, error } = await supabase
+    const { error } = await supabase
       .from("feedbacks_aluno")
       .insert({
         questao_id: finalQuestionId,
@@ -34,13 +34,11 @@ export async function POST(req: NextRequest) {
           detalhes: finalDesc.trim(),
           auth_user_id: session?.user?.id ?? null,
         },
-      })
-      .select("id, criado_em")
-      .single();
+      });
 
     if (error) throw error;
 
-    return NextResponse.json({ success: true, data });
+    return NextResponse.json({ success: true });
   } catch (err: any) {
     console.error("Erro no endpoint /api/report:", err);
     return NextResponse.json(

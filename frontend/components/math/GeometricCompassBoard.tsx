@@ -1,18 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState, useCallback } from "react";
-import {
-  Compass,
-  Play,
-  RotateCcw,
-  Sparkles,
-  Maximize2,
-  Minimize2,
-  X,
-  Code2,
-  BookOpen,
-  RefreshCw,
-} from "lucide-react";
+import g from "./geometria.module.css";
 
 interface GeometricCompassBoardProps {
   onClose?: () => void;
@@ -31,12 +20,12 @@ declare global {
 
 const PRESET_CONSTRUCTIONS = [
   {
-    nome: "Quadro em Branco (Construção Livre)",
+    nome: "Quadro em branco",
     descricao: "Comece uma nova construção euclidiana do zero com régua e compasso.",
     comandos: [],
   },
   {
-    nome: "Mediatriz Euclidiana (Régua & Compasso)",
+    nome: "Mediatriz de um segmento",
     descricao: "Construção clássica da reta mediatriz perpendicular ao segmento AB.",
     comandos: [
       "A = (-3, 0)",
@@ -51,7 +40,7 @@ const PRESET_CONSTRUCTIONS = [
     ],
   },
   {
-    nome: "Triângulo Retângulo 6-8-10 & Altura",
+    nome: "Triângulo 6, 8, 10 e a altura",
     descricao: "Relações métricas no triângulo retângulo e projeções ortogonais.",
     comandos: [
       "A = (0, 0)",
@@ -64,7 +53,7 @@ const PRESET_CONSTRUCTIONS = [
     ],
   },
   {
-    nome: "Incentro & Círculo Inscrito (Bissetrizes)",
+    nome: "Incentro e círculo inscrito",
     descricao: "Interseção das bissetrizes internas e circunferência inscrita.",
     comandos: [
       "A = (-4, -2)",
@@ -80,7 +69,7 @@ const PRESET_CONSTRUCTIONS = [
     ],
   },
   {
-    nome: "Teorema do Ângulo Inscrito & Central",
+    nome: "Ângulo inscrito e ângulo central",
     descricao: "O ângulo central é o dobro de qualquer ângulo inscrito que subtende o mesmo arco.",
     comandos: [
       "O = (0, 0)",
@@ -97,6 +86,12 @@ const PRESET_CONSTRUCTIONS = [
     ],
   },
 ];
+
+const Icone = ({ d }: { d: string }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d={d} />
+  </svg>
+);
 
 export default function GeometricCompassBoard({
   onClose,
@@ -443,228 +438,107 @@ export default function GeometricCompassBoard({
   };
 
   return (
-    <div
-      ref={containerRef}
-      className={`relative flex flex-col rounded-2xl border border-slate-200/90 dark:border-amber-500/25 bg-[#0e0d16] text-[#f5f0df] shadow-xl overflow-hidden transition-all ${
-        isFullscreen
-          ? "fixed inset-3 z-50 rounded-2xl"
-          : isFullHeight
-          ? "w-full h-full flex-1 min-h-0"
-          : "h-[580px] md:h-[640px] w-full"
-      } ${className}`}
-    >
-      {/* BARRA SUPERIOR EDITORIAL */}
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 bg-[#141224] border-b border-amber-500/20 select-none">
-        <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-amber-500/10 text-[#d9b452] flex items-center justify-center border border-amber-500/25">
-            <Compass className="w-4 h-4" />
-          </div>
-          <div>
-            <h3 className="font-serif-math text-sm font-semibold text-[#f5f0df] flex items-center gap-1.5">
-              <span>Bancada de Geometria Euclidiana</span>
-              <span className="text-[10px] px-1.5 py-0.2 rounded-md bg-amber-500/15 text-[#d9b452] font-mono">
-                Régua & Compasso
-              </span>
-            </h3>
-          </div>
-        </div>
-
-        {/* PRESETS GEOMÉTRICOS RÁPIDOS */}
-        <div className="flex items-center gap-2 overflow-x-auto">
-          <span className="text-[11px] text-zinc-400 font-sans hidden lg:inline">
-            Construções Axiomáticas:
-          </span>
-          <select
-            value={selectedPreset}
-            onChange={(e) => handleApplyPreset(Number(e.target.value))}
-            className="px-2.5 py-1.5 rounded-xl bg-zinc-900 border border-amber-500/20 text-xs text-[#d9b452] font-semibold outline-none hover:border-amber-500/40 transition cursor-pointer"
-          >
-            {PRESET_CONSTRUCTIONS.map((p, idx) => (
-              <option key={p.nome} value={idx}>
-                {p.nome}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {/* AÇÕES DE TELA */}
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setShowScriptPanel((prev) => !prev)}
-            className={`px-2.5 py-1 rounded-lg text-[10px] font-mono border flex items-center gap-1.5 transition-all cursor-pointer ${
-              showScriptPanel
-                ? "bg-amber-500/20 text-[#d9b452] border-amber-500/40"
-                : "bg-zinc-800 text-zinc-300 border-zinc-700 hover:text-zinc-100 hover:border-zinc-500"
-            }`}
-            title="Alternar painel de execução de lemas e comandos formais"
-          >
-            <Code2 className="w-3.5 h-3.5" />
-            <span>{showScriptPanel ? "Ocultar Painel" : "Comandos"}</span>
+    <div ref={containerRef} className={`${g.bancada} ${className}`} data-inteira={isFullHeight || undefined} data-cheia={isFullscreen || undefined}>
+      <div className={g.topo}>
+        <select className="at-entrada" aria-label="Construção para começar" value={selectedPreset} onChange={(e) => handleApplyPreset(Number(e.target.value))}>
+          {PRESET_CONSTRUCTIONS.map((p, idx) => (
+            <option key={p.nome} value={idx}>
+              {p.nome}
+            </option>
+          ))}
+        </select>
+        <button type="button" className="at-texto" aria-pressed={showScriptPanel} onClick={() => setShowScriptPanel((prev) => !prev)}>
+          Comandos
+        </button>
+        <button
+          type="button"
+          className="at-texto"
+          aria-pressed={useIframeFallback}
+          title="Se a régua e o compasso não carregarem, use a versão do site do GeoGebra. Nela a MathAI Engine não lê a construção."
+          onClick={() => {
+            setUseIframeFallback(!useIframeFallback);
+            setAppletLoaded(true);
+          }}
+        >
+          Versão do site
+        </button>
+        <div>
+          <button type="button" className="at-ic" onClick={handleReset} title="Recomeçar a construção" aria-label="Recomeçar a construção">
+            <Icone d="M4 5v5h5M4.500 10a8 8 0 1 1-.5 4" />
           </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setUseIframeFallback(!useIframeFallback);
-              setAppletLoaded(true);
-            }}
-            className={`px-2 py-1 rounded-lg text-[10px] font-mono border transition-all cursor-pointer ${
-              useIframeFallback
-                ? "bg-amber-500/20 text-[#d9b452] border-amber-500/40"
-                : "bg-zinc-800 text-zinc-400 border-zinc-700 hover:text-zinc-200"
-            }`}
-            title="Alternar entre motor GeoGebra Script e Iframe Oficial"
-          >
-            {useIframeFallback ? "Modo Iframe" : "Modo Script"}
-          </button>
-
-          <button
-            type="button"
-            onClick={handleReset}
-            className="p-1.5 rounded-lg text-zinc-300 hover:bg-zinc-800 transition-colors cursor-pointer"
-            title="Reiniciar Geometria"
-          >
-            <RotateCcw className="w-4 h-4" />
-          </button>
-
           {!isFocusMode && (
-            <button
-              type="button"
-              onClick={() => setIsFullscreen(!isFullscreen)}
-              className="p-1.5 rounded-lg text-zinc-300 hover:bg-zinc-800 transition-colors cursor-pointer"
-              title={isFullscreen ? "Sair da Tela Cheia" : "Modo Tela Cheia"}
-            >
-              {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+            <button type="button" className="at-ic" onClick={() => setIsFullscreen(!isFullscreen)} title={isFullscreen ? "Diminuir" : "Ocupar a tela"} aria-label={isFullscreen ? "Diminuir" : "Ocupar a tela"}>
+              <Icone d={isFullscreen ? "M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" : "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"} />
             </button>
           )}
-
           {onClose && (
-            <button
-              type="button"
-              onClick={onClose}
-              className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors cursor-pointer"
-              title="Fechar Bancada"
-            >
-              <X className="w-4 h-4" />
+            <button type="button" className="at-ic" onClick={onClose} title="Fechar a geometria" aria-label="Fechar a geometria">
+              <Icone d="M5 5l14 14M19 5L5 19" />
             </button>
           )}
         </div>
       </div>
 
-      {/* ÁREA CENTRAL: GEOGEBRA EMBED + PAINEL DE SCRIPT LATERAL/INFERIOR */}
-      <div className="relative flex-1 flex flex-col md:flex-row overflow-hidden bg-white">
-        
-        {/* CONTAINER DO GEOGEBRA */}
-        <div
-          ref={appletParentRef}
-          className="relative flex-1 h-full min-h-[380px] bg-slate-50 flex items-center justify-center overflow-hidden"
-        >
+      <div className={g.meio}>
+        <div ref={appletParentRef} className={g.quadro}>
           {useIframeFallback && (
             <iframe
               src="https://www.geogebra.org/geometry?embed"
-              title="GeoGebra Geometry Suite"
-              className="absolute inset-0 w-full h-full border-0 z-10"
+              title="GeoGebra, régua e compasso"
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
               allowFullScreen
               onLoad={() => setAppletLoaded(true)}
             />
           )}
 
-          <div
-            id={appletId}
-            className={`w-full h-full flex items-center justify-center ${
-              useIframeFallback ? "invisible pointer-events-none" : ""
-            }`}
-          />
+          <div id={appletId} className={`flex h-full w-full items-center justify-center ${useIframeFallback ? "pointer-events-none invisible" : ""}`} />
 
           {!appletLoaded && (
-            <div className="absolute inset-0 bg-[#0e0d16]/90 flex flex-col items-center justify-center gap-3 z-20 text-[#d9b452] p-4 text-center">
-              <Compass className="w-8 h-8 animate-spin" />
-              <p className="text-xs font-mono">Calibrando Régua e Compasso Euclidiano...</p>
+            <div className={g.espera}>
+              <p role="status">Abrindo a régua e o compasso…</p>
               <button
                 type="button"
+                className="at-texto"
                 onClick={() => {
                   setUseIframeFallback(true);
                   setAppletLoaded(true);
                 }}
-                className="mt-2 px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-[11px] font-sans text-[#f5f0df] transition-all cursor-pointer shadow-xs"
               >
-                Carregar no Modo Iframe (Direto)
+                Demorou? Abrir a versão do site
               </button>
             </div>
           )}
         </div>
 
-        {/* CONSOLE DE COMANDOS FORMAIS (SCRIPTING DE LEMAS) */}
         {showScriptPanel && (
-          <div className="w-full md:w-80 bg-[#110f1e] border-t md:border-t-0 md:border-l border-amber-500/20 p-3 flex flex-col gap-2.5 text-xs animate-in fade-in-50 duration-150 shrink-0">
-            <div className="flex items-center justify-between text-zinc-300 font-semibold">
-              <div className="flex items-center gap-1.5">
-                <Code2 className="w-3.5 h-3.5 text-amber-500" />
-                <span>Execução de Lemas Geométricos</span>
-              </div>
-              <button
-                type="button"
-                onClick={syncGeoGebraObjects}
-                className="p-1 rounded-md text-zinc-400 hover:text-[#d9b452] hover:bg-zinc-800 transition-colors cursor-pointer"
-                title="Sincronizar objetos construídos com régua/compasso no GeoGebra"
-              >
-                <RefreshCw className="w-3.5 h-3.5" />
-              </button>
-            </div>
-
-            <p className="text-[11px] text-zinc-400 leading-relaxed font-sans">
-              Digite comandos formais em sintaxe GeoGebra ou aplique construções axiomáticas.
-            </p>
-
+          <div className={g.comandos}>
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 runGGBCommand(customCommand);
                 setCustomCommand("");
               }}
-              className="flex items-center gap-1.5"
             >
-              <input
-                type="text"
-                value={customCommand}
-                onChange={(e) => setCustomCommand(e.target.value)}
-                placeholder="Ex: C = Circle((0,0), 5)"
-                className="flex-1 px-2.5 py-1.5 rounded-xl bg-zinc-900 border border-amber-500/20 text-[#f5f0df] text-xs font-mono outline-none focus:border-amber-500"
-              />
-              <button
-                type="submit"
-                className="p-2 rounded-xl lemmas-gold-cta font-bold shadow-xs shrink-0 cursor-pointer"
-                title="Executar comando"
-              >
-                <Play className="w-3.5 h-3.5 fill-current" />
+              <input type="text" className="at-entrada" aria-label="Comando do GeoGebra" value={customCommand} onChange={(e) => setCustomCommand(e.target.value)} placeholder="C = Circle((0,0), 5)" />
+              <button type="submit" className="at-contorno at-curto">
+                Traçar
               </button>
             </form>
-
-            {/* HISTÓRICO DE COMANDOS EXECUTADOS */}
-            <div className="flex-1 min-h-[90px] max-h-[140px] md:max-h-none overflow-y-auto rounded-xl bg-zinc-950 p-2 font-mono text-[10px] space-y-1 text-zinc-400 border border-zinc-800">
-              {scriptLog.length === 0 ? (
-                <span className="text-zinc-600 italic">Nenhum comando executado ainda.</span>
-              ) : (
-                scriptLog.map((log, i) => (
-                  <div key={i} className={log.startsWith("✓") ? "text-emerald-400" : "text-rose-400"}>
-                    {log}
-                  </div>
-                ))
-              )}
-            </div>
-
-            {/* GUIA RÁPIDO DE SINTAXE */}
-            <div className="p-2 rounded-xl bg-amber-500/5 border border-amber-500/15 text-[10px] text-zinc-400 space-y-1">
-              <span className="font-bold text-[#d9b452] block">Comandos Comuns:</span>
-              <div className="space-y-0.5 font-mono text-zinc-300">
-                <div>• Segment(A, B)</div>
-                <div>• Midpoint(A, B)</div>
-                <div>• PerpendicularLine(A, s)</div>
-                <div>• AngleBisector(A, B, C)</div>
-              </div>
-            </div>
+            <p className="at-apoio">Outros comandos: Segment(A, B), Midpoint(A, B), PerpendicularLine(A, s), AngleBisector(A, B, C).</p>
+            <button type="button" className="at-texto self-start" onClick={syncGeoGebraObjects}>
+              Ler o que está no quadro
+            </button>
+            {scriptLog.length === 0 ? (
+              <p className="at-apoio">Nada construído ainda.</p>
+            ) : (
+              <ul>
+                {scriptLog.map((log, i) => (
+                  <li key={i} data-erro={!log.startsWith("✓") || undefined}>
+                    {log.startsWith("✓") ? log.slice(2) : `Não entendi: ${log.replace(/^✗ Erro: /, "")}`}
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         )}
       </div>

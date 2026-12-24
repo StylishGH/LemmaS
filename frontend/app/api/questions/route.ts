@@ -4,7 +4,9 @@ import { sortQuestionsByQuality } from "@/lib/quality-score";
 import {
   applyFiltersToPostgrestQuery,
   buildPreferMateriaClause,
+  COLUNAS_DA_BUSCA,
   computeCrossFilteredFacets,
+  condicaoDeBusca,
   escapeLikeLiteral,
   escapePostgrestQuoted,
   getQuestionMetadataIndex,
@@ -15,7 +17,7 @@ import {
 } from "@/lib/question-filters";
 
 const QUESTION_SELECT_COLUMNS =
-  "id, materia, topico, subtopico, dificuldade, banca, ano, enunciado, figura_path, tipo, edicao, etapa, tipo_material, pais, categoria_banca, tipo_prova, fase_nivel, gabarito, solucao, estrategias_esperadas, lema_id, lema_codigo";
+  "id, materia, topico, subtopico, dificuldade, banca, ano, enunciado, figura_path, tipo, edicao, etapa, tipo_material, pais, categoria_banca, tipo_prova, fase_nivel, gabarito, solucao, estrategias_esperadas, lema_id, lema_codigo, lema_provenance";
 
 const SEARCH_CHUNK_SIZE = 1000;
 const SEARCH_CHUNK_CONCURRENCY = 6;
@@ -66,10 +68,7 @@ async function loadSearchMatchingIds(
   supabase: Awaited<ReturnType<typeof createClient>>,
   searchText: string
 ): Promise<Set<number>> {
-  const quotedPattern = `"${escapePostgrestQuoted(`%${escapeLikeLiteral(searchText)}%`)}"`;
-  const searchOr = (["enunciado", "topico", "subtopico", "materia"] as const)
-    .map((col) => `${col}.ilike.${quotedPattern}`)
-    .join(",");
+  const searchOr = COLUNAS_DA_BUSCA.map((col) => condicaoDeBusca(col, searchText)).join(",");
 
   const first = await supabase
     .from("questoes")
@@ -138,6 +137,7 @@ function buildCohorts(searchParams: URLSearchParams): string[] {
   if (preferredSubjects.length > 0) {
     preferenceGroups.push(`or(${preferredSubjects.map(buildPreferMateriaClause).join(",")})`);
   }
+  if (searchParams.get("prefer_tipo") === "objetiva") preferenceGroups.push('or(tipo.ilike."objetiva")');
   if (preferenceGroups.length === 0) return [];
 
   // Explicit non-null checks make each predicate two-valued, keeping the

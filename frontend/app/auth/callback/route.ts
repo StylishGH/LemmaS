@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import type { EmailOtpType } from "@supabase/supabase-js";
+import { COOKIE_VOLTA, PAINEL, destinoSeguro, irParaOnboarding } from "@/lib/destino";
 import { DEFAULT_SUPABASE_URL, getSafeAnonKey } from "@/lib/supabase";
 
 /**
@@ -9,6 +10,7 @@ import { DEFAULT_SUPABASE_URL, getSafeAnonKey } from "@/lib/supabase";
  * Suporta:
  * 1. Fluxo OAuth / PKCE via 'code' (exchangeCodeForSession).
  * 2. Confirmação de e-mail / Magic Link via 'token_hash' e 'type' (verifyOtp).
+ * 3. Botão do Google na própria página ('entrou=1'): a sessão já existe nos cookies, falta só o cadastro.
  * Atualiza o status 'verificado = 1' na tabela 'usuarios' e grava cookies SSR.
  */
 function safeRedirectPath(rawNext: string | null): string {
@@ -34,7 +36,14 @@ export async function GET(request: Request) {
   const type = searchParams.get("type") as EmailOtpType | null;
   const next = safeRedirectPath(searchParams.get("next"));
 
-  if (code || (token_hash && type)) {
+  const entrou = searchParams.get("entrou") === "1";
+
+  // Link de e-mail já usado ou vencido: o Supabase volta com o motivo no endereço
+  if (!code && searchParams.get("error_code") === "otp_expired") {
+    return NextResponse.redirect(`${origin}/login?tab=signin&error=link_vencido`);
+  }
+
+  if (code || (token_hash && type) || entrou) {
     try {
       const cookieStore = await cookies();
       const supabaseUrl = (process.env.NEXT_PUBLIC_SUPABASE_URL || DEFAULT_SUPABASE_URL).trim();
@@ -67,10 +76,13 @@ export async function GET(request: Request) {
           type,
         });
         authError = error;
+      } else {
+        authError = (await supabase.auth.getUser()).error;
       }
 
       if (!authError) {
-        let redirectPath = next;
+        const volta = destinoSeguro(cookieStore.get(COOKIE_VOLTA)?.value);
+        let redirectPath = next === "/onboarding" ? irParaOnboarding(volta) : next;
 
         // Recupera o usuário autenticado para sincronizar 'verificado = 1' no banco
         const { data: { user } } = await supabase.auth.getUser();
@@ -97,8 +109,8 @@ export async function GET(request: Request) {
                   .update({ verificado: 1 })
                   .eq("email", user.email);
               }
-              if (redirectPath === "/onboarding" && (existingUser.cpf || existingUser.escolaridade)) {
-                redirectPath = "/questoes";
+              if (next === "/onboarding" && (existingUser.cpf || existingUser.escolaridade)) {
+                redirectPath = volta ?? PAINEL;
               }
             } else {
               const nomeUsuario =
@@ -113,7 +125,6 @@ export async function GET(request: Request) {
                   nome: nomeUsuario,
                   email: user.email,
                   senha_hash: "supabase_managed",
-                  escolaridade: "Ensino Superior",
                   verificado: isVerified ? 1 : 0,
                 });
             }
@@ -134,6 +145,7 @@ export async function GET(request: Request) {
           : `${origin}${redirectPath}`;
 
         const response = NextResponse.redirect(finalUrl);
+        response.cookies.set(COOKIE_VOLTA, "", { path: "/auth", maxAge: 0 });
 
         // Propaga todos os cookies de sessão para o cabeçalho Set-Cookie do redirect
         cookiesToSetList.forEach(({ name, value, options }) => {
@@ -143,7 +155,7 @@ export async function GET(request: Request) {
         return response;
       } else {
         console.error("Erro ao autenticar no callback Supabase:", authError);
-        return NextResponse.redirect(`${origin}/login?error=verification_failed`);
+        return NextResponse.redirect(`${origin}/login?tab=signin&error=verification_failed`);
       }
     } catch (err) {
       console.error("Exceção no auth callback:", err);
@@ -154,16 +166,20 @@ export async function GET(request: Request) {
   // Se NÃO houver code (por exemplo, Implicit Flow onde tokens vêm via fragment hash '#access_token=...'):
   // Retorna uma página HTML leve para o navegador repassar os tokens ou detectar erro sem poluir a URL
   const html = `<!DOCTYPE html>
-<html>
+<html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <title>LEMMAS · Autenticando...</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Entrando | LemmaS</title>
+  <style>
+    body { display: grid; place-content: center; gap: 20px; min-height: 100vh; margin: 0; background: #0b0e13; color: #eef1f4; font: 18px/1.5 Jost, system-ui, sans-serif; }
+    svg { width: 48px; }
+    p { margin: 0; }
+  </style>
 </head>
-<body style="background:#101316;color:#eceff4;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;font-family:system-ui,-apple-system,sans-serif;">
-  <div style="text-align:center;">
-    <p style="font-size:16px;color:#fde047;font-weight:600;">Autenticando na Plataforma LEMMAS...</p>
-    <p style="font-size:13px;color:#9aa5b4;">Concluindo credenciais seguras...</p>
-  </div>
+<body>
+  <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#eef1f4" d="M0 0h12v36h36v12H0z"/><circle cx="37" cy="11" r="11" fill="#ff5a36"/></svg>
+  <p role="status">Entrando na sua conta…</p>
   <script>
     if (window.location.hash && window.location.hash.includes('access_token')) {
       // Se há access_token no fragment hash, repassa para o login/onboarding processar via Supabase JS

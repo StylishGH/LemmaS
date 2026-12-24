@@ -390,11 +390,61 @@ function shieldMultilineInlineEnvs(
  * Sanitizador profundo de markdown matemático para evitar desbalanceamento de delimitadores $
  * e isolar fórmulas soltas que modelos LLM escrevem sem delimitação explícita.
  */
+const NA_FRASE: Record<string, string> = {
+  le: "≤", leq: "≤", ge: "≥", geq: "≥", ne: "≠", neq: "≠", in: "∈", notin: "∉", times: "×", div: "÷", cdot: "·", pm: "±",
+  to: "→", rightarrow: "→", leftrightarrow: "↔", Rightarrow: "⇒", iff: "⇔", forall: "∀", exists: "∃", setminus: "∖",
+  dots: "…", ldots: "…", cdots: "⋯", infty: "∞", ell: "ℓ", quad: " ", qquad: " ", sen: "sen", sin: "sen", cos: "cos",
+};
+const CONJUNTOS: Record<string, string> = { R: "ℝ", N: "ℕ", Z: "ℤ", Q: "ℚ", C: "ℂ" };
+/** Símbolo que ficou fora de uma fórmula ("16 \le h") aparece como símbolo, e não como comando. */
+function simbolosNaFrase(texto: string): string {
+  // "y = ax^2 + bx" escrito como frase
+  const comExpoente = texto.replace(/([A-Za-z0-9)\]])\^(?:\{([\dn])\}|([\dn])(?!\d))/g, (_, base: string, a?: string, b?: string) => base + "⁰¹²³⁴⁵⁶⁷⁸⁹ⁿ"["0123456789n".indexOf((a ?? b)!)]);
+  if (!comExpoente.includes("\\")) return comExpoente;
+  return comExpoente
+    .replace(/\\mathbb\s*\{?([RNZQC])\}?/g, (_, c: string) => CONJUNTOS[c])
+    .replace(/ {0,2}\\([a-zA-Z]+)(?![a-zA-Z{]) {0,2}/g, (tudo, c: string) => (NA_FRASE[c] ? tudo.replace(`\\${c}`, NA_FRASE[c]).replace(/ {2,}/g, " ") : tudo))
+    .replace(/\\([$#%&{}])/g, "$1");
+}
+
+/** Fora das fórmulas: a lacuna "\underline{\hspace{2em}}" vira um traço e o espaçamento de papel some. */
+const semFolhaImpressa = (frase: string) =>
+  frase
+    .replace(/\\underline\{\s*\\(?:hspace\*?\{[^{}]*\}|q?quad)\s*\}/g, "______")
+    .replace(/\\(?:[vh]skip\s*[\d.,]+\s*[a-z]{2}|vspace\*?\{[^{}]*\}|(?:noindent|smallskip|medskip|bigskip)(?![a-zA-Z]))/g, "");
+
+/**
+ * "**Construção de $F(x)$:**" chega ao texto partido pela fórmula, e os asteriscos sobravam na tela.
+ * Aqui cada lado da fórmula ganha o seu próprio negrito.
+ */
+function negritoComConta(texto: string): string {
+  if (!texto.includes("**") || !texto.includes("$")) return texto;
+  return texto
+    .split("\n")
+    .map((linha) => {
+      const partes = linha.split("**");
+      if (partes.length < 3 || partes.length % 2 === 0 || linha.includes("$$")) return linha;
+      // Asterisco duplo dentro de uma fórmula não é negrito
+      if (partes.some((p) => (p.match(/(?<!\\)\$/g)?.length ?? 0) % 2)) return linha;
+      return partes
+        .map((parte, i) =>
+          i % 2 === 0
+            ? parte
+            : parte
+                .split(/((?<!\\)\$[^$]+\$)/)
+                .map((p, k) => (k % 2 || !p.trim() ? p : `**${p}**`))
+                .join(""),
+        )
+        .join("");
+    })
+    .join("\n");
+}
+
 export function sanitizeMathText(raw: string, opts?: { preserveCurrencyToken?: boolean }): string {
   if (!raw || typeof raw !== "string") return "";
 
   // 1. Normaliza quebras de linha literais (\n, \r\n) preservando comandos LaTeX que começam com \n (\neq, \notin, \nu, \nabla, etc)
-  let text = raw
+  let text = applyOutsideMath(negritoComConta(raw), semFolhaImpressa)
     .replace(/[\u200b-\u200d\ufeff]/g, "")
     .replace(/\\r\\n/g, "\n")
     .replace(/(\\+)(n[a-zA-Z]*)/g, (match, slashes: string, cmd: string) => {
@@ -678,6 +728,6 @@ export function renderMathText(text: string) {
     }
   }
   
-  return finalParts;
+  return finalParts.map((p) => (p.type === "text" ? { ...p, content: simbolosNaFrase(p.content) } : p));
 }
 

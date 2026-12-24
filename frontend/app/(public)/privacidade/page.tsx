@@ -1,185 +1,191 @@
-"use client";
-
-import { useEffect, useState } from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, Shield, Lock, Moon, Sun, Database, UserCheck, Mail } from "lucide-react";
-import { BoardFrame } from "../landing/components/BoardFrame";
-import { Logo } from "../landing/components/Logo";
-import "../landing/components/BoardFrame.css";
-import "../landing/components/Logo.css";
-import "../landing/components/LandingPage.css";
+import { PreferenciasCookies } from "@/components/atlas/AvisoCookies";
+import { Documento } from "@/components/atlas/Documento";
 
-export default function PrivacidadePage() {
-  const [light, setLight] = useState(false);
+export const metadata: Metadata = {
+  title: "Privacidade",
+  description: "Quais dados o LemmaS guarda, para quê, com quem compartilha, quais cookies usa e como pedir a exclusão.",
+};
 
-  useEffect(() => {
-    document.documentElement.dataset.theme = light ? "lemmas-light" : "lemmas-dark";
-    document.documentElement.style.colorScheme = light ? "light" : "dark";
-  }, [light]);
+const GUARDADOS: [string, string, string][] = [
+  ["Conta (começa com sb-)", "Manter você dentro da sua conta.", "Até você sair"],
+  ["lemmas-volta", "Levar você de volta para a mesma página depois de entrar ou criar a conta.", "1 hora"],
+  ["lemmas-theme", "Lembrar se você prefere dia ou noite.", "Até você limpar o navegador"],
+  ["lemmas-questao-do-mapa", "Abrir a página inicial com uma questão diferente a cada visita.", "Até você limpar o navegador"],
+  ["lemmas-consentimento", "Lembrar a sua resposta sobre medição.", "1 ano"],
+  ["lemmas_user_profile e outros do perfil", "Abrir o site já com o seu nome, foto e plano de estudo.", "Até você sair"],
+  ["lemmas_active_treino, lemmas_active_simulado, lemmas_progresso", "Não perder o treino ou o simulado aberto.", "Até fechar a aba"],
+  ["lemmas_lousa", "Não perder o rascunho da lousa se a página recarregar.", "Até fechar a aba"],
+];
+const MEDICAO: [string, string, string][] = [
+  ["_ga e _ga_ mais um código", "Google Analytics: contar visitas e ver até onde as pessoas chegam.", "Até 2 anos"],
+  ["lemmas_funnel_session", "Nosso contador: página inicial, banco, resolver e cadastro.", "Até fechar a aba"],
+];
 
+function Tabela({ titulo, linhas }: { titulo: string; linhas: [string, string, string][] }) {
   return (
-    <BoardFrame>
-      <div className="lemmas-page max-w-4xl mx-auto px-4 py-8">
-        {/* Barra de Navegação */}
-        <nav className="flex items-center justify-between pb-6 border-b border-amber-500/20 mb-8">
-          <div className="flex items-center gap-4">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-[#a9aaa1] hover:text-blue-600 dark:hover:text-amber-500 transition-colors"
-            >
-              <ArrowLeft size={16} /> Voltar ao Início
-            </Link>
-            <div className="h-4 w-px bg-amber-500/20" />
-            <Logo compact />
+    <table>
+      <caption>{titulo}</caption>
+      <thead>
+        <tr>
+          <th scope="col">Nome</th>
+          <th scope="col">Para quê</th>
+          <th scope="col">Por quanto tempo</th>
+        </tr>
+      </thead>
+      <tbody>
+        {linhas.map(([nome, uso, tempo]) => (
+          <tr key={nome}>
+            <th scope="row">{nome}</th>
+            <td>{uso}</td>
+            <td>{tempo}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+export default function Pagina() {
+  return (
+    <Documento
+      titulo="Privacidade"
+      resumo="O que o LemmaS guarda sobre você, para quê, com quem compartilha e como pedir para apagar. Atualizado em 23 de dezembro de 2026."
+    >
+      <section>
+        <h2>O resumo</h2>
+        <ul>
+          <li>Dá para usar o banco de questões sem criar conta.</li>
+          <li>Não vendemos nem alugamos dados de ninguém, e não há anúncios.</li>
+          <li>Só medimos a sua visita se você disser sim.</li>
+          <li>Você pode pedir uma cópia dos seus dados, ou a exclusão deles, por e-mail.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>O que guardamos e para quê</h2>
+        <dl>
+          <div>
+            <dt>Nome, e-mail e foto</dt>
+            <dd>Para criar a sua conta e deixar você entrar. Se você entra pelo Google, ele nos passa esses três dados. A senha, quando existe, fica embaralhada: nem nós conseguimos ler.</dd>
           </div>
-
-          <div className="flex items-center gap-3">
-            <Link
-              href="/termos"
-              className="text-xs text-slate-600 dark:text-[#a9aaa1] hover:underline"
-            >
-              Termos de Uso
-            </Link>
-            <button
-              type="button"
-              className="lemmas-theme-toggle p-2 rounded-xl border border-amber-500/20 text-slate-600 dark:text-[#d9b452] hover:bg-blue-500/10 dark:hover:bg-amber-500/10 transition-colors"
-              onClick={() => setLight((v) => !v)}
-              aria-label={light ? "Ativar quadro negro" : "Ativar quadro branco"}
-            >
-              {light ? <Moon size={16} /> : <Sun size={16} />}
-            </button>
+          <div>
+            <dt>CPF</dt>
+            <dd>Para manter uma conta por pessoa e, se um dia houver compra, emitir a nota fiscal. Outros alunos nunca veem.</dd>
           </div>
-        </nav>
-
-        {/* Cabeçalho do Documento */}
-        <header className="space-y-3 pb-8 border-b border-amber-500/20">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-600 dark:text-emerald-400 text-xs font-semibold">
-            <Shield size={14} />
-            <span>LGPD (Lei nº 13.709/2018) · Proteção de Dados</span>
+          <div>
+            <dt>Escolaridade, objetivo, provas e matérias</dt>
+            <dd>Para escolher as questões e o tipo de dica que combinam com você.</dd>
           </div>
-          <h1 className="text-3xl sm:text-4xl font-serif-math font-normal text-slate-900 dark:text-[#f5f0df] tracking-tight">
-            Política de <em className="italic text-emerald-600 dark:text-emerald-400">Privacidade.</em>
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-[#a9aaa1]">
-            Última atualização: <strong>Outubro de 2026</strong>. O LEMMAS tem o compromisso inegociável de transparência, privacidade e segurança com seus usuários.
-          </p>
-        </header>
+          <div>
+            <dt>Respostas, tempo, dicas usadas e resoluções</dt>
+            <dd>Para montar o seu painel e marcar as revisões. A imagem da lousa ou do caderno só fica guardada se você tem conta, numa área fechada ao público.</dd>
+          </div>
+          <div>
+            <dt>Telefone, data de nascimento e endereço</dt>
+            <dd>Só se você preencher os dados fiscais, para a nota. O CEP é consultado no ViaCEP para completar o endereço.</dd>
+          </div>
+          <div>
+            <dt>Comentários e avisos de erro</dt>
+            <dd>Os comentários são públicos e aparecem com o seu apelido e a foto do seu perfil, não com o seu nome. Se você entrou com o Google, a foto é a da conta do Google até você trocar. No perfil dá para tirar a foto ou usar um símbolo.</dd>
+          </div>
+          <div>
+            <dt>Uso da conta e segurança</dt>
+            <dd>
+              Com a conta aberta, registramos a parte do site em que você está e a hora. Para barrar abuso, transformamos o seu endereço de internet (IP) num código, usado para contar pedidos.
+            </dd>
+          </div>
+        </dl>
+      </section>
 
-        {/* Conteúdo Jurídico LGPD */}
-        <div className="pt-8 space-y-8 text-sm leading-relaxed text-slate-700 dark:text-[#dedbd0]">
-          <section className="space-y-4">
-            <h2 className="text-lg font-bold text-slate-900 dark:text-[#f5f0df] flex items-center gap-2">
-              <span className="text-emerald-500">1.</span> Bases Legais e Coleta de Dados
-            </h2>
-            <div className="space-y-3">
-              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-zinc-900/60 border border-slate-200 dark:border-zinc-800 space-y-1">
-                <span className="font-bold text-xs text-emerald-600 dark:text-emerald-400 block">
-                  • Execução de Contrato e Acesso
-                </span>
-                <p className="text-xs text-slate-600 dark:text-zinc-400">
-                  Coletamos nome e e-mail para autenticação, controle de sessão e suporte ao usuário.
-                </p>
-              </div>
+      <section>
+        <h2>Por que a lei permite</h2>
+        <p>
+          A Lei Geral de Proteção de Dados (LGPD, Lei 13.709/2018) pede um motivo para cada uso. Os nossos são: prestar o serviço que você pediu, cumprir a lei fiscal, proteger o site
+          contra abuso e, na medição de visitas e nos avisos por WhatsApp ou SMS, o seu consentimento, que você pode retirar quando quiser.
+        </p>
+      </section>
 
-              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-zinc-900/60 border border-slate-200 dark:border-zinc-800 space-y-1">
-                <span className="font-bold text-xs text-amber-600 dark:text-amber-400 block">
-                  • Cumprimento de Obrigação Legal e Fiscal
-                </span>
-                <p className="text-xs text-slate-600 dark:text-zinc-400">
-                  Coletamos CPF, telefone e endereço completo estritamente para faturamento, prevenção a fraudes financeiras e emissão de Notas Fiscais (NFS-e).
-                </p>
-              </div>
+      <section>
+        <h2>A IA e a sua resolução</h2>
+        <p>
+          Quando você pede uma dica ou manda uma resolução, enviamos para um serviço de IA a questão, o seu texto, a imagem e, nas dicas, o seu objetivo de estudo. Não enviamos nome, e-mail nem CPF.
+        </p>
+        <p>
+          <strong>Não escreva dados pessoais na folha.</strong> Alguns desses serviços, nos planos gratuitos, podem usar o que recebem para melhorar os próprios produtos, e pessoas da empresa
+          podem ler parte desse material.
+        </p>
+        <p>O LemmaS não treina modelos de IA com as suas resoluções. Se um dia quisermos fazer isso, vamos pedir antes, em separado.</p>
+      </section>
 
-              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-zinc-900/60 border border-slate-200 dark:border-zinc-800 space-y-1">
-                <span className="font-bold text-xs text-blue-600 dark:text-blue-400 block">
-                  • Aprimoramento Pedagógico (Legítimo Interesse)
-                </span>
-                <p className="text-xs text-slate-600 dark:text-zinc-400">
-                  Coletamos histórico de respostas, acertos, erros e tempos de conclusão para calibrar o motor cognitivo e gerar relatórios de desempenho individual.
-                </p>
-              </div>
-            </div>
-          </section>
+      <section>
+        <h2>Com quem compartilhamos</h2>
+        <p>Só com os serviços que fazem o site funcionar:</p>
+        <ul>
+          <li>
+            <strong>Supabase:</strong> contas e banco de dados.
+          </li>
+          <li>
+            <strong>Vercel e Render:</strong> hospedagem. Se você permitir, a Vercel também conta visitas às páginas, sem cookies e sem identificar você.
+          </li>
+          <li>
+            <strong>Google, NVIDIA, Groq, OpenRouter, DeepSeek e River:</strong> modelos de IA. Cada pedido vai para o que estiver disponível.
+          </li>
+          <li>
+            <strong>Google:</strong> entrada na conta, se você escolher, e Google Analytics, se você permitir.
+          </li>
+        </ul>
+        <p>Vários desses serviços guardam dados fora do Brasil. Também podemos entregar dados quando a Justiça ou a lei obrigar.</p>
+      </section>
 
-          <section className="space-y-3">
-            <h2 className="text-lg font-bold text-slate-900 dark:text-[#f5f0df] flex items-center gap-2">
-              <span className="text-emerald-500">2.</span> Compartilhamento com Operadores de Dados
-            </h2>
-            <ul className="list-disc list-inside space-y-1.5 pl-2 text-xs">
-              <li>Não comercializamos nem alugamos dados pessoais a terceiros sob nenhuma hipótese.</li>
-              <li>
-                Os dados são compartilhados apenas com parceiros essenciais à operação: provedores de infraestrutura de nuvem, serviços de e-mail transacional e processadoras de pagamento seguras.
-              </li>
-            </ul>
-          </section>
-
-          <section className="space-y-3">
-            <h2 className="text-lg font-bold text-slate-900 dark:text-[#f5f0df] flex items-center gap-2">
-              <span className="text-emerald-500">3.</span> Segurança da Informação
-            </h2>
-            <ul className="list-disc list-inside space-y-1.5 pl-2 text-xs">
-              <li>Todas as comunicações ocorrem sob tráfego criptografado via SSL/TLS (HTTPS).</li>
-              <li>
-                Credenciais sensíveis e dados cadastrais são armazenados com criptografia em repouso e políticas rigorosas de controle de acesso (Row Level Security no Postgres).
-              </li>
-            </ul>
-          </section>
-
-          <section className="space-y-3">
-            <h2 className="text-lg font-bold text-slate-900 dark:text-[#f5f0df] flex items-center gap-2">
-              <span className="text-emerald-500">4.</span> Direitos do Titular (Art. 18 da LGPD)
-            </h2>
-            <p className="text-xs">
-              O usuário pode solicitar a qualquer momento a confirmação de tratamento, correção de dados, portabilidade ou eliminação de informações não obrigatórias por legislação tributária, enviando solicitação para o canal oficial de suporte (<strong>privacidade@lemmas.ai</strong>).
-            </p>
-          </section>
-
-          <section className="space-y-3">
-            <h2 className="text-lg font-bold text-slate-900 dark:text-[#f5f0df] flex items-center gap-2">
-              <span className="text-emerald-500">5.</span> Compartilhamento Seguro e Subprocessadores
-            </h2>
-            <p>
-              O LEMMAS <strong>NUNCA comercializa, aluga ou cede</strong> dados pessoais a corretores de dados, empresas de publicidade terceirizadas ou corretores de marketing.
-            </p>
-            <p>
-              O compartilhamento ocorre exclusivamente com parceiros tecnológicos essenciais à operação:
-            </p>
-            <ul className="list-disc list-inside space-y-1 pl-2 text-xs">
-              <li><strong>Supabase:</strong> Banco de dados relacional criptografado e infraestrutura de autenticação;</li>
-              <li><strong>Vercel / Render:</strong> Hospedagem de infraestrutura web com certificação SOC-2;</li>
-              <li><strong>Gateways de Pagamento (Asaas, Stripe):</strong> Processamento de transações e emissão de notas fiscais;</li>
-              <li><strong>APIs de Modelos de Linguagem (Google Cloud / NVIDIA NIM):</strong> Processamento de prompts pedagógicos sob acordos rígidos de confidencialidade onde os dados do usuário não são usados para treinamento público.</li>
-            </ul>
-          </section>
-
-          <section className="space-y-3">
-            <h2 className="text-lg font-bold text-slate-900 dark:text-[#f5f0df] flex items-center gap-2">
-              <span className="text-emerald-500">6.</span> Canal de Atendimento e Encarregado (DPO)
-            </h2>
-            <p>
-              Para esclarecer dúvidas sobre esta Política, exercer seus direitos da LGPD ou solicitar a exclusão definitiva da sua conta e dados associados, entre em contato diretamente com o nosso Encarregado de Proteção de Dados (DPO):
-            </p>
-            <div className="p-4 rounded-xl bg-slate-50 dark:bg-zinc-900/60 border border-slate-200 dark:border-zinc-800 text-xs space-y-1">
-              <p><strong>Encarregado pelo Tratamento de Dados (DPO):</strong> Equipe de Segurança & Privacidade LEMMAS</p>
-              <p><strong>E-mail de Contato:</strong> <a href="mailto:privacidade@lemmas.ai" className="text-emerald-500 underline font-semibold">privacidade@lemmas.ai</a></p>
-              <p><strong>Tempo máximo de resposta:</strong> Até 5 (cinco) dias úteis.</p>
-            </div>
-          </section>
+      <section id="cookies">
+        <h2>Cookies</h2>
+        <p>
+          Cookies e o armazenamento do navegador são pequenas anotações que o site deixa no seu aparelho. Os necessários ficam sempre ligados. Os de medição só existem depois do seu sim, não
+          servem para anúncio e não levam o seu nome nem o que você digitou na busca.
+        </p>
+        <Tabela titulo="Necessários" linhas={GUARDADOS} />
+        <Tabela titulo="Medição, só com o seu sim" linhas={MEDICAO} />
+        <div data-acao>
+          <PreferenciasCookies className="at-contorno">Mudar a minha escolha</PreferenciasCookies>
         </div>
+      </section>
 
-        {/* Rodapé do Documento */}
-        <footer className="mt-12 pt-6 border-t border-amber-500/20 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500 dark:text-zinc-500">
-          <span>LEMMAS © 2026. Em conformidade com a LGPD.</span>
-          <div className="flex items-center gap-4">
-            <Link href="/termos" className="hover:text-emerald-500">
-              Termos de Uso
-            </Link>
-            <Link href="/login?tab=signup" className="hover:text-emerald-500 font-semibold">
-              Criar Conta
-            </Link>
-          </div>
-        </footer>
-      </div>
-    </BoardFrame>
+      <section>
+        <h2>Por quanto tempo</h2>
+        <p>
+          Guardamos os dados enquanto a sua conta existir. Quando você pede a exclusão, apagamos tudo, menos o que a lei manda manter, como notas fiscais já emitidas.
+        </p>
+      </section>
+
+      <section>
+        <h2>Menores de idade</h2>
+        <p>
+          Se você tem menos de 18 anos, leia esta página com quem cuida de você. Menores de 12 só podem ter conta com o consentimento de um dos pais ou do responsável, que pode pedir a
+          qualquer hora para ver ou apagar os dados.
+        </p>
+      </section>
+
+      <section>
+        <h2>Os seus direitos</h2>
+        <p>
+          Pelo artigo 18 da LGPD, você pode saber se tratamos dados seus, receber uma cópia, corrigir, levar para outro serviço, apagar, saber com quem compartilhamos e retirar um
+          consentimento. Quase tudo do seu plano você muda direto no <Link href="/perfil">perfil</Link>.
+        </p>
+        <p>
+          Se achar que não resolvemos, você também pode reclamar na <a href="https://www.gov.br/anpd/pt-br">Autoridade Nacional de Proteção de Dados</a>.
+        </p>
+      </section>
+
+      <section>
+        <h2>Fale com a gente</h2>
+        <p>
+          Quem responde pelos dados é Guilherme Henrique Mendes, que faz o LemmaS. Escreva para <a href="mailto:ghmendes@id.uff.br">ghmendes@id.uff.br</a>, de preferência do mesmo
+          e-mail da conta. A resposta sai em até 5 dias úteis.
+        </p>
+        <p>Se esta página mudar de um jeito que afete você, avisamos no site antes.</p>
+      </section>
+    </Documento>
   );
 }

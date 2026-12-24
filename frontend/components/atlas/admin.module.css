@@ -1,0 +1,236 @@
+.controles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 32px;
+  align-items: center;
+  margin-top: 20px;
+}
+.controles > * {
+  width: auto;
+  border: 0;
+  white-space: nowrap;
+}
+.controles > [role="group"] {
+  max-width: 100%;
+  border: 2px solid var(--tinta);
+  white-space: normal;
+}
+.numeros {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 32px;
+  border-block: 2px solid var(--tinta);
+}
+.numeros > div {
+  padding: 18px 24px;
+}
+.numeros > div:first-child {
+  padding-left: 0;
+}
+.numeros > div + div {
+  border-left: 1px solid var(--linha);
+}
+.numeros dt {
+  color: var(--apoio);
+}
+.numeros dd {
+  font-size: clamp(32px, 4vw, 52px);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.numeros small {
+  color: var(--apoio);
+  font-size: 18px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.secao {
+  margin-top: 44px;
+}
+.secao h2 {
+  margin-bottom: 14px;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.barras {
+  max-width: 860px;
+  margin-bottom: 14px;
+}
+.barras > div {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 20px;
+  align-items: center;
+  min-height: 44px;
+}
+.barras dd {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+.barras i {
+  flex: 0 1 auto;
+  min-width: 2px;
+  height: 14px;
+  background: var(--tinta);
+}
+.barras b {
+  font-weight: 600;
+}
+.colunas {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: 0 clamp(28px, 5vw, 80px);
+}
+.lista > li {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding-block: 14px;
+  border-top: 1px solid var(--linha);
+}
+.lista > li > i {
+  margin-top: 6px;
+}
+.lista > li > span {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.lista b {
+  font-weight: 600;
+}
+.lista time {
+  flex: none;
+  color: var(--apoio);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Fila de moderação */
+.fila {
+  max-width: 860px;
+  margin-top: 28px;
+}
+.fila > article {
+  display: grid;
+  gap: 14px;
+  padding-block: 24px;
+  border-top: 1px solid var(--linha);
+}
+.fila header,
+.paginas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  align-items: center;
+  justify-content: space-between;
+}
+.fila blockquote {
+  padding: 14px 18px;
+  background: var(--leve);
+}
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.paginas {
+  padding-top: 20px;
+  border-top: 1px solid var(--linha);
+}
+
+/* Conferência das figuras */
+.figuras {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+  gap: 40px 32px;
+  margin-top: 32px;
+}
+.figuras article {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  min-width: 0;
+}
+.figuras header {
+  display: flex;
+  gap: 16px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.figuras h2 {
+  font-size: 18px;
+  font-weight: 600;
+}
+.quadro {
+  display: grid;
+  place-items: center;
+  height: 280px;
+  padding: 20px;
+  border: 1px solid var(--linha);
+  background: var(--fundo);
+  color: var(--tinta);
+}
+.quadro img {
+  max-width: 100%;
+  max-height: 238px;
+  object-fit: contain;
+}
+/* Claro mesmo com o site no escuro */
+.quadro[data-fundo="dia"] {
+  background: #eef1f4;
+  color: #0b0e13;
+}
+.quadro[data-fundo="dia"] img {
+  filter: none;
+  mix-blend-mode: normal;
+}
+.trecho {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.caminho {
+  color: var(--apoio);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 860px) {
+  .colunas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 560px) {
+  .numeros {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .numeros > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 10px 0;
+  }
+  .numeros > div + div {
+    border-top: 1px solid var(--linha);
+    border-left: 0;
+  }
+  .barras > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+    padding-block: 6px;
+  }
+  .lista > li {
+    flex-wrap: wrap;
+  }
+  .lista time {
+    width: 100%;
+  }
+  .lista > li > i ~ time {
+    padding-left: 28px;
+  }
+}

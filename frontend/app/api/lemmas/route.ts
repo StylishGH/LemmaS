@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { lemasDoAcervo } from "@/lib/acervo";
+import { lemasComNome } from "@/lib/lemas";
 import { createClient } from "@/lib/supabase-server";
 import fs from "fs";
 import path from "path";
@@ -112,8 +114,22 @@ export async function GET(request: NextRequest) {
   const search = searchParams.get("search");
   const limit = Math.min(parseInt(searchParams.get("limit") || "50", 10), 2000);
 
+  // Catálogo da página de lemas: só os que têm nome e conteúdo próprio
+  const nomeados = searchParams.has("nomeados");
+  if (nomeados) {
+    const lemas = await lemasDoAcervo().catch(() => null);
+    if (lemas) return NextResponse.json({ lemas }, { headers: { "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400" } });
+  }
+
   const supabase = await createClient();
   await populateCache(supabase);
+
+  // Sem o acervo guardado, vale a leitura direta
+  if (nomeados) {
+    const lemas = lemasComNome(cachedLemmasList || []);
+    if (lemas.length === 0) return NextResponse.json({ error: "Não deu para ler os lemas agora." }, { status: 503 });
+    return NextResponse.json({ lemas }, { headers: { "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400" } });
+  }
 
   // 1. Busca por código específico (ex: "LEMA-0008" ou "LEMA-8" ou "8")
   if (codigo) {

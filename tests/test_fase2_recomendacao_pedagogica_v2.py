@@ -539,5 +539,5 @@ def test_frontend_pages_integration_with_pedagogical_filters():
     with open("frontend/app/(app)/page.tsx", "r", encoding="utf-8") as f:
         dashboard_content = f.read()
     assert "obterFiltrosApiPerfil" in dashboard_content
-    assert "questoesRecomendadas" in dashboard_content
-    assert "Questões Recomendadas para o seu Perfil" in dashboard_content
+    assert "escolherNovas" in dashboard_content
+    assert "tituloNovas" in dashboard_content

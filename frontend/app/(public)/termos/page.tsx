@@ -1,179 +1,118 @@
-"use client";
-
-import { useEffect, useState } from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, ShieldCheck, Moon, Sun, Scale, FileText, CheckCircle2 } from "lucide-react";
-import { BoardFrame } from "../landing/components/BoardFrame";
-import { Logo } from "../landing/components/Logo";
-import "../landing/components/BoardFrame.css";
-import "../landing/components/Logo.css";
-import "../landing/components/LandingPage.css";
+import { Documento } from "@/components/atlas/Documento";
 
-export default function TermosPage() {
-  const [light, setLight] = useState(false);
+export const metadata: Metadata = {
+  title: "Termos de uso",
+  description: "O combinado entre você e o LemmaS: conta, conteúdo, IA, pagamento e o que pode encerrar o acesso.",
+};
 
-  useEffect(() => {
-    document.documentElement.dataset.theme = light ? "lemmas-light" : "lemmas-dark";
-    document.documentElement.style.colorScheme = light ? "light" : "dark";
-  }, [light]);
-
+export default function Pagina() {
   return (
-    <BoardFrame>
-      <div className="lemmas-page max-w-4xl mx-auto px-4 py-8">
-        {/* Barra de Navegação */}
-        <nav className="flex items-center justify-between pb-6 border-b border-amber-500/20 mb-8">
-          <div className="flex items-center gap-4">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-[#a9aaa1] hover:text-blue-600 dark:hover:text-amber-500 transition-colors"
-            >
-              <ArrowLeft size={16} /> Voltar ao Início
-            </Link>
-            <div className="h-4 w-px bg-amber-500/20" />
-            <Logo compact />
-          </div>
-
-          <div className="flex items-center gap-3">
-            <Link
-              href="/privacidade"
-              className="text-xs text-slate-600 dark:text-[#a9aaa1] hover:underline"
-            >
-              Privacidade (LGPD)
-            </Link>
-            <button
-              type="button"
-              className="lemmas-theme-toggle p-2 rounded-xl border border-amber-500/20 text-slate-600 dark:text-[#d9b452] hover:bg-blue-500/10 dark:hover:bg-amber-500/10 transition-colors"
-              onClick={() => setLight((v) => !v)}
-              aria-label={light ? "Ativar quadro negro" : "Ativar quadro branco"}
-            >
-              {light ? <Moon size={16} /> : <Sun size={16} />}
-            </button>
-          </div>
-        </nav>
-
-        {/* Cabeçalho do Documento */}
-        <header className="space-y-3 pb-8 border-b border-amber-500/20">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 dark:bg-amber-500/10 border border-blue-500/25 dark:border-amber-500/25 text-blue-600 dark:text-[#d9b452] text-xs font-semibold">
-            <Scale size={14} />
-            <span>Documento Jurídico Vinculante · Versão 1.2</span>
-          </div>
-          <h1 className="text-3xl sm:text-4xl font-serif-math font-normal text-slate-900 dark:text-[#f5f0df] tracking-tight">
-            Termos de Uso e <em className="italic text-blue-600 dark:text-[#d9b452]">Serviço.</em>
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-[#a9aaa1]">
-            Última atualização: <strong>Outubro de 2026</strong>. Aplicável a todos os usuários, estudantes, assinantes e parceiros da plataforma <strong>LEMMAS</strong>.
-          </p>
-        </header>
-
-        {/* Corpo do Documento */}
-        <div className="pt-8 space-y-8 text-sm leading-relaxed text-slate-700 dark:text-[#dedbd0]">
-          <section className="space-y-3">
-            <h2 className="text-lg font-bold text-slate-900 dark:text-[#f5f0df] flex items-center gap-2">
-              <span className="text-blue-600 dark:text-amber-500">1.</span> Objeto da Plataforma e Finalidade Educacional
-            </h2>
-            <p>
-              O <strong>LEMMAS</strong> (operado pela MathAI Engine) é um ecossistema cognitivo dedicado ao aprendizado, treinamento analítico, resolução estruturada de problemas matemáticos e preparação para exames militares e acadêmicos de alta exigência.
-            </p>
-            <p>
-              A plataforma oferece ferramentas de repetição espaçada determinística (SM-2 e FSRS-v4), tutoria socrática baseada em inteligência artificial multimodal, diagnóstico de raciocínio passo a passo e banco indexado de questões e teoremas fundamentais.
-            </p>
-          </section>
-
-          <section className="space-y-3">
-            <h2 className="text-lg font-bold text-slate-900 dark:text-[#f5f0df] flex items-center gap-2">
-              <span className="text-blue-600 dark:text-amber-500">2.</span> Propriedade Intelectual e Proteção contra Scraping
-            </h2>
-            <p>
-              Todos os elementos que compõem o LEMMAS — incluindo, mas não se limitando a: códigos-fonte, algoritmos de agendamento, grafos de conhecimento de lemas matemáticos, formulações didáticas, resoluções autorais, identidade visual, marca e design editorial — são de propriedade intelectual exclusiva do LEMMAS e de seus criadores.
-            </p>
-            <div className="p-4 rounded-xl bg-amber-500/5 border border-amber-500/20 text-xs text-amber-900 dark:text-amber-200 space-y-2">
-              <p className="font-semibold flex items-center gap-1.5">
-                <ShieldCheck size={16} /> É estritamente vedado:
-              </p>
-              <ul className="list-disc list-inside space-y-1 pl-2">
-                <li>Qualquer tipo de raspagem automatizada de dados (web scraping, crawlers, harvest de APIs não documentadas);</li>
-                <li>Engenharia reversa ou descompilação dos motores de avaliação e modelos cognitivos;</li>
-                <li>Revenda, redistribuição ou compartilhamento comercial de materiais pedagógicos proprietários.</li>
-              </ul>
-            </div>
-          </section>
-
-          <section className="space-y-3">
-            <h2 className="text-lg font-bold text-slate-900 dark:text-[#f5f0df] flex items-center gap-2">
-              <span className="text-blue-600 dark:text-amber-500">3.</span> Acesso, Criação de Contas e Individualidade
-            </h2>
-            <p>
-              O cadastro no LEMMAS exige o fornecimento de credenciais válidas e verídicas. O acesso à conta é <strong>estritamente individual e intransferível</strong>.
-            </p>
-            <p>
-              O compartilhamento simultâneo de credenciais com terceiros ou a utilização de uma mesma conta por múltiplos estudantes acarreta a detecção por telemetria e a <strong>suspensão preventiva imediata do acesso</strong>, sem direito a ressarcimento.
-            </p>
-          </section>
-
-          <section className="space-y-3">
-            <h2 className="text-lg font-bold text-slate-900 dark:text-[#f5f0df] flex items-center gap-2">
-              <span className="text-blue-600 dark:text-amber-500">4.</span> Planos Pagos e Reembolso
-            </h2>
-            <ul className="list-disc list-inside space-y-1 pl-2">
-              <li>As assinaturas e compras avulsas seguem os valores vigentes no checkout.</li>
-              <li>
-                Conforme o <strong>Artigo 49 do Código de Defesa do Consumidor (CDC)</strong>, o usuário poderá solicitar o cancelamento e reembolso integral em até <strong>7 (sete) dias corridos</strong> a partir da confirmação do primeiro pagamento.
-              </li>
-              <li>
-                Para cumprimento das obrigações fiscais e emissão de Nota Fiscal Eletrônica (NFS-e), o usuário cadastrará seus dados fiscais na seção de{" "}
-                <Link href="/perfil/faturamento" className="text-blue-600 dark:text-amber-500 underline font-semibold">
-                  Faturamento
-                </Link>.
-              </li>
-            </ul>
-          </section>
-
-          <section className="space-y-3">
-            <h2 className="text-lg font-bold text-slate-900 dark:text-[#f5f0df] flex items-center gap-2">
-              <span className="text-blue-600 dark:text-amber-500">5.</span> Rescisão
-            </h2>
-            <p>
-              O descumprimento de qualquer cláusula autoriza o <strong>LEMMAS</strong> a encerrar ou suspender o acesso do usuário à plataforma sem prejuízo de eventuais reparações legais.
-            </p>
-          </section>
-
-          <section className="space-y-3">
-            <h2 className="text-lg font-bold text-slate-900 dark:text-[#f5f0df] flex items-center gap-2">
-              <span className="text-blue-600 dark:text-amber-500">6.</span> Uso Ético dos Modelos de Inteligência Artificial
-            </h2>
-            <p>
-              O MathAI Engine atua como um <em>tutor socrático</em> pedagógico, projetado para orientar o raciocínio matemático e a autonomia analítica. O estudante compromete-se a:
-            </p>
-            <ul className="list-disc list-inside space-y-1 pl-2 text-xs">
-              <li>Não utilizar a plataforma para obter respostas em avaliações oficiais ao vivo ou fraudes acadêmicas;</li>
-              <li>Não submeter conteúdos ilícitos, ofensivos ou que violem direitos de terceiros em imagens ou rascunhos para OCR;</li>
-              <li>Compreender que as hipóteses geradas por inteligência artificial são instrumentos de suporte e não substituem o rigor das bancas examinadoras.</li>
-            </ul>
-          </section>
-
-          <section className="space-y-3">
-            <h2 className="text-lg font-bold text-slate-900 dark:text-[#f5f0df] flex items-center gap-2">
-              <span className="text-blue-600 dark:text-amber-500">7.</span> Legislação Aplicável e Foro
-            </h2>
-            <p>
-              Estes Termos de Uso são regidos e interpretados segundo as leis da República Federativa do Brasil. Para a solução de quaisquer controvérsias decorrentes deste contrato, as partes elegem o foro da Comarca do domicílio do usuário consumidor ou o Foro da Comarca de Niterói/RJ.
-            </p>
-          </section>
-        </div>
-
-        {/* Rodapé do Documento */}
-        <footer className="mt-12 pt-6 border-t border-amber-500/20 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500 dark:text-zinc-500">
-          <span>LEMMAS © 2026. Todos os direitos reservados.</span>
-          <div className="flex items-center gap-4">
-            <Link href="/privacidade" className="hover:text-blue-600 dark:hover:text-amber-500">
-              Política de Privacidade
-            </Link>
-            <Link href="/login?tab=signup" className="hover:text-blue-600 dark:hover:text-amber-500 font-semibold">
-              Criar Conta
-            </Link>
-          </div>
-        </footer>
-      </div>
-    </BoardFrame>
+    <Documento
+      titulo="Termos de uso"
+      resumo="O combinado entre você e o LemmaS. Ao criar uma conta, você concorda com o que está aqui. Atualizado em 22 de dezembro de 2026."
+    >
+      <section>
+        <h2>
+          <span>1.</span> O que é o LemmaS
+        </h2>
+        <p>
+          Um site para aprender matemática resolvendo: banco de questões de provas, lemas para consultar, lousa para escrever, revisões marcadas e uma IA que dá dicas e comenta a sua
+          resolução.
+        </p>
+        <p>É um projeto independente, feito por Guilherme Henrique Mendes. Não temos ligação com as bancas nem com as instituições que aplicam as provas.</p>
+      </section>
+      <section>
+        <h2>
+          <span>2.</span> A sua conta
+        </h2>
+        <ul>
+          <li>Dados verdadeiros e uma conta por pessoa. Ela é só sua: não empreste nem venda o acesso.</li>
+          <li>Guarde bem a sua senha e avise a gente se alguém entrar no seu lugar.</li>
+          <li>
+            Menores de 18 anos usam o site com a concordância de quem cuida deles. Menores de 12, só com o consentimento de um responsável, como explica a{" "}
+            <Link href="/privacidade">página de privacidade</Link>.
+          </li>
+        </ul>
+      </section>
+      <section>
+        <h2>
+          <span>3.</span> A IA pode errar
+        </h2>
+        <p>
+          O que a IA escreve é uma hipótese, não uma correção oficial. Confira as contas, e avise quando algo não fechar. Ela não substitui professor, banca nem edital, e o LemmaS não promete
+          aprovação em prova nenhuma.
+        </p>
+        <p>Também trabalhamos para que enunciados e gabaritos estejam certos, mas podem ter falhas. Em caso de dúvida, vale a prova oficial.</p>
+      </section>
+      <section>
+        <h2>
+          <span>4.</span> De quem é o quê
+        </h2>
+        <ul>
+          <li>
+            <strong>O que você escreve é seu.</strong> Ao comentar, você nos autoriza a mostrar o comentário no site. As suas resoluções continuam só suas.
+          </li>
+          <li>
+            <strong>As questões de provas</strong> pertencem às bancas e aparecem com a prova e o ano, para estudo.
+          </li>
+          <li>
+            <strong>O nome, a logo, o desenho do site e os textos próprios</strong> são do LemmaS. O código publicado no GitHub segue a licença que está lá.
+          </li>
+        </ul>
+      </section>
+      <section>
+        <h2>
+          <span>5.</span> O que não pode
+        </h2>
+        <ul>
+          <li>Copiar o banco em massa com robôs ou outro meio automático.</li>
+          <li>Tentar burlar limites, entrar em contas de outras pessoas ou atrapalhar o funcionamento do site.</li>
+          <li>Revender o conteúdo ou o acesso.</li>
+          <li>
+            Descumprir as <Link href="/regras">regras de convivência</Link>, que fazem parte destes termos.
+          </li>
+        </ul>
+      </section>
+      <section>
+        <h2>
+          <span>6.</span> Pagamento e desistência
+        </h2>
+        <p>
+          Hoje não há nada à venda dentro do site. Se isso mudar, o preço e as condições aparecem antes da compra. Você terá 7 dias para desistir e receber tudo de volta, como manda o artigo
+          49 do Código de Defesa do Consumidor.
+        </p>
+        <p>
+          Para a nota fiscal, valem os dados que você cadastrar em <Link href="/perfil/faturamento">dados fiscais</Link>.
+        </p>
+      </section>
+      <section>
+        <h2>
+          <span>7.</span> Quando o acesso pode acabar
+        </h2>
+        <p>
+          Você pode pedir o fim da sua conta quando quiser. Se alguém descumprir estes termos, podemos suspender ou encerrar a conta, dizendo o motivo e ouvindo a pessoa. Em caso de risco para
+          outras pessoas ou para o site, a suspensão pode vir primeiro e a conversa, logo depois.
+        </p>
+      </section>
+      <section>
+        <h2>
+          <span>8.</span> Mudanças no site e nestes termos
+        </h2>
+        <p>
+          O LemmaS está em construção: partes dele podem mudar, sair do ar ou deixar de existir. Se estes termos mudarem de um jeito que afete você, avisamos no site antes de valer.
+        </p>
+      </section>
+      <section>
+        <h2>
+          <span>9.</span> Lei, foro e contato
+        </h2>
+        <p>Valem as leis do Brasil. Se houver disputa, você pode usar o foro da cidade onde mora ou o de Niterói, no Rio de Janeiro.</p>
+        <p>
+          Antes disso, fale com a gente: <a href="mailto:ghmendes@id.uff.br">ghmendes@id.uff.br</a>.
+        </p>
+      </section>
+    </Documento>
   );
 }

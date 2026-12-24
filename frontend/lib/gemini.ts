@@ -18,10 +18,19 @@ export interface GeminiContentOptions {
     mimeType: string;
     base64Data: string;
   };
+  /** Figura da questão, separada da foto do caderno. */
+  figura?: { mimeType: string; base64Data: string };
   temperature?: number;
   maxTokens?: number;
   timeoutMs?: number;
+  /** Tempo total para a cascata. Texto longo (explicação, comparação) não cabe nos cortes curtos de timeoutMs. */
+  prazoMs?: number;
+  /** Questão sem gabarito para conferir, ou com figura: começa pelo modelo mais forte e deixa pensar antes de responder. */
+  pensar?: boolean;
 }
+
+/** O que mais acertou nas questões sem gabarito, medido em 22/12/2026. */
+const MODELO_QUE_PENSA = "gemini-3-flash-preview";
 
 export interface GeminiResponse {
   text: string;
@@ -46,19 +55,32 @@ export async function generateGeminiContent(
     systemInstruction,
     jsonOutput = false,
     inlineImage,
+    figura,
     temperature = 0.2,
     maxTokens = 2048,
     timeoutMs = 10000,
+    prazoMs,
+    pensar = false,
   } = options;
 
   const effectiveMaxTokens = jsonOutput ? Math.max(maxTokens, 1536) : maxTokens;
+  const modelos = pensar ? [MODELO_QUE_PENSA, ...GEMINI_MODELS.filter((m) => m !== MODELO_QUE_PENSA)] : GEMINI_MODELS;
+
+  const inicio = Date.now();
+  // Com prazo, o primeiro modelo pode usar até 65% dele; os outros ficam com o que sobrar
+  const limiteDoModelo = (idx: number) => {
+    if (!prazoMs) return idx === 0 ? Math.min(timeoutMs, 5500) : Math.min(timeoutMs, 4000);
+    const resta = prazoMs - (Date.now() - inicio);
+    return Math.round(idx === 0 ? resta * 0.65 : resta);
+  };
 
   let lastError: Error | null = null;
+  const falhas: string[] = [];
 
-  for (let idx = 0; idx < GEMINI_MODELS.length; idx++) {
-    const model = GEMINI_MODELS[idx];
-    // O modelo primário (gemini-flash-lite-latest) recebe até 5.5s; fallbacks têm até 4.0s para não travar a cascata para NVIDIA NIM
-    const perModelTimeoutMs = idx === 0 ? Math.min(timeoutMs, 5500) : Math.min(timeoutMs, 4000);
+  for (let idx = 0; idx < modelos.length; idx++) {
+    const model = modelos[idx];
+    const perModelTimeoutMs = limiteDoModelo(idx);
+    if (idx > 0 && prazoMs && perModelTimeoutMs < prazoMs * 0.1) break;
 
     try {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
@@ -72,16 +94,18 @@ export async function generateGeminiContent(
           },
         });
       }
+      if (figura) parts.push({ text: "Figura da questão:" }, { inlineData: { mimeType: figura.mimeType, data: figura.base64Data } });
       parts.push({ text: prompt });
 
       const payload: any = {
         contents: [{ parts }],
         generationConfig: {
           temperature,
-          maxOutputTokens: effectiveMaxTokens,
+          // O raciocínio também gasta deste limite
+          maxOutputTokens: pensar ? effectiveMaxTokens + 6144 : effectiveMaxTokens,
           ...(jsonOutput ? { response_mime_type: "application/json" } : {}),
-          ...(model.includes("gemini-3")
-            ? { thinkingConfig: { thinkingBudget: 0 } }
+          ...(pensar || model.includes("gemini-3")
+            ? { thinkingConfig: pensar ? { thinkingLevel: "low" } : { thinkingLevel: "minimal" } }
             : {}),
         },
       };
@@ -105,6 +129,7 @@ export async function generateGeminiContent(
         // Se 400/404/429/503, tenta o próximo modelo na cascata
         if ([400, 404, 429, 503].includes(res.status)) {
           lastError = new Error(`Gemini HTTP ${res.status}: ${errorText.slice(0, 200)}`);
+          falhas.push(`${model} HTTP ${res.status}`);
           continue;
         }
         throw new Error(`Gemini falhou com status ${res.status}: ${errorText.slice(0, 300)}`);
@@ -137,9 +162,11 @@ export async function generateGeminiContent(
       if (err.name === "TimeoutError" || err.name === "AbortError") {
         lastError = new Error(`Timeout de inferência no modelo ${model} (${perModelTimeoutMs}ms)`);
       }
+      falhas.push(`${model} ${lastError?.message ?? "erro"}`);
       // Continua para o próximo modelo na cascata
     }
   }
 
-  throw lastError || new Error("Falha em todos os modelos da cascata Gemini.");
+  // O registro precisa mostrar por que cada modelo falhou, não só o último
+  throw lastError ? new Error(falhas.join(" | ")) : new Error("Falha em todos os modelos da cascata Gemini.");
 }

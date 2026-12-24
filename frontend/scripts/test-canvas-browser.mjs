@@ -73,7 +73,7 @@ try {
  await stroke([[85,30],[85,30]]);assert.equal(await count(),1);await clickTitle('Desfazer');assert.equal(await count(),2);
  console.log('PASS question isolation, retained history, reversible clear and segment eraser');
  await clickTitle('Desfazer'); await page.click('#theme'); await clickTitle('Refazer');
- assert.equal(await page.evaluate(()=>window.testDocs[0].strokes.at(-1).color),'#1A1A1A');
+ assert.equal(await page.evaluate(()=>window.testDocs[0].strokes.at(-1).color),'#0B0E13');
  await page.click('#open');await page.waitForSelector('[title="Arrastar"]');
  await page.screenshot({path:path.join(screenshotDir,'focus-light.png')});
  const colors=await page.evaluate(()=>{const formula=document.querySelector('.katex');const panel=document.querySelector('[title="Minimizar"]').closest('.rounded-2xl');return {math:getComputedStyle(formula).color,panel:getComputedStyle(panel).backgroundColor};});

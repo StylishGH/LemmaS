@@ -1,0 +1,101 @@
+/* Um caminho: painel na cor dele, com os passos ligados como paradas */
+.caminho {
+  --cor: var(--agua);
+  min-width: 0;
+  padding: 26px clamp(20px, 3vw, 40px) 30px;
+  background: var(--caminho-fundo, var(--agua-fundo));
+  overflow-wrap: anywhere;
+}
+.caminho[data-tipo="atalho"] {
+  --cor: var(--estrada);
+  background: var(--caminho-fundo, var(--estrada-fundo));
+}
+.caminho h2 {
+  margin-bottom: 20px;
+}
+.rota > li {
+  position: relative;
+  max-width: 62ch;
+  padding: 0 0 26px 38px;
+}
+.rota > li:last-child {
+  padding-bottom: 0;
+}
+.rota b {
+  display: block;
+  margin-bottom: 4px;
+}
+.rota > li > span {
+  display: block;
+}
+/* Conta em destaque sempre começa no mesmo lugar do texto */
+.caminho :global(.katex-display) {
+  margin: 10px 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.caminho :global(.katex-display > .katex) {
+  text-align: left;
+}
+.rota > li::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  top: 5px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--cor);
+}
+.rota > li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 14px;
+  bottom: -14px;
+  width: 4px;
+  background: var(--cor);
+}
+/* Estrada de mapa: a borda escura separa do vermelho para quem não vê a diferença de cor */
+.caminho[data-tipo="atalho"] .rota > li::before {
+  box-shadow: 0 0 0 2px var(--contorno-estrada);
+}
+.caminho[data-tipo="atalho"] .rota > li:not(:last-child)::after {
+  box-shadow: 0 0 0 1.5px var(--contorno-estrada);
+}
+
+.lemas {
+  display: grid;
+  gap: 2px;
+}
+.lemas li + li {
+  margin-top: 4px;
+}
+/* Em linha: o sublinhado do link não atravessa um bloco */
+.lemas a > * {
+  display: inline;
+}
+.lemas a {
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.conversa form {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+.troca {
+  margin-bottom: 20px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--linha);
+}
+.troca b {
+  display: block;
+  margin-bottom: 6px;
+}
+.conversa > :global(.at-aviso) {
+  margin-top: 16px;
+}

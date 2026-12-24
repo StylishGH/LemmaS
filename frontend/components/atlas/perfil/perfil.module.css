@@ -1,0 +1,271 @@
+.topo {
+  margin: 28px 0 26px;
+}
+.topo p {
+  max-width: 70ch;
+  margin-top: 6px;
+}
+.pessoa {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  margin-bottom: 30px;
+}
+.foto {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+  overflow: hidden;
+  border: 2px solid var(--tinta);
+  border-radius: 50%;
+  background: var(--folha);
+  font-size: 24px;
+  font-weight: 600;
+}
+.foto:hover {
+  border-color: var(--traco);
+}
+.foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.simbolos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+}
+.simbolos button {
+  border: 2px solid var(--linha);
+  border-radius: 50%;
+  cursor: pointer;
+}
+.simbolos button:hover {
+  border-color: var(--tinta);
+}
+.simbolos button[aria-pressed="true"] {
+  border-color: var(--traco);
+  outline: 2px solid var(--traco);
+}
+.simbolos button:focus-visible {
+  outline: 3px solid var(--traco);
+  outline-offset: 3px;
+}
+.simbolos img {
+  display: block;
+  border-radius: 50%;
+}
+
+.campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: 22px 32px;
+  align-items: start;
+  max-width: 1080px;
+}
+.meta {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+}
+.meta > * + * {
+  border-left: 0;
+}
+.parte {
+  margin-top: 44px;
+}
+.parte legend {
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.duas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: 0 32px;
+  max-width: 1080px;
+  margin-top: 10px;
+}
+
+/* Matérias de um lado, provas do outro */
+.ferramentas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  align-items: center;
+}
+.ferramentas input {
+  max-width: 440px;
+}
+.colunas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 clamp(36px, 5vw, 84px);
+  align-items: start;
+  margin-top: 34px;
+}
+.faixa:first-of-type {
+  margin-top: 16px;
+}
+
+/* Jeito das dicas e o exemplo do lado */
+.dicas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 460px);
+  gap: 32px clamp(32px, 5vw, 80px);
+  align-items: start;
+}
+.dicas fieldset {
+  border-bottom: 1px solid var(--linha);
+}
+.previa {
+  padding: 26px 28px 28px;
+  background: var(--folha);
+  border-top: 4px solid var(--traco);
+}
+.faixa {
+  margin-top: 34px;
+}
+.faixa h3 {
+  padding-bottom: 8px;
+  font-weight: 600;
+}
+.dobra > summary {
+  display: flex;
+  gap: 4px 16px;
+  align-items: center;
+  min-height: 52px;
+  border-block: 1px solid var(--linha);
+  list-style: none;
+  cursor: pointer;
+}
+.dobra[open] > summary {
+  border-bottom: 0;
+}
+.dobra > summary::-webkit-details-marker {
+  display: none;
+}
+.dobra > summary::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  margin: -4px 5px 0 4px;
+  border: solid var(--tinta);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.dobra[open] > summary::before {
+  margin-top: 4px;
+  transform: rotate(225deg);
+}
+.dobra > summary b {
+  font-weight: 600;
+}
+.dobra > summary span {
+  color: var(--apoio);
+}
+.dobra > summary:hover b {
+  color: var(--traco-texto);
+}
+.materia {
+  display: grid;
+}
+.materia label > span:not(.quantas) {
+  flex: 1;
+}
+.quantas {
+  color: var(--apoio);
+}
+.quantas {
+  flex: none;
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.materia label {
+  padding-bottom: 2px;
+}
+.materia details {
+  margin: 0 0 12px 32px;
+}
+.materia summary {
+  display: inline-block;
+  padding: 8px 0;
+  color: var(--apoio);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.materia summary:hover {
+  color: var(--traco-texto);
+}
+.materia details li {
+  max-width: 62ch;
+  padding: 2px 0;
+}
+
+.linhas {
+  max-width: 900px;
+  margin-top: 44px;
+  border-bottom: 1px solid var(--linha);
+}
+.linhas > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 24px;
+  align-items: center;
+  padding: 14px 0;
+  border-top: 1px solid var(--linha);
+}
+.linhas b,
+.linhas b + span {
+  display: block;
+}
+.linhas b + span {
+  color: var(--apoio);
+}
+
+.salvar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 20;
+  display: flex;
+  gap: 8px 24px;
+  align-items: center;
+  min-height: 60px;
+  padding: 6px 200px 6px var(--respiro);
+  border-top: 2px solid var(--tinta);
+  background: var(--folha);
+}
+
+@media (max-width: 1000px) {
+  .colunas,
+  .dicas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .colunas > section + section {
+    margin-top: 44px;
+  }
+}
+@media (max-width: 860px) {
+  .foto {
+    width: 72px;
+    height: 72px;
+  }
+  .salvar {
+    justify-content: space-between;
+    padding-right: var(--respiro);
+  }
+}
+
+/* Dados fiscais */
+.conta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+  gap: 22px 32px;
+  align-items: start;
+  max-width: 900px;
+  padding-top: 16px;
+}

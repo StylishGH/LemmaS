@@ -14,6 +14,7 @@ import { autoWrapLatexExpressions } from "@/lib/math-parser";
 import { generateGeminiContent } from "@/lib/gemini";
 import { generateNvidiaContent, getNvidiaApiKeys } from "@/lib/nvidia";
 import { safeParseJsonWithLatex } from "@/lib/json-safe";
+import { questaoDeReferencia, sobreAFigura } from "@/lib/questao-de-referencia";
 
 // Node.js process types for process.env
 /// <reference types="node" />
@@ -110,8 +111,11 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    const referencia = await questaoDeReferencia(supabase, numericId).catch(() => null);
+
     // 1. Backend FastAPI (timeout configurável via LEMMAS_BACKEND_TIMEOUT_MS + correlation ID)
-    if (authorization?.startsWith("Bearer ")) {
+    // O motor não recebe figura: questão com figura vai direto para o modelo que enxerga
+    if (!referencia?.figura && authorization?.startsWith("Bearer ")) {
       try {
         const response = await fetch(BACKEND_URL + "/api/tutor/hint", {
           method: "POST",
@@ -195,6 +199,7 @@ FORMATO DE RESPOSTA OBRIGATÓRIO (JSON PURO):
 ENUNCIADO:
 ${enunciado}
 
+${sobreAFigura(referencia)}
 ${cleanedGabarito ? `GABARITO: ${cleanedGabarito}` : ""}
 ${cleanedSolucao ? `SOLUÇÃO OFICIAL: ${cleanedSolucao}` : ""}
 MATÉRIA: ${materia || "Matemática"}
@@ -214,6 +219,7 @@ INSTRUÇÃO: Gere a dica do nível ${level} conforme a pedagogia socrática. Ret
         prompt: hintPrompt,
         systemInstruction: PROMPT_SISTEMA_HINT,
         jsonOutput: true,
+        figura: referencia?.figura,
         temperature: 0.15,
         maxTokens: 1536,
         timeoutMs: 9000,
@@ -257,6 +263,7 @@ INSTRUÇÃO: Gere a dica do nível ${level} conforme a pedagogia socrática. Ret
         const nvidiaRes = await generateNvidiaContent({
           prompt: `${hintPrompt}\n\nIMPORTANTE: Retorne EXCLUSIVAMENTE o objeto JSON válido.`,
           systemInstruction: PROMPT_SISTEMA_HINT,
+          inlineImage: referencia?.figura,
           temperature: 0.15,
           maxTokens: 1536,
           timeoutMs: 9000,
@@ -311,7 +318,7 @@ INSTRUÇÃO: Gere a dica do nível ${level} conforme a pedagogia socrática. Ret
     // 4. Falha real de todos os provedores cognitivos (HTTP 503 sem mascarar com texto estático)
     return NextResponse.json(
       {
-        error: "O serviço de tutoria socrática está temporariamente indisponível. Todos os provedores cognitivos estão sobrecarregados.",
+        error: "A dica não saiu agora. Espere um pouco e peça de novo.",
         status: "unavailable",
       },
       { status: 503 }

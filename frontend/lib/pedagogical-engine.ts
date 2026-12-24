@@ -81,14 +81,20 @@ export const TRILHAS_MOTIVACOES: TrilhaMotivacao[] = [
     subtitulo: "Trilhas de Oficiais e Sargentos com alto rigor em matemática e física (ESA, EsPCEx, IME, ITA, AFA, EFOMM).",
   },
   {
+    id: "ensino_superior",
+    titulo: "Curso superior",
+    icone: "📘",
+    subtitulo: "Matérias da faculdade: Cálculo, Cálculo 3 e Álgebra Linear, com provas do CEDERJ na frente.",
+  },
+  {
     id: "superior_docencia",
-    titulo: "Ensino Superior & Docência em Matemática",
+    titulo: "Docência em Matemática",
     icone: "📐",
     subtitulo: "Rigor axiomático, demonstrações, Cálculo Diferencial/Integral, Álgebra Linear e didática pedagógica.",
   },
   {
     id: "data_science_ml",
-    titulo: "Transição para Ciência de Dados & ML",
+    titulo: "Ciência de Dados e aprendizado de máquina",
     icone: "📊",
     subtitulo: "A matemática prática por trás dos modelos preditivos: álgebra matricial, probabilidade e inferência estatística.",
   },
@@ -122,8 +128,9 @@ export const TRILHAS_CONCEITUAIS_CATALOGO: CatalogoItem[] = [
   { id: "geometria_espacial", label: "Geometria Espacial", tipo: "conceitual", disponivel: true, contagemQuestoes: 460, categoriaOrigem: "Geometria", descricao: "Poliedros de Platão, prismas, pirâmides, cilindros, cones, esferas e troncos." },
   { id: "geometria_analitica", label: "Geometria Analítica", tipo: "conceitual", disponivel: true, contagemQuestoes: 418, categoriaOrigem: "Geometria", descricao: "Retas, cônicas (elipse, parábola, hipérbole), distâncias e lugares geométricos." },
   { id: "matematica_basica", label: "Matemática Básica & Aritmética", tipo: "conceitual", disponivel: true, contagemQuestoes: 300, categoriaOrigem: "Fundamentos", descricao: "Razões, proporções, frações, porcentagem, regra de três e operações fundamentais." },
-  { id: "calculo", label: "Cálculo Diferencial e Integral", tipo: "conceitual", disponivel: true, contagemQuestoes: 246, categoriaOrigem: "Ensino Superior", descricao: "Limites, continuidade, derivadas, integrais definidas e aplicações analíticas." },
-  { id: "algebra_linear", label: "Álgebra Linear", tipo: "conceitual", disponivel: true, contagemQuestoes: 167, categoriaOrigem: "Ensino Superior", descricao: "Espaços vetoriais, transformações lineares, matrizes, determinantes, autovalores e autovetores." },
+  { id: "calculo", label: "Cálculo Diferencial e Integral", tipo: "conceitual", disponivel: true, contagemQuestoes: 290, categoriaOrigem: "Ensino Superior", descricao: "Limites, continuidade, derivadas, integrais definidas e aplicações analíticas." },
+  { id: "calculo_3", label: "Cálculo 3", tipo: "conceitual", disponivel: true, contagemQuestoes: 239, categoriaOrigem: "Ensino Superior", descricao: "Funções de várias variáveis, derivadas parciais, integrais múltiplas e de linha." },
+  { id: "algebra_linear", label: "Álgebra Linear", tipo: "conceitual", disponivel: true, contagemQuestoes: 221, categoriaOrigem: "Ensino Superior", descricao: "Espaços vetoriais, transformações lineares, matrizes, determinantes, autovalores e autovetores." },
 
   // Trilhas planejadas / conceituais teóricas (sem questões cadastradas no momento)
   { id: "analise_real", label: "Análise Real & Fundamentos", tipo: "conceitual", disponivel: false, contagemQuestoes: 0, categoriaOrigem: "Ensino Superior", descricao: "Completude de R, sequências de Cauchy, topologia da reta e convergência uniforme (Trilha Teórica Planejada)." },
@@ -153,7 +160,7 @@ export const BANCAS_EXAMES_CATALOGO: CatalogoItem[] = [
   { id: "ENEM", label: "ENEM (Matriz de Referência TRI)", tipo: "banca", disponivel: true, contagemQuestoes: 263, categoriaOrigem: "ENEM & Vestibulares" },
   { id: "UNICAMP", label: "UNICAMP (Comvest)", tipo: "banca", disponivel: true, contagemQuestoes: 131, categoriaOrigem: "ENEM & Vestibulares" },
   { id: "FUVEST", label: "FUVEST (USP)", tipo: "banca", disponivel: true, contagemQuestoes: 99, categoriaOrigem: "ENEM & Vestibulares" },
-  { id: "CEDERJ", label: "CEDERJ (Graduação CECIERJ)", tipo: "banca", disponivel: true, contagemQuestoes: 74, categoriaOrigem: "ENEM & Vestibulares" },
+  { id: "CEDERJ", label: "CEDERJ (Graduação CECIERJ)", tipo: "banca", disponivel: true, contagemQuestoes: 455, categoriaOrigem: "Ensino Superior & Docência" },
 
   // Olimpíadas de destaque com acervo real
   { id: "HMMT", label: "HMMT (Harvard-MIT Math Tournament)", tipo: "banca", disponivel: true, contagemQuestoes: 3221, categoriaOrigem: "Olimpíadas de Matemática" },
@@ -190,6 +197,7 @@ export const GRAFO_PRE_REQUISITOS: Record<string, string[]> = {
   geometria_analitica: ["algebra", "geometria_plana"],
   probabilidade_combinatoria: ["matematica_basica", "algebra"],
   calculo: ["funcoes", "trigonometria"],
+  calculo_3: ["calculo", "geometria_analitica"],
   algebra_linear: ["algebra", "geometria_analitica"],
   analise_real: ["calculo"],
   equacoes_diferenciais: ["calculo", "algebra_linear"],
@@ -232,6 +240,13 @@ export const PRIORIDADES_OBJETIVOS: Record<
     bancasEssenciais: ["ITA", "IME", "AFA", "EFOMM", "Escola_Naval", "EsPCEx"],
     bancasComplementares: ["Colegio_Naval", "EPCAR", "ESA", "EEAR"],
     justificativaBase: "Exigida com alto rigor algébrico e conceitual em bancas de oficiais e sargentos militares.",
+  },
+  ensino_superior: {
+    essenciais: ["calculo", "calculo_3", "algebra_linear"],
+    complementares: ["funcoes", "geometria_analitica", "trigonometria", "analise_real", "equacoes_diferenciais"],
+    bancasEssenciais: ["CEDERJ"],
+    bancasComplementares: ["PROFMAT"],
+    justificativaBase: "Matéria de curso superior.",
   },
   superior_docencia: {
     essenciais: ["calculo", "algebra_linear", "funcoes", "teoria_dos_numeros", "analise_real"],
@@ -433,7 +448,9 @@ export function calcularRecomendacoesConceituais(
 
     // 6. Categorização Pedagógica Explicável
     let categoria: "prioritaria" | "complementar" | "futura";
-    if (!item.disponivel || preReqsPendentes.length >= 2 || score < 35) {
+    // Quem está na faculdade já cursa a matéria: o que falta antes dela vira aviso, e não motivo para deixar para depois
+    const jaCursa = objetivoPrincipal === "ensino_superior" && isEssentialPrimary;
+    if (!item.disponivel || (preReqsPendentes.length >= 2 && !jaCursa) || score < 35) {
       categoria = "futura";
     } else if (isEssentialPrimary || score >= 60) {
       categoria = "prioritaria";
@@ -560,6 +577,11 @@ export function calcularRecomendacoesBancas(
 }
 
 
+/* As questões de faculdade dividem a categoria com as de vestibular, por isso a matéria vai sempre junto no pedido.
+   O banco guarda "Álgebra Linear" e "Álgebra Linear I", e quem pede uma quer as duas. */
+const DA_FACULDADE = ["Cálculo", "Cálculo 3", "Álgebra Linear", "Álgebra Linear I"];
+const PROVAS_DE_FACULDADE = "Vestibular & Superior";
+
 /**
  * Converte o perfil pedagógico do estudante em filtros reais para a API de Questões.
  * Permite que Banco de Questões, Área de Resolução e Dashboard abram diretamente
@@ -624,13 +646,18 @@ export function obterFiltrosApiPerfil(profile: any): {
   // Se não houver nem matérias nem bancas explicitamente selecionadas, deriva do Objetivo Principal
   if (!result.materia && !result.banca && objPrincipal) {
     switch (objPrincipal) {
+      case "ensino_superior":
+        result.materia = DA_FACULDADE;
+        result.categoria_banca = PROVAS_DE_FACULDADE;
+        result.origemDescricao = "Curso superior";
+        break;
       case "data_science_ml":
         result.materia = ["Álgebra Linear", "Probabilidade e Combinatória", "Cálculo"];
-        result.origemDescricao = "Transição para Ciência de Dados & ML";
+        result.origemDescricao = "Ciência de Dados e aprendizado de máquina";
         break;
       case "superior_docencia":
         result.materia = ["Cálculo", "Álgebra Linear", "Teoria dos Números"];
-        result.origemDescricao = "Ensino Superior & Docência em Matemática";
+        result.origemDescricao = "Docência em Matemática";
         break;
       case "concursos_militares":
         result.categoria_banca = "Concurso Militar";
@@ -667,6 +694,9 @@ export function obterFiltrosApiPerfil(profile: any): {
       partes.push(result.banca.slice(0, 2).join(", ") + (result.banca.length > 2 ? "..." : ""));
     }
     result.origemDescricao = partes.join(" • ") || "Seu Plano de Estudos";
+    // Só com matérias da faculdade e nenhuma prova marcada, as da faculdade vêm antes das militares e das olimpíadas
+    if (objPrincipal === "ensino_superior" && !result.banca && result.materia?.every((m) => DA_FACULDADE.includes(m))) result.categoria_banca = PROVAS_DE_FACULDADE;
+    if (result.materia?.includes("Álgebra Linear")) result.materia = [...result.materia, "Álgebra Linear I"];
   }
 
   return result;
