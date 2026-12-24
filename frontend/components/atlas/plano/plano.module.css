@@ -1,0 +1,159 @@
+.pagina {
+  padding: 30px var(--respiro) 56px;
+}
+.pagina h1 {
+  font-size: clamp(30px, 3.6vw, 50px);
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+}
+.abertura {
+  max-width: 64ch;
+  margin-top: 6px;
+  color: var(--apoio);
+}
+.beta {
+  max-width: 64ch;
+  margin-top: 12px;
+}
+.beta b {
+  font-weight: 600;
+}
+.prova {
+  max-width: 390px;
+  margin-top: 22px;
+}
+.tipos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 0 40px;
+  max-width: 820px;
+  margin-top: 22px;
+}
+
+.cadeiras {
+  margin-top: 26px;
+  border-top: 2px solid var(--tinta);
+  border-bottom: 1px solid var(--linha);
+}
+.cadeiras summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 20px;
+  align-items: baseline;
+  padding: 16px 0;
+  cursor: pointer;
+}
+.cadeiras summary b {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+.cadeiras summary::after {
+  content: "Abrir";
+  margin-left: auto;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.cadeiras[open] summary::after {
+  content: "Fechar";
+}
+.cadeiras > div {
+  columns: 260px;
+  column-gap: 40px;
+}
+.cadeiras section {
+  break-inside: avoid;
+  padding-bottom: 18px;
+}
+.cadeiras h3 {
+  font-weight: 600;
+}
+
+.comece {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px 40px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 26px;
+  padding: 22px 26px 24px;
+  background: var(--faixa);
+  color: var(--faixa-texto);
+}
+.comece h2,
+.blocos h2 {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+.comece p {
+  max-width: 64ch;
+  margin-top: 4px;
+}
+
+.nota {
+  max-width: 64ch;
+  margin-top: 22px;
+  color: var(--apoio);
+}
+.blocos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 34px 56px;
+  margin-top: 26px;
+}
+.blocos section {
+  padding-top: 16px;
+  border-top: 2px solid var(--tinta);
+}
+.blocos h3 {
+  margin-top: 14px;
+  font-weight: 600;
+}
+
+.linhas {
+  margin-top: 6px;
+}
+.linhas li {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 0 18px;
+  align-items: center;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--linha);
+}
+.quantas {
+  color: var(--apoio);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.barra {
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  height: 3px;
+  background: var(--tinta);
+}
+
+.fonte {
+  max-width: 76ch;
+  margin-top: 34px;
+  color: var(--apoio);
+}
+.fonte a,
+.beta a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* A faixa já é da cor do botão comum: aqui ele inverte */
+.comece button {
+  background: var(--faixa-texto);
+  color: var(--faixa);
+}
+.comece button:hover {
+  background: var(--traco);
+}

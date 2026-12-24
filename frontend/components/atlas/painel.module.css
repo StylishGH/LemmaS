@@ -462,3 +462,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.plano {
+  margin-top: 26px;
+}

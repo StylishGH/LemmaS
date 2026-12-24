@@ -59,8 +59,8 @@ export async function GET() {
       questoes = (data || []).map(({ enunciado, figura_path, ...q }) => ({ ...q, resumo: resumirEnunciado(enunciado), figura: figura_path }));
     }
 
-    return NextResponse.json(
-      montarPainel({
+    return NextResponse.json({
+      ...montarPainel({
         tentativas,
         revisoes: revisoes.data || [],
         questoes,
@@ -69,7 +69,9 @@ export async function GET() {
         tempoMedio,
         agora: new Date(),
       }),
-    );
+      // O plano de estudo pula o que já foi feito. Os pontos do painel param em MAX_REVISOES, estes não.
+      respondidas: [...new Set(tentativas.map((t) => t.questao_id))],
+    });
   } catch (err: unknown) {
     // Falha não pode parecer conta nova: a tela avisa e oferece tentar de novo.
     console.error("[Painel] Falha ao montar os dados:", err instanceof Error ? err.message : err);

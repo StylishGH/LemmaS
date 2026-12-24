@@ -2,6 +2,7 @@ import { unstable_cache } from "next/cache";
 import { createClient } from "@supabase/supabase-js";
 import { resumir, type DadosVitrine, type InicioVitrine } from "@/components/landing/dados";
 import { lemasComNome, type Lema } from "@/lib/lemas";
+import { planoDaGrade, planosDasProvas } from "@/lib/planos";
 import { getQuestionMetadataIndex, getUiMateriaName, type SupabaseLike } from "@/lib/question-filters";
 import { DEFAULT_SUPABASE_URL, getSafeAnonKey } from "@/lib/supabase";
 
@@ -73,3 +74,15 @@ export async function inicioDaVitrine(): Promise<InicioVitrine | null> {
     return null;
   }
 }
+
+/** A grade e os editais já ligados às questões do banco. São só números de questão, iguais para todo mundo. */
+export const planosDoAcervo = unstable_cache(
+  async () => {
+    const { rows } = await getQuestionMetadataIndex(banco() as unknown as SupabaseLike);
+    // Resposta vazia do banco não pode virar plano guardado por uma hora
+    if (!rows.length) throw new Error("O banco não devolveu nenhuma questão");
+    return { grade: planoDaGrade(rows), provas: planosDasProvas(rows) };
+  },
+  ["acervo-planos-2", url],
+  { revalidate: HORA },
+);
