@@ -73,6 +73,9 @@ export function procurarLemas(lemas: Lema[], texto: string): Lema[] {
 export function porTopico(lemas: Lema[]): [string, Lema[]][] {
   const grupos = new Map<string, Lema[]>();
   for (const l of lemas) grupos.set(l.topico, [...(grupos.get(l.topico) || []), l]);
+  // Os valores de 37° e 53° entraram no fim do catálogo; na lista eles ficam entre 30° e 60°
+  const graus = (l: Lema) => Number(l.titulo.match(/(\d+)°$/)?.[1] ?? Infinity);
+  grupos.get("Ângulos Notáveis")?.sort((a, b) => graus(a) - graus(b) || 0);
   return [...grupos].sort(([a], [b]) => a.localeCompare(b, "pt-BR"));
 }
 

@@ -56,6 +56,8 @@ test("a busca ignora acento, exige todas as palavras e põe o título na frente"
 test("os tópicos saem em ordem alfabética", () => {
   const lemas = lemasComNome([linha("L1", "Um", { topico: "Triângulos" }), linha("L2", "Dois", { topico: "Áreas" })]);
   assert.deepEqual(porTopico(lemas).map(([t]) => t), ["Áreas", "Triângulos"]);
+  const angulos = lemasComNome([30, 60, 180, 37, 53].map((g) => linha(`L${g}`, `Valor de seno de ${g}°`, { topico: "Ângulos Notáveis" })));
+  assert.deepEqual(porTopico(angulos)[0][1].map((l) => l.codigo), ["L30", "L37", "L53", "L60", "L180"]);
 });
 
 test("o lema só aparece na questão depois de conferido", () => {

@@ -98,5 +98,11 @@
 "LEMA-2278":["Uma reta de inclinação $150^\\circ$ passa pela origem. Qual é a ordenada do ponto de abscissa $6$?","$y=6\\tan 150^\\circ=6\\cdot\\left(-\\frac{\\sqrt3}{3}\\right)=-2\\sqrt3$.","$-2\\sqrt3$"],
 "LEMA-2279":["Resolva $\\sin x\\,(2\\cos x-3)=0$ para $x\\in(0^\\circ,360^\\circ)$.","$2\\cos x-3$ nunca se anula, então $\\sin x=0$. No intervalo aberto, só $x=180^\\circ$, onde $\\sin 180^\\circ=0$.","$x=180^\\circ$"],
 "LEMA-2280":["Uma força de $30$ N atua em sentido oposto a um deslocamento de $5$ m. Calcule o trabalho.","O ângulo é $180^\\circ$: $W=30\\cdot5\\cdot\\cos 180^\\circ=-150$ J.","$-150$ J"],
-"LEMA-2281":["Calcule $\\tan(180^\\circ)+\\tan 225^\\circ$.","$\\tan 180^\\circ=0$ e $\\tan 225^\\circ=\\tan 45^\\circ=1$, pois a tangente tem período $180^\\circ$. A soma é $1$.","$1$"]
+"LEMA-2281":["Calcule $\\tan(180^\\circ)+\\tan 225^\\circ$.","$\\tan 180^\\circ=0$ e $\\tan 225^\\circ=\\tan 45^\\circ=1$, pois a tangente tem período $180^\\circ$. A soma é $1$.","$1$"],
+"LEMA-3001":["Um bloco de peso $50$ N está num plano inclinado de $37^\\circ$. Qual é a componente do peso paralela ao plano? Use $\\sin 37^\\circ\\approx\\frac35$.","$P_x=50\\sin 37^\\circ\\approx50\\cdot\\frac35=30$ N.","$\\approx 30$ N"],
+"LEMA-3002":["Uma rampa reta de $10$ m forma $37^\\circ$ com o chão. Que distância horizontal ela cobre? Use $\\cos 37^\\circ\\approx\\frac45$.","$d=10\\cos 37^\\circ\\approx10\\cdot\\frac45=8$ m.","$\\approx 8$ m"],
+"LEMA-3003":["De um ponto no chão, a $40$ m da base de um prédio, vê-se o topo sob um ângulo de $37^\\circ$. Qual é a altura do prédio? Use $\\tan 37^\\circ\\approx\\frac34$.","$h=40\\tan 37^\\circ\\approx40\\cdot\\frac34=30$ m.","$\\approx 30$ m"],
+"LEMA-3004":["Uma escada de $5$ m encosta numa parede e forma $53^\\circ$ com o chão. A que altura ela toca a parede? Use $\\sin 53^\\circ\\approx\\frac45$.","$h=5\\sin 53^\\circ\\approx5\\cdot\\frac45=4$ m.","$\\approx 4$ m"],
+"LEMA-3005":["Dois lados de um triângulo medem $5$ e $6$ e formam um ângulo de $53^\\circ$. Quanto mede o terceiro lado? Use $\\cos 53^\\circ\\approx\\frac35$.","Pela lei dos cossenos, $c^2=5^2+6^2-2\\cdot5\\cdot6\\cos 53^\\circ\\approx61-60\\cdot\\frac35=25$. Então $c\\approx5$.","$c\\approx 5$"],
+"LEMA-3006":["Com o sol a $53^\\circ$ acima do horizonte, um poste vertical faz uma sombra de $6$ m no chão. Qual é a altura do poste? Use $\\tan 53^\\circ\\approx\\frac43$.","$h=6\\tan 53^\\circ\\approx6\\cdot\\frac43=8$ m.","$\\approx 8$ m"]
 }

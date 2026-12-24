@@ -32998,5 +32998,71 @@
     "gatilho_reconhecimento": "Número hexagonal de ordem 10.",
     "intuicao_prova": "Fórmula geral dos números poligonais com 6 lados.",
     "questoes_vinculadas_count": 0
+  },
+  {
+    "codigo": "LEMA-3001",
+    "titulo": "Valor de seno de 37°",
+    "materia": "Trigonometria",
+    "topico": "Ângulos Notáveis",
+    "nivel": "Fundamentos",
+    "formula_latex": "$$\\sin 37^\\circ \\approx \\frac{3}{5}$$",
+    "gatilho_reconhecimento": "Aparece 37° num triângulo retângulo e o enunciado dá a hipotenusa ou o cateto oposto.",
+    "intuicao_prova": "No triângulo de lados 3, 4 e 5, o ângulo oposto ao lado 3 mede cerca de 36,87°. Por isso o valor é aproximado.",
+    "questoes_vinculadas_count": 0
+  },
+  {
+    "codigo": "LEMA-3002",
+    "titulo": "Valor de cosseno de 37°",
+    "materia": "Trigonometria",
+    "topico": "Ângulos Notáveis",
+    "nivel": "Fundamentos",
+    "formula_latex": "$$\\cos 37^\\circ \\approx \\frac{4}{5}$$",
+    "gatilho_reconhecimento": "Aparece 37° num triângulo retângulo e o enunciado dá a hipotenusa ou o cateto adjacente.",
+    "intuicao_prova": "No triângulo de lados 3, 4 e 5, o lado 4 fica junto do ângulo de cerca de 36,87°. É o mesmo valor do seno de 53°, o complementar.",
+    "questoes_vinculadas_count": 0
+  },
+  {
+    "codigo": "LEMA-3003",
+    "titulo": "Valor de tangente de 37°",
+    "materia": "Trigonometria",
+    "topico": "Ângulos Notáveis",
+    "nivel": "Fundamentos",
+    "formula_latex": "$$\\tan 37^\\circ \\approx \\frac{3}{4}$$",
+    "gatilho_reconhecimento": "Aparece 37° e o problema liga os dois catetos, como altura e distância no chão.",
+    "intuicao_prova": "No triângulo de lados 3, 4 e 5, o cateto oposto ao ângulo de cerca de 36,87° é 3 e o adjacente é 4.",
+    "questoes_vinculadas_count": 0
+  },
+  {
+    "codigo": "LEMA-3004",
+    "titulo": "Valor de seno de 53°",
+    "materia": "Trigonometria",
+    "topico": "Ângulos Notáveis",
+    "nivel": "Fundamentos",
+    "formula_latex": "$$\\sin 53^\\circ \\approx \\frac{4}{5}$$",
+    "gatilho_reconhecimento": "Aparece 53° num triângulo retângulo e o enunciado dá a hipotenusa ou o cateto oposto.",
+    "intuicao_prova": "No triângulo de lados 3, 4 e 5, o ângulo oposto ao lado 4 mede cerca de 53,13°. Por isso o valor é aproximado.",
+    "questoes_vinculadas_count": 0
+  },
+  {
+    "codigo": "LEMA-3005",
+    "titulo": "Valor de cosseno de 53°",
+    "materia": "Trigonometria",
+    "topico": "Ângulos Notáveis",
+    "nivel": "Fundamentos",
+    "formula_latex": "$$\\cos 53^\\circ \\approx \\frac{3}{5}$$",
+    "gatilho_reconhecimento": "Aparece 53° entre dois lados conhecidos, ou num triângulo retângulo com a hipotenusa ou o cateto adjacente.",
+    "intuicao_prova": "No triângulo de lados 3, 4 e 5, o lado 3 fica junto do ângulo de cerca de 53,13°. É o mesmo valor do seno de 37°, o complementar.",
+    "questoes_vinculadas_count": 0
+  },
+  {
+    "codigo": "LEMA-3006",
+    "titulo": "Valor de tangente de 53°",
+    "materia": "Trigonometria",
+    "topico": "Ângulos Notáveis",
+    "nivel": "Fundamentos",
+    "formula_latex": "$$\\tan 53^\\circ \\approx \\frac{4}{3}$$",
+    "gatilho_reconhecimento": "Aparece 53° e o problema liga os dois catetos, como um objeto e a sombra dele.",
+    "intuicao_prova": "No triângulo de lados 3, 4 e 5, o cateto oposto ao ângulo de cerca de 53,13° é 4 e o adjacente é 3.",
+    "questoes_vinculadas_count": 0
   }
 ]
