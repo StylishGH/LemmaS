@@ -345,7 +345,18 @@
   overflow-x: auto;
   overflow-y: hidden;
 }
-.formulaDentro :global(.katex .base) {
+/* Uma afirmação: desce de linha no sinal de igual, nunca depois dele */
+.parte {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 0;
+  max-width: 100%;
+}
+.parte > * {
+  max-width: 100%;
+}
+.formulaDentro :global(.katex-base) {
   margin-block: 2px;
 }
 

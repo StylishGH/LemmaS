@@ -416,7 +416,7 @@
 }
 .novas li > :first-child {
   width: 100%;
-  font-weight: 500;
+  line-height: 1.6;
 }
 
 @media (max-width: 1080px) {

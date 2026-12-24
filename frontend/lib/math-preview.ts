@@ -8,7 +8,9 @@ export function mathPreviewParts(text: string, limit = 140): MathPreviewPart[] {
   let consumed = 0;
   const appendText = (value: string) => {
     const available = Math.max(0, limit - consumed);
-    const content = value.slice(0, available);
+    // Para na última palavra inteira: "dete…" não diz nada
+    const cortou = /\S/.test(value[available] ?? " ") && available > 0;
+    const content = cortou ? value.slice(0, available).replace(/(\s)\S*$/, "$1") : value.slice(0, available);
     if (content) parts.push({ type: "text", content });
     consumed += content.length;
     return content.length === value.length;
@@ -25,6 +27,14 @@ export function mathPreviewParts(text: string, limit = 140): MathPreviewPart[] {
     if (consumed >= limit) break;
   }
   if (consumed < limit) appendText(text.slice(cursor));
-  if (consumed < text.length) parts.push({ type: "text", content: "…" });
+  if (consumed < text.length) {
+    // "pontos , …" e "sólido de …": nada pendurado antes das reticências
+    const ultima = parts.at(-1);
+    if (ultima?.type === "text") {
+      ultima.content = ultima.content.replace(/[\s,;:]+$/, "");
+      if (!ultima.content) parts.pop();
+    }
+    parts.push({ type: "text", content: "…" });
+  }
   return parts;
 }

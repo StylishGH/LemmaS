@@ -5,6 +5,7 @@ import katex from "katex";
 import "katex/dist/katex.min.css";
 import { resolveFigureUrl, getFallbackFigureUrl } from "@/lib/image-url";
 import { KATEX_MACROS, cleanLatexForKatex, renderMathText } from "@/lib/math-sanitize";
+import { quebrarNoSinal } from "@/lib/partes-formula";
 import { separarTabelas, type TabelaLida } from "@/lib/tabela-markdown";
 export { KATEX_MACROS, cleanLatexForKatex, sanitizeMathText, renderMathText, TOKEN_REAL } from "@/lib/math-sanitize";
 
@@ -22,7 +23,8 @@ export function MathDisplay({
   errorColor = "text-traco-texto"
 }: MathDisplayProps) {
   const rendered = useMemo<{ html: string; error: string | null }>(() => {
-    const sanitizedInput = cleanLatexForKatex(children);
+    const limpo = cleanLatexForKatex(children);
+    const sanitizedInput = displayMode ? limpo : quebrarNoSinal(limpo);
     if (!sanitizedInput) return { html: "", error: null };
 
     try {

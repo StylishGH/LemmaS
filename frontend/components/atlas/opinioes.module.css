@@ -75,6 +75,10 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
+/* Sem as cores de fundo, os dois lados precisam de um vão entre eles */
+:global(.dark) .lados {
+  gap: 2px;
+}
 .chegada > i {
   margin-top: 12px;
 }
@@ -174,6 +178,13 @@
   }
   .lados h2 {
     display: none;
+  }
+  :global(.dark) .escolha > :first-child:has(:checked) {
+    background: var(--folha);
+  }
+  /* No celular a cor já vem no botão escolhido, logo acima */
+  :global(.dark) .lados > * {
+    box-shadow: none;
   }
   .usar dl {
     grid-template-columns: minmax(0, 1fr);
