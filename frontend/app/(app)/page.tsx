@@ -233,7 +233,7 @@ function Painel() {
 
       {vista === "hoje" && estado !== "carregando" && (
         <p className={s.plano}>
-          Estuda para uma prova ou faz faculdade? <Link className="at-texto" href="/plano">Montar meu plano</Link>
+          Estuda para uma prova ou faz faculdade? <Link className="at-texto" href="/plano">Montar meu plano (beta)</Link>
         </p>
       )}
 

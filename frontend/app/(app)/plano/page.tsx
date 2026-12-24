@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   title: "Plano de estudo",
   description: "Escolha a sua faculdade ou a sua prova e pratique o que está na grade ou no edital.",
   alternates: { canonical: "/plano" },
-  // Em teste: ainda não vai para o Google
+  // Em beta: ainda não vai para o Google
   robots: { index: false },
 };
 

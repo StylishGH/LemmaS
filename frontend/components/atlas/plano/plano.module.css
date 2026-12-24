@@ -11,6 +11,17 @@
   margin-top: 6px;
   color: var(--apoio);
 }
+.beta {
+  max-width: 64ch;
+  margin-top: 12px;
+}
+.beta b {
+  font-weight: 600;
+}
+.prova {
+  max-width: 390px;
+  margin-top: 22px;
+}
 .tipos {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
@@ -132,7 +143,8 @@
   margin-top: 34px;
   color: var(--apoio);
 }
-.fonte a {
+.fonte a,
+.beta a {
   text-decoration: underline;
   text-underline-offset: 3px;
 }

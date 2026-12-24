@@ -2,7 +2,7 @@ import { unstable_cache } from "next/cache";
 import { createClient } from "@supabase/supabase-js";
 import { resumir, type DadosVitrine, type InicioVitrine } from "@/components/landing/dados";
 import { lemasComNome, type Lema } from "@/lib/lemas";
-import { planoDaGrade, planoDoEdital } from "@/lib/planos";
+import { planoDaGrade, planosDasProvas } from "@/lib/planos";
 import { getQuestionMetadataIndex, getUiMateriaName, type SupabaseLike } from "@/lib/question-filters";
 import { DEFAULT_SUPABASE_URL, getSafeAnonKey } from "@/lib/supabase";
 
@@ -75,12 +75,12 @@ export async function inicioDaVitrine(): Promise<InicioVitrine | null> {
   }
 }
 
-/** A grade e o edital já ligados às questões do banco. São só números de questão, iguais para todo mundo. */
+/** A grade e os editais já ligados às questões do banco. São só números de questão, iguais para todo mundo. */
 export const planosDoAcervo = unstable_cache(
   async () => {
     const { rows } = await getQuestionMetadataIndex(banco() as unknown as SupabaseLike);
-    return { grade: planoDaGrade(rows), edital: planoDoEdital(rows) };
+    return { grade: planoDaGrade(rows), provas: planosDasProvas(rows) };
   },
-  ["acervo-planos-1", url],
+  ["acervo-planos-2", url],
   { revalidate: HORA },
 );

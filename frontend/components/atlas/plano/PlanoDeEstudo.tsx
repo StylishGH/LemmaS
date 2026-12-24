@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import {
   CHAVE_PLANO,
-  EDITAL_EEAR,
   GRADE_UFF,
+  NOMES_DAS_PROVAS,
   comecePor,
   lerEscolha,
   proximas,
@@ -18,7 +18,7 @@ import {
 import s from "./plano.module.css";
 
 interface Props {
-  planos: { grade: CadeiraNoPlano[]; edital: PlanoEdital } | null;
+  planos: { grade: CadeiraNoPlano[]; provas: PlanoEdital[] } | null;
 }
 
 type Praticar = (assunto: Assunto, de: string) => void;
@@ -54,6 +54,9 @@ export function PlanoDeEstudo({ planos }: Props) {
     }
   };
 
+  // Trocar uma parte da escolha não apaga as outras
+  const mudar = (parte: Partial<Escolha>) => escolher({ tipo: "edital", cadeiras: [], prova: NOMES_DAS_PROVAS[0], ...escolha, ...parte });
+
   const praticar: Praticar = (assunto, de) => {
     const ids = proximas(assunto.ids, respondidas);
     sessionStorage.setItem(
@@ -72,34 +75,51 @@ export function PlanoDeEstudo({ planos }: Props) {
     );
   }
 
+  const edital = planos.provas.find((p) => p.banca === escolha?.prova);
+
   return (
     <div className={s.pagina}>
       <h1>O que você está estudando?</h1>
-      <p className={s.abertura}>Escolha a sua faculdade ou a sua prova. O plano segue o documento oficial e mostra o que praticar em cada parte.</p>
+      <p className={s.abertura}>Escolha a sua faculdade ou a sua prova. O plano mostra o que praticar em cada parte.</p>
+      <p className={s.beta}>
+        <b>O plano está em beta.</b> Ainda estamos ajustando a ligação entre os editais e as questões, então algum assunto pode aparecer no lugar errado. Se vir isso, escreva para <a href="mailto:ghmendes@id.uff.br">ghmendes@id.uff.br</a>.
+      </p>
 
       <fieldset className={s.tipos}>
         <legend className="sr-only">Seu plano</legend>
         <label className="at-opcao">
-          <input type="radio" name="tipo" checked={escolha?.tipo === "grade"} onChange={() => escolher({ tipo: "grade", cadeiras: escolha?.cadeiras ?? [] })} />
+          <input type="radio" name="tipo" checked={escolha?.tipo === "grade"} onChange={() => mudar({ tipo: "grade" })} />
           <span>Matemática na UFF, pelo CEDERJ</span>
         </label>
         <label className="at-opcao">
-          <input type="radio" name="tipo" checked={escolha?.tipo === "edital"} onChange={() => escolher({ tipo: "edital", cadeiras: escolha?.cadeiras ?? [] })} />
-          <span>Prova da EEAR</span>
+          <input type="radio" name="tipo" checked={escolha?.tipo === "edital"} onChange={() => mudar({ tipo: "edital" })} />
+          <span>Uma prova: ENEM, vestibular ou militar</span>
         </label>
       </fieldset>
 
-      {escolha?.tipo === "grade" && <Grade grade={planos.grade} marcadas={escolha.cadeiras} aoMarcar={(cadeiras) => escolher({ tipo: "grade", cadeiras })} respondidas={respondidas} praticar={praticar} />}
-      {escolha?.tipo === "edital" && <Edital edital={planos.edital} respondidas={respondidas} praticar={praticar} />}
+      {escolha?.tipo === "grade" && <Grade grade={planos.grade} marcadas={escolha.cadeiras} aoMarcar={(cadeiras) => mudar({ cadeiras })} respondidas={respondidas} praticar={praticar} />}
+      {escolha?.tipo === "edital" && (
+        <>
+          <label className={`at-campo ${s.prova}`}>
+            Qual prova?
+            <select className="at-entrada" value={escolha.prova} onChange={(e) => mudar({ prova: e.target.value })}>
+              {NOMES_DAS_PROVAS.map((nome) => (
+                <option key={nome}>{nome}</option>
+              ))}
+            </select>
+          </label>
+          {edital && <Edital edital={edital} respondidas={respondidas} praticar={praticar} />}
+        </>
+      )}
     </div>
   );
 }
 
-function Comece({ assunto, motivo, de, praticar }: { assunto: Assunto; motivo: string; de: string; praticar: Praticar }) {
+function Comece({ assunto, titulo = `Comece por ${assunto.nome}`, motivo, de, praticar }: { assunto: Assunto; titulo?: string; motivo: string; de: string; praticar: Praticar }) {
   return (
     <section className={s.comece} aria-labelledby="comece">
       <div>
-        <h2 id="comece">Comece por {assunto.nome}</h2>
+        <h2 id="comece">{titulo}</h2>
         <p>{motivo}</p>
       </div>
       <button type="button" className="at-botao" onClick={() => praticar(assunto, de)}>
@@ -119,7 +139,7 @@ function Linhas({ assuntos, maior, de, respondidas, praticar }: { assuntos: Assu
           <li key={a.nome}>
             <span>{a.nome}</span>
             <span className={s.quantas}>
-              {questoes(a.ids.length)}
+              {a.ids.length ? questoes(a.ids.length) : "Ainda sem questões"}
               {feitas > 0 && `, ${feitas} já ${feitas === 1 ? "feita" : "feitas"}`}
             </span>
             {a.ids.length > 0 && (
@@ -136,27 +156,46 @@ function Linhas({ assuntos, maior, de, respondidas, praticar }: { assuntos: Assu
 }
 
 function Edital({ edital, respondidas, praticar }: { edital: PlanoEdital; respondidas: Set<number>; praticar: Praticar }) {
-  const todos = edital.blocos.flatMap((b) => b.assuntos);
+  const { banca, documento, blocos, total, sobra } = edital;
+  const todos = blocos.flatMap((b) => b.assuntos);
   const maior = Math.max(1, ...todos.map((a) => a.ids.length));
-  const primeiro = comecePor(todos, respondidas);
   const [de, ate] = edital.anos ?? [];
+
+  if (!documento) {
+    // Sem assunto no banco: começa pela prova mais nova que ainda tem questão por fazer
+    const ano = todos.find((a) => a.ids.some((id) => !respondidas.has(id)));
+    return (
+      <>
+        {ano && <Comece assunto={ano} titulo={ano.nome.replace("Prova", "Comece pela prova")} de={banca} praticar={praticar} motivo="É a mais nova que você ainda tem para praticar aqui. Cada sessão traz até 10 questões." />}
+        <p className={s.nota}>As questões desta prova ainda não estão separadas por assunto no nosso banco. Por enquanto, o plano é por ano de prova.</p>
+        <div className={s.blocos}>
+          <section>
+            <h2>Provas anteriores</h2>
+            <Linhas assuntos={todos} de={banca} respondidas={respondidas} praticar={praticar} />
+          </section>
+        </div>
+      </>
+    );
+  }
+
+  const primeiro = comecePor(todos, respondidas);
   return (
     <>
       {primeiro && (
-        <Comece assunto={primeiro} de="EEAR" praticar={praticar} motivo={`É o assunto com mais questões entre os que você ainda tem para praticar: ${primeiro.ids.length} das ${edital.total} que temos, de ${de} a ${ate}.`} />
+        <Comece assunto={primeiro} de={banca} praticar={praticar} motivo={`É o assunto com mais questões entre os que você ainda tem para praticar: ${primeiro.ids.length} das ${total} que temos, de ${de} a ${ate}.`} />
       )}
-      <p className={s.nota}>Primeiro vem o que mais caiu de {de} a {ate}. Isso mostra o passado: a próxima prova pode mudar.</p>
+      <p className={s.nota}>Primeiro vem o que mais aparece nas {total} questões que temos, de {de} a {ate}. Isso mostra o passado: a próxima prova pode mudar.</p>
       <div className={s.blocos}>
-        {edital.blocos.map((b) => (
+        {blocos.map((b) => (
           <section key={b.nome}>
             <h2>{b.nome}</h2>
-            <Linhas assuntos={b.assuntos} maior={maior} de="EEAR" respondidas={respondidas} praticar={praticar} />
+            <Linhas assuntos={b.assuntos} maior={maior} de={banca} respondidas={respondidas} praticar={praticar} />
           </section>
         ))}
       </div>
       <p className={s.fonte}>
-        Fonte: {EDITAL_EEAR.documento}. A prova desse edital foi em {EDITAL_EEAR.prova}. Quando sair o próximo, confira se o conteúdo mudou.
-        {edital.sobra.length > 0 && ` ${questoes(edital.sobra.length)} do banco ${edital.sobra.length === 1 ? "ficou" : "ficaram"} fora por não ter assunto que bata com o edital.`}
+        Fonte: {documento}. Agrupamos os itens do edital por matéria. Quando sair o próximo, confira se o conteúdo mudou.
+        {sobra.length > 0 && ` ${questoes(sobra.length)} do banco ${sobra.length === 1 ? "ficou" : "ficaram"} fora: o assunto não está nesse edital ou ainda não foi separado.`}
       </p>
     </>
   );

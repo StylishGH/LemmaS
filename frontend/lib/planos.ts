@@ -48,71 +48,179 @@ function repartir(questoes: Etiquetas[], regras: [string, Regra][]) {
 
 const maisNovasAntes = (a: Etiquetas, b: Etiquetas) => (b.ano ?? 0) - (a.ano ?? 0) || a.id - b.id;
 
-/* ---------- Edital da EEAR ---------- */
-
-export const EDITAL_EEAR = {
-  nome: "EEAR, Curso de Formação de Sargentos",
-  documento: "Portaria DIRENS/1DCR nº 1.068, de 13 de maio de 2026 (CFS 2/2027), item 4 do conteúdo programático",
-  prova: "22/11/2026",
-};
+/* ---------- Editais das provas ---------- */
 
 const GEO = ["Geometria Plana"];
 const ESPACO = ["Geometria Espacial"];
 const ANALITICA = ["Geometria Analítica"];
 const TRIGO = ["Trigonometria"];
+const CONTAGEM = ["Probabilidade e Combinatória"];
+const COMPLEXOS = ["Polinômios e Complexos"];
+const CALCULO = ["Cálculo"];
+const NUMEROS = ["Álgebra", "Matemática Básica", "Teoria dos Números"];
+const ALGEBRA = [...NUMEROS, "Funções"];
+const INTEGRAL = /> .*(integra|area|volume|comprimento de arco|equac(ao|oes) diferencia)/;
 
-/** A ordem importa: o mais específico vem antes. O bloco é o título que está no edital. */
-const REGRAS_EEAR: [bloco: string, nome: string, regra: Regra][] = [
-  ["Estatística", "Média, moda e mediana", { texto: /> .*(media|moda|mediana|tendencia central)/, menos: /potencia|pontos medios|ponto medio|geometrica/ }],
-  ["Estatística", "Tabelas, gráficos e frequência", { texto: /estatistica/, menos: /dispersao|> estatistica$/ }],
+/**
+ * Os assuntos que os editais pedem, agrupados por matéria. Cada prova usa só os que estão no edital dela.
+ * A ordem importa: a questão fica no primeiro que serve, então o mais específico vem antes.
+ */
+const ASSUNTOS = [
+  ["Contagem e estatística", "Média, moda e mediana", { materias: [...NUMEROS, ...CONTAGEM], texto: /media|moda\b|mediana|tendencia central/, menos: /polinom/ }],
+  ["Contagem e estatística", "Medidas de dispersão", { materias: [...NUMEROS, ...CONTAGEM], texto: /dispersao|desvio/ }],
+  ["Contagem e estatística", "Tabelas, gráficos e frequência", { texto: /estatistica/, menos: /dispersao|> estatistica$/ }],
+  ["Cálculo", "Integrais", { materias: CALCULO, texto: INTEGRAL }],
+  ["Cálculo", "Derivadas", { texto: /deriva(da|cao)|taxas? relacionada/ }],
+  ["Cálculo", "Limites", { texto: /limites/ }],
+  ["Cálculo", "Gráficos, assíntotas e inflexão", { materias: CALCULO }],
   ["Trigonometria", "Leis dos senos e dos cossenos", { texto: /lei dos (co)?ssenos|lei dos senos/ }],
+  ["Trigonometria", "Razões no triângulo", { materias: [...TRIGO, ...GEO], texto: /trigonom.* no triangulo|> triangulos?( |$)|relacoes em triangulos/, menos: /^geometria plana > triangulo/ }],
   ["Trigonometria", "Equações e inequações trigonométricas", { materias: TRIGO, texto: /equac/ }],
   ["Trigonometria", "Identidades, soma e arco duplo", { materias: TRIGO, texto: /identidade|relac|transformac/ }],
   ["Trigonometria", "Arcos, ciclo e funções trigonométricas", { materias: TRIGO }],
+  ["Geometria analítica", "Retas, planos e vetores no espaço", { materias: ANALITICA, texto: /espac|\br3\b|vetor|planos|ponto a plano/ }],
+  ["Geometria analítica", "Elipse, hipérbole e parábola", { materias: ANALITICA, texto: /conica|elipse|hiperbole|parabola/ }],
   ["Geometria analítica", "Circunferência", { materias: ANALITICA, texto: /circunferencia/ }],
   ["Geometria analítica", "Reta", { materias: ANALITICA, texto: /reta/ }],
-  ["Geometria analítica", "Ponto, distância e baricentro", { materias: ANALITICA }],
-  ["Geometria espacial", "Cilindro, cone e esfera", { materias: ESPACO, texto: /cilindro|cone|esfera|revolucao/ }],
-  ["Geometria espacial", "Prisma e pirâmide", { materias: ESPACO, texto: /prisma|piramide|tetraedro|cubo/ }],
+  ["Geometria analítica", "Ponto, distância e baricentro", { materias: ANALITICA, menos: /espac|\br3\b|vetor|planos|conica|elipse|hiperbole|parabola/ }],
+  ["Geometria espacial", "Posição de retas e planos", { materias: ESPACO, texto: /posic|postulado|ponto a plano|retas e planos/ }],
+  ["Geometria espacial", "Cilindro, cone e esfera", { materias: ESPACO, texto: /cilindro|cone|esfera|revolucao|corpos redondos/ }],
+  ["Geometria espacial", "Paralelepípedo e cubo", { materias: ESPACO, texto: /paralelepipedo|cubo|unidades de medida/, menos: /piramide/ }],
+  ["Geometria espacial", "Prisma e pirâmide", { materias: ESPACO, texto: /prisma|piramide|tetraedro/ }],
   ["Geometria espacial", "Poliedros", { materias: ESPACO }],
   ["Geometria plana", "Áreas", { materias: GEO, texto: /area/ }],
   ["Geometria plana", "Circunferência e círculo", { materias: GEO, texto: /circunferencia|potencia de ponto/ }],
   ["Geometria plana", "Triângulos e semelhança", { materias: GEO, texto: /triangulo|semelhanca|tales/ }],
   ["Geometria plana", "Ângulos, polígonos e quadriláteros", { materias: GEO }],
-  ["Álgebra III", "Números complexos", { texto: /complexos$|numeros complexos|potencias de i/, menos: /> (polinomios|teorema|equac|divisao)/ }],
-  ["Álgebra III", "Equações polinomiais", { materias: ["Polinômios e Complexos"], texto: /> equac/ }],
-  ["Álgebra III", "Polinômios", { texto: /> .*(polinomio|teorema do resto)/ }],
-  ["Álgebra II", "Probabilidade", { texto: /> probabilidade$/ }],
-  ["Álgebra II", "Análise combinatória", { texto: /combinatoria > / }],
-  ["Álgebra II", "Matrizes e determinantes", { texto: /matriz|determinante/ }],
-  ["Álgebra II", "Sistemas lineares", { texto: /sistemas lineares/ }],
-  ["Álgebra I", "Progressões", { texto: /progress|sequencia/ }],
-  ["Álgebra I", "Exponencial e logaritmo", { texto: /exponencial|logaritmo/ }],
-  ["Álgebra I", "Função quadrática", { texto: /quadratica/ }],
-  ["Álgebra I", "Equações, inequações e sistemas", { texto: /equac/ }],
-  ["Álgebra I", "Funções", { materias: ["Funções"] }],
+  ["Álgebra", "Números complexos", { texto: /complexos$|numeros? complexos?|potencias de i/, menos: /> (polinomios|teorema|equac|divisao)/ }],
+  ["Álgebra", "Equações polinomiais", { materias: COMPLEXOS, texto: /> .*(equac|girard)/ }],
+  ["Álgebra", "Polinômios", { texto: /> .*(polinomio|teorema do resto)/ }],
+  ["Álgebra", "Polinômios", { materias: COMPLEXOS }],
+  ["Conjuntos e aritmética", "Lógica", { texto: /logica/ }],
+  ["Conjuntos e aritmética", "Conjuntos", { texto: /teoria dos conjuntos|venn|inclusao-exclusao/ }],
+  ["Contagem e estatística", "Binômio de Newton", { texto: /binomio|stifel/ }],
+  ["Contagem e estatística", "Probabilidade", { materias: CONTAGEM, texto: /^probabilidade( condicional)? >|> .*probabilidade/ }],
+  ["Contagem e estatística", "Análise combinatória", { materias: CONTAGEM, menos: /estatistica|tendencia|logica/ }],
+  ["Álgebra", "Matrizes e determinantes", { texto: /matriz|determinante/ }],
+  ["Álgebra", "Sistemas lineares", { texto: /sistemas lineares/ }],
+  ["Álgebra", "Progressões", { texto: /progress|sequencia|recorrencia|serie geometrica/ }],
+  ["Funções", "Exponencial e logaritmo", { texto: /exponencia|logarit|mudanca de base/ }],
+  ["Funções", "Módulo", { materias: ALGEBRA, texto: /modul(o|ar)/ }],
+  ["Funções", "Equação e função do 2º grau", { materias: ALGEBRA, texto: /quadratica|2.? grau|segundo grau/ }],
+  ["Conjuntos e aritmética", "Razão, proporção e porcentagem", { materias: ALGEBRA, texto: /razao|razoes|proporc|regra de tres|porcentagem|financeir|desconto|vazao/ }],
+  ["Conjuntos e aritmética", "Divisibilidade e números inteiros", { materias: NUMEROS, texto: /divisor|divisibil|\bmdc|\bmmc|congruencia|teorias? dos numeros|diofantin|paridade|sistemas? de numeracao|fatorial/ }],
+  ["Álgebra", "Expressões, produtos notáveis e fatoração", { materias: NUMEROS, texto: /produtos notaveis|fatorac|expressoes|simplificacao|fracoes algebricas/ }],
+  ["Conjuntos e aritmética", "Frações, potências e raízes", { materias: NUMEROS, texto: /frac|fracoes|radic|potenc|dizima|numeros reais|decimais|conjuntos numericos|operacoes/, menos: /equac/ }],
+  ["Álgebra", "Equações, inequações e sistemas", { materias: ALGEBRA, texto: /equac|sistema|desigualdade|primeiro grau|problemas (algebricos|aritmeticos)/ }],
+  ["Funções", "Funções", { materias: ["Funções"], menos: /^geral/ }],
+  ["Funções", "Funções", { materias: ["Álgebra"], texto: /func/ }],
+] as const satisfies readonly (readonly [bloco: string, nome: string, regra: Regra])[];
+
+type NomeDeAssunto = (typeof ASSUNTOS)[number][1];
+
+const CONTAR: NomeDeAssunto[] = ["Análise combinatória", "Probabilidade"];
+const DADOS: NomeDeAssunto[] = ["Média, moda e mediana", "Tabelas, gráficos e frequência"];
+const ARITMETICA: NomeDeAssunto[] = ["Conjuntos", "Divisibilidade e números inteiros", "Frações, potências e raízes"];
+const FUNCAO: NomeDeAssunto[] = ["Funções", "Equação e função do 2º grau", "Equações, inequações e sistemas"];
+const TODA_FUNCAO: NomeDeAssunto[] = [...FUNCAO, "Módulo", "Exponencial e logaritmo"];
+const PLANA: NomeDeAssunto[] = ["Áreas", "Circunferência e círculo", "Triângulos e semelhança", "Ângulos, polígonos e quadriláteros"];
+const NO_TRIANGULO: NomeDeAssunto[] = ["Razões no triângulo", "Leis dos senos e dos cossenos"];
+const TODA_TRIGO: NomeDeAssunto[] = [...NO_TRIANGULO, "Equações e inequações trigonométricas", "Identidades, soma e arco duplo", "Arcos, ciclo e funções trigonométricas"];
+const SOLIDOS: NomeDeAssunto[] = ["Cilindro, cone e esfera", "Paralelepípedo e cubo", "Prisma e pirâmide", "Poliedros"];
+const NO_PLANO: NomeDeAssunto[] = ["Circunferência", "Reta", "Ponto, distância e baricentro"];
+const LINEAR: NomeDeAssunto[] = ["Matrizes e determinantes", "Sistemas lineares", "Progressões"];
+const POLINOMIOS: NomeDeAssunto[] = ["Números complexos", "Equações polinomiais", "Polinômios"];
+const DERIVAR: NomeDeAssunto[] = ["Limites", "Derivadas", "Integrais", "Gráficos, assíntotas e inflexão"];
+/** O que ESA, EsPCEx, AFA, ITA e IME pedem em comum. */
+const MEDIO: NomeDeAssunto[] = [
+  ...ARITMETICA, "Expressões, produtos notáveis e fatoração", ...TODA_FUNCAO, ...PLANA, ...TODA_TRIGO, ...SOLIDOS, "Posição de retas e planos",
+  ...NO_PLANO, "Elipse, hipérbole e parábola", ...LINEAR, ...POLINOMIOS, ...CONTAR, "Binômio de Newton",
 ];
 
-const BLOCOS_EEAR = ["Álgebra I", "Geometria plana", "Trigonometria", "Álgebra II", "Estatística", "Geometria espacial", "Geometria analítica", "Álgebra III"];
+interface Prova {
+  /** Como a banca está escrita no banco de questões. É também o que fica guardado na escolha. */
+  banca: string;
+  /** Edital lido e o que ele pede. Sem isto, o plano é por ano de prova. */
+  edital?: { documento: string; assuntos: NomeDeAssunto[] };
+}
+
+/** Na ordem em que aparecem na tela. */
+const PROVAS: Prova[] = [
+  { banca: "ENEM" },
+  { banca: "EEAR", edital: { documento: "Portaria DIRENS/1DCR nº 1.068, de 13 de maio de 2026 (CFS 2/2027)", assuntos: [...TODA_FUNCAO, ...PLANA, ...TODA_TRIGO, ...LINEAR, ...CONTAR, ...DADOS, ...SOLIDOS, ...NO_PLANO, ...POLINOMIOS] } },
+  { banca: "ESA", edital: { documento: "Edital nº 1/SCA, de 26 de março de 2026", assuntos: [...MEDIO, "Razão, proporção e porcentagem", ...DADOS, "Medidas de dispersão", "Lógica"] } },
+  { banca: "EsPCEx", edital: { documento: "Edital nº 01/26, de 22 de abril de 2026", assuntos: [...MEDIO, "Razão, proporção e porcentagem"] } },
+  { banca: "AFA", edital: { documento: "Portaria DIRENS/1DCR nº 1.051, de 24 de março de 2026 (AFA 2027)", assuntos: [...MEDIO, ...DADOS, "Medidas de dispersão"] } },
+  {
+    banca: "EPCAR",
+    edital: {
+      documento: "Portaria DIRENS nº 879/1DCR, de 27 de dezembro de 2024 (CPCAR 2026)",
+      assuntos: [...ARITMETICA, "Razão, proporção e porcentagem", "Expressões, produtos notáveis e fatoração", "Polinômios", ...FUNCAO, ...PLANA, ...NO_TRIANGULO, "Paralelepípedo e cubo", ...CONTAR, ...DADOS],
+    },
+  },
+  {
+    banca: "Colégio Naval",
+    edital: {
+      documento: "edital do CPACN/2026, anexo III",
+      assuntos: [...ARITMETICA, "Razão, proporção e porcentagem", "Expressões, produtos notáveis e fatoração", "Polinômios", ...FUNCAO, ...PLANA, ...NO_TRIANGULO, "Paralelepípedo e cubo", "Média, moda e mediana"],
+    },
+  },
+  {
+    banca: "Escola Naval",
+    edital: {
+      documento: "edital do CPAEN/2026, de 28 de abril de 2026, anexo III",
+      assuntos: ["Lógica", "Conjuntos", "Razão, proporção e porcentagem", ...TODA_FUNCAO, ...LINEAR, ...CONTAR, ...POLINOMIOS, ...TODA_TRIGO, ...PLANA, ...SOLIDOS, "Posição de retas e planos", ...NO_PLANO, "Elipse, hipérbole e parábola", "Retas, planos e vetores no espaço", ...DERIVAR, ...DADOS, "Medidas de dispersão"],
+    },
+  },
+  {
+    banca: "EFOMM",
+    edital: {
+      documento: "edital do processo seletivo EFOMM/2025, publicado em maio de 2024",
+      assuntos: ["Lógica", "Conjuntos", "Razão, proporção e porcentagem", ...TODA_FUNCAO, ...LINEAR, ...CONTAR, "Binômio de Newton", ...POLINOMIOS, ...TODA_TRIGO, ...PLANA, ...SOLIDOS, "Posição de retas e planos", ...NO_PLANO, "Elipse, hipérbole e parábola", "Retas, planos e vetores no espaço", ...DERIVAR, ...DADOS, "Medidas de dispersão"],
+    },
+  },
+  { banca: "ITA", edital: { documento: "edital do vestibular ITA 2027", assuntos: MEDIO } },
+  { banca: "IME", edital: { documento: "Edital nº 2, de 5 de maio de 2026", assuntos: [...MEDIO, "Retas, planos e vetores no espaço"] } },
+  { banca: "FUVEST" },
+  { banca: "UNICAMP" },
+];
+
+export const NOMES_DAS_PROVAS = PROVAS.map((p) => p.banca);
 
 export interface PlanoEdital {
-  blocos: { nome: string; total: number; assuntos: Assunto[] }[];
+  banca: string;
+  /** null: as questões desta prova ainda não têm assunto no banco, então os blocos são os anos. */
+  documento: string | null;
+  blocos: { nome: string; assuntos: Assunto[] }[];
   total: number;
   anos: [number, number] | null;
   /** Questões cuja etiqueta não corresponde a nenhum item do edital. */
   sobra: number[];
 }
 
-export function planoDoEdital(acervo: Etiquetas[]): PlanoEdital {
-  const questoes = acervo.filter((q) => q.banca === "EEAR").sort(maisNovasAntes);
-  const { assuntos, sobra } = repartir(questoes, REGRAS_EEAR.map(([, nome, regra]) => [nome, regra]));
-  const blocos = BLOCOS_EEAR.map((nome) => {
-    const dele = assuntos.filter((_, i) => REGRAS_EEAR[i][0] === nome).sort((a, b) => b.ids.length - a.ids.length);
-    return { nome, total: dele.reduce((n, a) => n + a.ids.length, 0), assuntos: dele };
+const doBloco = (bloco: string) => ASSUNTOS.filter(([b]) => b === bloco).map(([, nome, regra]): [string, Regra] => [nome, regra]);
+const soma = (assuntos: Assunto[]) => assuntos.reduce((n, a) => n + a.ids.length, 0);
+
+function planoDaProva(acervo: Etiquetas[], { banca, edital }: Prova): PlanoEdital {
+  const questoes = acervo.filter((q) => q.banca === banca).sort(maisNovasAntes);
+  const anos = [...new Set(questoes.flatMap((q) => (q.ano ? [q.ano] : [])))];
+  const comum = { banca, total: questoes.length, anos: anos.length ? ([Math.min(...anos), Math.max(...anos)] as [number, number]) : null };
+  if (!edital) {
+    const porAno = anos.map((ano) => ({ nome: `Prova de ${ano}`, ids: questoes.filter((q) => q.ano === ano).map((q) => q.id) }));
+    return { ...comum, documento: null, blocos: [{ nome: "Por ano", assuntos: porAno }], sobra: questoes.filter((q) => !q.ano).map((q) => q.id) };
+  }
+  const regras = ASSUNTOS.filter(([, nome]) => edital.assuntos.includes(nome));
+  const { assuntos, sobra } = repartir(questoes, regras.map(([, nome, regra]) => [nome, regra]));
+  const blocos = [...new Set(regras.map(([b]) => b))].map((nome) => {
+    // O mesmo assunto pode ter mais de uma regra
+    const dele = new Map<string, number[]>();
+    assuntos.forEach((a, i) => regras[i][0] === nome && dele.set(a.nome, [...(dele.get(a.nome) ?? []), ...a.ids]));
+    return { nome, assuntos: [...dele].map(([n, ids]) => ({ nome: n, ids })).sort((a, b) => b.ids.length - a.ids.length) };
   });
-  const anos = questoes.flatMap((q) => (q.ano ? [q.ano] : []));
-  return { blocos: blocos.sort((a, b) => b.total - a.total), total: questoes.length, anos: anos.length ? [Math.min(...anos), Math.max(...anos)] : null, sobra };
+  return { ...comum, documento: edital.documento, blocos: blocos.sort((a, b) => soma(b.assuntos) - soma(a.assuntos)), sobra };
 }
+
+export const planosDasProvas = (acervo: Etiquetas[]): PlanoEdital[] => PROVAS.map((p) => planoDaProva(acervo, p));
 
 /* ---------- Grade da UFF no CEDERJ ---------- */
 
@@ -121,8 +229,6 @@ export const GRADE_UFF = {
   documento: "Matriz curricular 2023.1 (matriz nova), Fundação Cecierj",
   endereco: "https://www.cecierj.edu.br/wp-content/uploads/2023/02/Matriz-Matematica-UFF-UNIRIO-2023.1-Nova.pdf",
 };
-
-const doEdital = (bloco: string) => REGRAS_EEAR.filter(([b]) => b === bloco).map(([, nome, regra]): [string, Regra] => [nome, regra]);
 
 interface Cadeira {
   codigo: string;
@@ -136,7 +242,6 @@ interface Cadeira {
 
 const C3 = ["Cálculo 3"];
 const AL1 = ["Álgebra Linear I"];
-const INTEGRAL = /> .*(integra|area|volume|comprimento de arco|equac(ao|oes) diferencia)/;
 const GENERICA = /^geral/;
 
 const FUNCOES: [string, Regra][] = [
@@ -159,16 +264,15 @@ const BASICA: [string, Regra][] = [
   ["MDC, MMC e divisibilidade", { texto: /mdc|divisor|congruencia/ }],
   ["Conjuntos e lógica", { texto: /conjunto|logica/ }],
 ];
-const CONTAGEM = ["Probabilidade e Combinatória"];
 
 /** Só as cadeiras de matemática. As de educação, física e estágio ficam de fora. Sem período, é optativa. */
 const CADEIRAS: Cadeira[] = [
   { codigo: "EAD01038", nome: "Matemática Básica", periodo: 1, cederj: [["Frações e unidades", { materias: ["Matemática Básica"] }], ["Equação do segundo grau", { materias: ["Álgebra"] }]], outras: { de: { materias: ["Matemática Básica"] }, em: BASICA } },
   { codigo: "EAD01082", nome: "Pré-Cálculo", periodo: 2, cederj: [["Identidades trigonométricas", { materias: TRIGO }]], outras: { de: { materias: ["Funções", "Trigonometria"] }, em: FUNCOES } },
-  { codigo: "EAD01062", nome: "Geometria Plana", periodo: 2, outras: { de: { materias: GEO }, em: doEdital("Geometria plana") } },
+  { codigo: "EAD01062", nome: "Geometria Plana", periodo: 2, outras: { de: { materias: GEO }, em: doBloco("Geometria plana") } },
   { codigo: "EAD01083", nome: "Cálculo I", periodo: 3, cederj: [["Limites e continuidade", { materias: ["Cálculo"] }]], outras: { de: { materias: ["Cálculo"], texto: /> .*(limite|deriva|taxa|assintota|grafico|maximo|inflexao)/, menos: INTEGRAL }, em: [["Derivadas e aplicações", { texto: /deriva|taxa|maximo|inflexao/ }], ["Limites", { texto: /limite/ }], ["Gráficos e assíntotas", {}]] } },
-  { codigo: "EAD01087", nome: "Geometria Analítica", periodo: 3, outras: { de: { materias: ANALITICA }, em: [["Cônicas", { texto: /conica|elipse|hiperbole|parabola/ }], ...doEdital("Geometria analítica")] } },
-  { codigo: "EAD01063", nome: "Geometria Espacial", periodo: 3, cederj: [["Poliedros e sólidos", { materias: ESPACO }]], outras: { de: { materias: ESPACO }, em: doEdital("Geometria espacial") } },
+  { codigo: "EAD01087", nome: "Geometria Analítica", periodo: 3, outras: { de: { materias: ANALITICA }, em: doBloco("Geometria analítica") } },
+  { codigo: "EAD01063", nome: "Geometria Espacial", periodo: 3, cederj: [["Poliedros e sólidos", { materias: ESPACO }]], outras: { de: { materias: ESPACO }, em: doBloco("Geometria espacial") } },
   { codigo: "EAD01039", nome: "Matemática Financeira", periodo: 3, outras: { de: { texto: /juros|financeir|porcentagem|desconto/ } } },
   { codigo: "EAD01084", nome: "Cálculo II", periodo: 4, outras: { de: { materias: ["Cálculo"], texto: INTEGRAL } } },
   { codigo: "EAD01088", nome: "Lógica e Teoria dos Conjuntos", periodo: 4, cederj: [["Conjuntos e demonstrações", { texto: /teoria dos conjuntos/ }], ["Lógica", { texto: /logica/ }]] },
@@ -258,16 +362,21 @@ export function planoDaGrade(acervo: Etiquetas[]): CadeiraNoPlano[] {
 export const CHAVE_PLANO = "lemmas_plano";
 export const POR_SESSAO = 10;
 
-/** As matérias ficam guardadas mesmo com a prova escolhida: quem vai e volta não marca tudo de novo. */
+/** Matérias e prova ficam guardadas juntas: quem troca de uma para a outra não marca tudo de novo. */
 export interface Escolha {
   tipo: "grade" | "edital";
   cadeiras: string[];
+  prova: string;
 }
 
 export function lerEscolha(texto: string | null): Escolha | null {
   try {
     const e = JSON.parse(texto ?? "null");
-    if ((e?.tipo === "grade" || e?.tipo === "edital") && Array.isArray(e.cadeiras)) return { tipo: e.tipo, cadeiras: e.cadeiras.filter((c: unknown) => CADEIRAS.some((x) => x.codigo === c)) };
+    if ((e?.tipo === "grade" || e?.tipo === "edital") && Array.isArray(e.cadeiras)) {
+      // Quem escolheu antes de existirem outras provas tinha escolhido a EEAR
+      const prova = NOMES_DAS_PROVAS.includes(e.prova) ? e.prova : "EEAR";
+      return { tipo: e.tipo, cadeiras: e.cadeiras.filter((c: unknown) => CADEIRAS.some((x) => x.codigo === c)), prova };
+    }
   } catch {
     // Texto estragado vale como nada escolhido
   }
