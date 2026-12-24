@@ -10,6 +10,11 @@
   --cor: var(--estrada);
   background: var(--caminho-fundo, var(--estrada-fundo));
 }
+/* À noite os dois caminhos têm o mesmo fundo, e a cor de cada um vem na faixa de cima e na linha */
+:global(.dark) .caminho {
+  background: var(--caminho-fundo, var(--folha));
+  box-shadow: inset 0 6px var(--cor);
+}
 .caminho h2 {
   margin-bottom: 20px;
 }

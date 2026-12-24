@@ -14,7 +14,7 @@ interface ThemeContextType {
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>("lemmas-dark");
+  const [theme, setThemeState] = useState<Theme>("lemmas-light");
 
   useEffect(() => {
     // Lê tema persistido no localStorage
@@ -23,8 +23,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       setThemeState(saved);
       applyTheme(saved);
     } else {
-      // Default cenográfico: Lousa de Giz Clássica (Dark)
-      applyTheme("lemmas-dark");
+      // O Atlas nasceu claro: a noite é escolha de quem usa
+      applyTheme("lemmas-light");
     }
   }, []);
 
@@ -69,8 +69,8 @@ export function useTheme() {
   if (!context) {
     // Retorno seguro caso chamado fora de provider em SSR
     return {
-      theme: "lemmas-dark" as Theme,
-      isLight: false,
+      theme: "lemmas-light" as Theme,
+      isLight: true,
       toggleTheme: () => {},
       setTheme: () => {},
     };

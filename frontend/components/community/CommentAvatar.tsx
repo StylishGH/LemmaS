@@ -12,7 +12,7 @@ export interface CommentAvatarProps {
   decorativa?: boolean;
 }
 
-const TAMANHOS = { xs: 'size-8 text-xs', sm: 'size-9 text-xs', md: 'size-11 text-sm', lg: 'size-16 text-lg' };
+const TAMANHOS = { xs: 'size-10 text-sm', sm: 'size-9 text-xs', md: 'size-11 text-sm', lg: 'size-16 text-lg' };
 
 export function CommentAvatar({ alias, avatarUrl, size = 'md', removed = false, decorativa = false }: CommentAvatarProps) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
