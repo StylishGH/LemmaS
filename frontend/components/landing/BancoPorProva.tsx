@@ -6,7 +6,7 @@ import { Enunciado } from "@/components/atlas/Enunciado";
 import { Figura } from "@/components/atlas/Figura";
 import { corrigirLatex, extrairEnunciadoEAlternativas } from "@/lib/math-parser";
 import { fonteDaQuestao } from "@/lib/painel";
-import { ASSUNTOS, PROVAS, enderecoBanco, questoes, type DadosVitrine } from "./dados";
+import { ASSUNTOS, PROVAS, enderecoBanco, numero, type DadosVitrine } from "./dados";
 import s from "./landing.module.css";
 
 interface Questao {
@@ -18,20 +18,15 @@ interface Questao {
   topico: string | null;
 }
 
-const curto = (m: string) => ({ "Probabilidade e Combinatória": "Combinatória", "Polinômios e Complexos": "Polinômios" })[m] || m;
-
 export function BancoPorProva({ provas }: { provas: DadosVitrine["provas"] }) {
   const [prova, setProva] = useState("EEAR");
   const [materia, setMateria] = useState("Geometria Plana");
   const [vez, setVez] = useState(0);
-  const [sobre, setSobre] = useState<[string, string] | null>(null);
   const [questao, setQuestao] = useState<(Questao & { de: string }) | null>(null);
   const [falhou, setFalhou] = useState(false);
 
   const quantas = (p: string, m: string) => provas[p]?.[m] || 0;
   const total = quantas(prova, materia);
-  const maior = Math.max(1, ...PROVAS.filter((p) => p !== "Olimpíadas").flatMap((p) => ASSUNTOS.map((m) => quantas(p, m))));
-  const [lp, lm] = sobre || [prova, materia];
 
   useEffect(() => {
     if (!total) return;
@@ -64,77 +59,32 @@ export function BancoPorProva({ provas }: { provas: DadosVitrine["provas"] }) {
 
   return (
     <section className={s.banco} id="questoes">
-      <h2>Treine para a sua prova.</h2>
-      <p className={s.bancoNota}>
-        Escolha a prova e o assunto e já resolva uma questão. Quanto maior o círculo, mais questões ali. Olimpíada fica fora da escala, porque são{" "}
-        {questoes(ASSUNTOS.reduce((a, m) => a + quantas("Olimpíadas", m), 0))}.
-      </p>
       <div className={s.duas}>
-        <div>
-          <table className={s.matriz} onPointerLeave={() => setSobre(null)}>
-            <thead>
-              <tr>
-                <td />
-                {ASSUNTOS.map((m) => (
-                  <th key={m} scope="col" data-aceso={m === lm || undefined}>
-                    <span>{curto(m)}</span>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {PROVAS.map((p) => (
-                <tr key={p} data-olimpiada={p === "Olimpíadas" || undefined}>
-                  <th scope="row" data-aceso={p === lp || undefined}>
-                    {p}
-                  </th>
-                  {ASSUNTOS.map((m) => {
-                    const n = quantas(p, m);
-                    return (
-                      <td key={m}>
-                        {n > 0 && (
-                          <button
-                            type="button"
-                            aria-label={`${questoes(n)} de ${m}, ${p}`}
-                            aria-pressed={p === prova && m === materia}
-                            onClick={() => escolher(p, m)}
-                            onPointerEnter={() => setSobre([p, m])}
-                          >
-                            <i style={{ "--s": `${p === "Olimpíadas" ? 16 : Math.max(5, Math.sqrt(n / maior) * 32).toFixed(1)}px` } as React.CSSProperties} />
-                          </button>
-                        )}
-                      </td>
-                    );
-                  })}
-                </tr>
+        <div className={s.escolhaProva}>
+          <h2>Treine para a sua prova.</h2>
+          <fieldset className={s.escolhas} aria-label="Prova">
+            {PROVAS.map((p) => (
+              <label key={p}>
+                <input
+                  type="radio"
+                  name="prova"
+                  checked={p === prova}
+                  onChange={() => escolher(p, quantas(p, materia) ? materia : ASSUNTOS.find((m) => quantas(p, m)) || materia)}
+                />
+                {p}
+              </label>
+            ))}
+          </fieldset>
+          <label className="at-campo">
+            Assunto
+            <select className="at-entrada" value={materia} onChange={(e) => escolher(prova, e.target.value)}>
+              {ASSUNTOS.filter((m) => quantas(prova, m)).map((m) => (
+                <option key={m} value={m}>
+                  {m} ({numero(quantas(prova, m))})
+                </option>
               ))}
-            </tbody>
-          </table>
-          <p className={s.matrizLegenda}>{quantas(lp, lm) ? `${questoes(quantas(lp, lm))} de ${lm}, ${lp}` : ""}</p>
-          <div className={s.matrizCelular}>
-            <label className="at-campo">
-              Prova
-              <select
-                className="at-entrada"
-                value={prova}
-                onChange={(e) => escolher(e.target.value, quantas(e.target.value, materia) ? materia : ASSUNTOS.find((m) => quantas(e.target.value, m)) || materia)}
-              >
-                {PROVAS.map((p) => (
-                  <option key={p}>{p}</option>
-                ))}
-              </select>
-            </label>
-            <label className="at-campo">
-              Assunto
-              <select className="at-entrada" value={materia} onChange={(e) => escolher(prova, e.target.value)}>
-                {ASSUNTOS.filter((m) => quantas(prova, m)).map((m) => (
-                  <option key={m} value={m}>
-                    {m} ({quantas(prova, m).toLocaleString("pt-BR")})
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
+            </select>
+          </label>
         </div>
 
         {/* Trocou a prova: até a nova chegar, a questão antiga fica apagada e não abre */}
@@ -168,7 +118,7 @@ export function BancoPorProva({ provas }: { provas: DadosVitrine["provas"] }) {
                 </Link>
                 {total > 1 && (
                   <button type="button" className="at-texto" onClick={() => setVez(vez + 1)}>
-                    Outra deste encontro
+                    Outra questão
                   </button>
                 )}
                 <Link className="at-texto" href={enderecoBanco(prova, materia)}>

@@ -23,7 +23,7 @@ const VOLTA: Lugar[] = [{ x: 0.66, y: 0.27, lado: "cima" }, { x: 0.36, y: 0.36, 
 const DESCE: Lugar[] = [{ x: 0.33, y: 0.3, lado: "cima" }, { x: 0.66, y: 0.3, lado: "cima" }, { x: 0.46, y: 0.55, lado: "esquerda" }, { x: 0.6, y: 0.77 }];
 const VALE: Lugar[] = [{ x: 0.3, y: 0.38, lado: "cima" }, { x: 0.41, y: 0.68, lado: "baixo" }, { x: 0.52, y: 0.52 }, { x: 0.71, y: 0.28, lado: "cima" }];
 
-const comeco = (deOnde: string) => `Cada ponto do mapa é um lema, um resultado pronto. Comece ${deOnde}: toque no ponto que pulsa.`;
+const COMECO = "Cada ponto é um lema. Toque no que pulsa.";
 
 const montar = (lugares: Lugar[], dados: string, um: LemaVitrine, dois: LemaVitrine): Constelacao["nos"] => [
   { ...lugares[0], nome: dados },
@@ -43,7 +43,7 @@ export const CONSTELACOES: Constelacao[] = [
       ["Área pelo raio inscrito", "Geometria Plana", "Quando aparece o círculo que toca os três lados.", "$$A = p \\cdot r$$", "Ligue o centro do círculo aos vértices: são três triângulos de altura r."],
     ),
     dicas: [
-      comeco("pelos dados"),
+      COMECO,
       "Só com os três lados já sai uma medida do triângulo inteiro. Qual?",
       "A mesma área também se escreve usando o raio. Como?",
       "Duas formas para a mesma área. O último traço é seu.",
@@ -65,7 +65,7 @@ export const CONSTELACOES: Constelacao[] = [
       ["Desconto percentual", "Matemática Básica", "Quando um valor cai uma porcentagem dele mesmo.", "$$V_{\\text{novo}} = V\\left(1 - \\frac{p}{100}\\right)$$", "Do valor inteiro, tira-se a parte que caiu.", "LEMA-2798"],
     ),
     dicas: [
-      comeco("pelo dado"),
+      COMECO,
       "Subir 25% é multiplicar o preço por quanto?",
       "O desconto age sobre o preço novo. Por quanto ele precisa multiplicar para desfazer o aumento?",
       "Os dois fatores, multiplicados, têm que dar 1. O último traço é seu.",
@@ -88,7 +88,7 @@ export const CONSTELACOES: Constelacao[] = [
       ["Quadrado da soma de três termos", "Álgebra", "Quando você tem a soma e quer a soma dos quadrados.", "$$(a+b+c)^2 = a^2+b^2+c^2+2(ab+bc+ca)$$", "Multiplique a soma por ela mesma e junte os termos iguais."],
     ),
     dicas: [
-      comeco("pelos coeficientes"),
+      COMECO,
       "Dá para saber a soma das raízes sem achar nenhuma. Como?",
       "Eleve essa soma ao quadrado. O que aparece além dos quadrados?",
       "O que sobrou também está nos coeficientes. O último traço é seu.",
@@ -109,7 +109,7 @@ export const CONSTELACOES: Constelacao[] = [
       ["Combinação simples", "Probabilidade e Combinatória", "Quando você escolhe um grupo e a ordem não importa.", "$$C_{n,k} = \\frac{n!}{k!\\,(n-k)!}$$", "Conte as filas e divida pelas trocas de lugar dentro do grupo."],
     ),
     dicas: [
-      comeco("pelos dados"),
+      COMECO,
       "Pelo menos uma mulher: são vários casos. Qual é o único caso que não serve?",
       "Falta contar as comissões todas e as só de homens. A ordem das pessoas importa?",
       "Todas menos as que não servem. O último traço é seu.",
@@ -132,7 +132,7 @@ export const CONSTELACOES: Constelacao[] = [
       ["Seno do arco duplo", "Trigonometria", "Quando você tem o produto de seno por cosseno, ou quer o ângulo dobrado.", "$$\\operatorname{sen} 2x = 2 \\operatorname{sen} x \\cos x$$", "É o seno da soma, com os dois ângulos iguais.", "LEMA-2211"],
     ),
     dicas: [
-      comeco("pelo dado"),
+      COMECO,
       "Eleve a soma ao quadrado. Que parte dela você já sabe quanto vale?",
       "Sobrou duas vezes o seno vezes o cosseno. Isso tem nome. Qual?",
       "Tire o que você já conhece do quadrado da soma. O último traço é seu.",
@@ -154,7 +154,7 @@ export const CONSTELACOES: Constelacao[] = [
       ["Divisão com resto", "Teoria dos Números", "Quando algo se repete e você quer saber em que ponto da volta parou.", "$$n = 4q + r, \\quad 0 \\le r < 4$$", "Cada volta completa não muda o final. Só o resto importa."],
     ),
     dicas: [
-      comeco("pelos dados"),
+      COMECO,
       "Escreva os finais de 7, 7², 7³ e 7⁴. O que acontece depois?",
       "Os finais dão uma volta a cada quatro. Em que ponto da volta está o 2026?",
       "Já dá para trocar 2026 por um expoente pequeno. O último traço é seu.",
@@ -177,7 +177,7 @@ export const CONSTELACOES: Constelacao[] = [
       ["Distância de ponto a reta", "Geometria Analítica", "Quando você tem um ponto e a equação de uma reta.", "$$d = \\frac{|a x_0 + b y_0 + c|}{\\sqrt{a^2 + b^2}}$$", "Mede o caminho perpendicular do ponto até a reta.", "LEMA-1954"],
     ),
     dicas: [
-      comeco("pelos dados"),
+      COMECO,
       "A reta só encosta na circunferência. Que distância é igual ao raio?",
       "Você tem o centro e a equação da reta. Como medir de um até a outra?",
       "É só trocar os números. O último traço é seu.",
@@ -199,7 +199,7 @@ export const CONSTELACOES: Constelacao[] = [
       ["Vértice da parábola", "Funções", "Quando você procura o maior ou o menor valor de uma função do segundo grau.", "$$x_v = -\\frac{b}{2a}$$", "A parábola é simétrica, e o topo fica no meio das duas raízes."],
     ),
     dicas: [
-      comeco("pelo dado"),
+      COMECO,
       "Se um lado mede x, quanto mede o outro?",
       "A área virou uma função do segundo grau. Onde fica o topo dela?",
       "Com o lado que dá o topo, falta a área. O último traço é seu.",
@@ -223,7 +223,7 @@ export const CONSTELACOES: Constelacao[] = [
       ["Derivada de ln x", "Cálculo", "Quando o logaritmo natural aparece dentro da derivada.", "$$\\frac{d}{dx}(\\ln x) = \\frac{1}{x}$$", "Quanto maior o x, mais devagar o logaritmo cresce.", "LEMA-2067"],
     ),
     dicas: [
-      comeco("pela função"),
+      COMECO,
       "São duas funções multiplicadas. Como se deriva um produto?",
       "Falta a derivada de um dos fatores. Qual é a de ln x?",
       "Junte as duas parcelas e ponha x = 1. O último traço é seu.",
@@ -244,7 +244,7 @@ export const CONSTELACOES: Constelacao[] = [
       ["Logaritmo da potência", "Álgebra", "Quando o número de dentro é uma potência.", "$$\\log_a (x^r) = r \\log_a x$$", "Multiplicar r vezes por dentro é somar r vezes por fora.", "LEMA-2178"],
     ),
     dicas: [
-      comeco("pelas bases"),
+      COMECO,
       "As bases são diferentes. Como escrever log₃ 8 usando só a base 2?",
       "O log₂ 3 some com o de baixo. O que dizer do 8, em base 2?",
       "Sobrou um logaritmo só. O último traço é seu.",
@@ -265,7 +265,7 @@ export const CONSTELACOES: Constelacao[] = [
       ["Volume do cubo", "Geometria Espacial", "Quando você já sabe a aresta.", "$$V = a^3$$", "Empilhe camadas de a² cubinhos até a altura a.", "LEMA-2322"],
     ),
     dicas: [
-      comeco("pelo dado"),
+      COMECO,
       "Que medida do cubo sai da diagonal?",
       "Com a aresta na mão, como se chega ao volume?",
       "Falta só elevar. O último traço é seu.",
@@ -288,7 +288,7 @@ export const CONSTELACOES: Constelacao[] = [
       ["Número vezes matriz", "Álgebra Linear", "Quando um número multiplica a matriz inteira.", "$$\\det(kA) = k^n \\det A$$", "O número multiplica cada uma das n linhas, e sai uma vez de cada uma."],
     ),
     dicas: [
-      comeco("pelo dado"),
+      COMECO,
       "Primeiro só a inversa. Qual é o determinante dela?",
       "O 2 multiplica a matriz inteira. Quantas vezes ele sai do determinante?",
       "Junte os dois resultados. O último traço é seu.",

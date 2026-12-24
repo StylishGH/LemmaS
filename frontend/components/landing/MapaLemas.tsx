@@ -355,23 +355,16 @@ export function MapaLemas({ lemas, total, porAssunto, temConta, tentarDeNovo }: 
             <span>Aprenda a</span> <span>resolver.</span>
           </h1>
           <p>
-            Travou? A IA acha o passo que falhou e te ajuda a chegar na resposta. São {total ? questoes(total) : "milhares de questões"} de concurso, vestibular e
-            olimpíada.
+            {total ? questoes(total) : "Milhares de questões"} de concurso, vestibular e olimpíada. Travou? A IA te dá uma dica.
           </p>
-          <Link className={`at-botao ${s.acao}`} href={temConta ? PAINEL : "/questoes"}>
-            {temConta ? "Abrir meu painel" : "Fazer questões"}
-          </Link>
-          <p className={s.semConta}>
-            {temConta ? (
-              <>
-                Seus números e o que rever hoje. Ou vá direto <Link href="/questoes">às questões</Link>.
-              </>
-            ) : (
-              <>
-                Dá para resolver sem conta. <Link href="/login?tab=signup">Criar a sua é grátis</Link>.
-              </>
-            )}
-          </p>
+          <div className={s.convite}>
+            <Link className={`at-botao ${s.acao}`} href={temConta ? PAINEL : "/questoes"}>
+              {temConta ? "Abrir meu painel" : "Fazer questões"}
+            </Link>
+            <Link className="at-texto" href={temConta ? "/questoes" : "/login?tab=signup"}>
+              {temConta ? "Fazer questões" : "Criar conta grátis"}
+            </Link>
+          </div>
         </div>
         <div className={s.pergunta} data-espera={sorteada === null || undefined}>
           <p>
@@ -384,9 +377,10 @@ export function MapaLemas({ lemas, total, porAssunto, temConta, tentarDeNovo }: 
               <button>Traçar</button>
             </form>
           )}
+          {/* Só aparece depois do primeiro toque; o lugar fica guardado para a pergunta não pular */}
           <button
             type="button"
-            className="at-texto"
+            className={`at-texto ${passo ? "" : "invisible"}`}
             onClick={() => {
               questaoDaVisita.outra();
               setPasso(0);

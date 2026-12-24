@@ -120,17 +120,16 @@ export function Landing({ inicio }: { inicio: InicioVitrine | null }) {
     >
       <header className={s.topo} data-segue data-desceu={desceu || undefined}>
         <Marca href="/landing" rotulo="LemmaS, início" />
+        <Link href="/questoes" className={s.fazer}>
+          Fazer questões
+        </Link>
         <nav aria-label="Nesta página">
-          <a href="#questoes">Questões</a>
           <a href="#lemas">Lemas</a>
           <a href="#ajuda">Como a IA ajuda</a>
           <a href="#quem-faz">Quem faz</a>
         </nav>
         <Link href={isAuthenticated ? PAINEL : "/login?tab=signin"} className={s.entrar}>
           Área do aluno
-        </Link>
-        <Link href="/questoes" className={s.fazer}>
-          Fazer questões
         </Link>
         <BotaoNoite />
       </header>

@@ -87,6 +87,10 @@
 .fazer {
   color: var(--traco-texto);
 }
+/* No alto da página o botão grande já está à vista */
+.topo:not([data-desceu]) .fazer {
+  visibility: hidden;
+}
 
 /* Abertura: o mapa de lemas */
 .pagina .heroi {
@@ -253,13 +257,6 @@
   max-width: 34ch;
   margin-bottom: 26px;
 }
-.pagina .chamada .semConta {
-  margin: 14px 0 0;
-}
-.semConta a {
-  text-decoration: underline;
-  text-underline-offset: 0.22em;
-}
 .pergunta {
   align-self: end;
   max-width: 410px;
@@ -356,91 +353,22 @@
 .banco {
   background: var(--folha);
 }
-.pagina .bancoNota {
-  max-width: 70ch;
-  margin-top: 22px;
-}
 .duas {
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
   gap: clamp(32px, 5vw, 80px);
   margin-top: clamp(28px, 3vw, 40px);
 }
-.matriz {
-  width: 100%;
-  border-collapse: collapse;
-  table-layout: fixed;
-  font-size: 16px;
+.banco .duas {
+  margin-top: 0;
 }
-.matriz th {
-  font-weight: 400;
-  text-align: left;
-  white-space: nowrap;
-}
-.matriz th[data-aceso] {
-  font-weight: 600;
-}
-.matriz thead th {
-  height: 150px;
-  padding: 0;
-  vertical-align: bottom;
-}
-.matriz thead span {
-  display: block;
-  margin: 0 auto 10px;
-  line-height: 1.1;
-  writing-mode: vertical-rl;
-  rotate: 180deg;
-}
-.matriz tr > :first-child {
-  width: 122px;
-}
-.matriz td {
-  height: 33px;
-  padding: 0;
-}
-.matriz tbody tr {
-  border-top: 1px solid var(--leve);
-}
-.matriz tr[data-olimpiada] {
-  border-top: 2px solid var(--tinta);
-}
-.matriz button {
+.escolhaProva {
   display: grid;
-  place-items: center;
-  width: 100%;
-  height: 33px;
+  align-content: start;
+  gap: 28px;
 }
-.matriz i {
-  width: var(--s);
-  height: var(--s);
-  border-radius: 50%;
-  background: var(--tinta);
-  transition:
-    transform 160ms var(--curva),
-    background-color 160ms var(--curva);
-}
-.matriz [data-olimpiada] i {
-  border: 3px solid var(--tinta);
-  background: none;
-}
-.matriz button:hover i {
-  background: var(--traco);
-  transform: scale(1.25);
-}
-.matriz button[aria-pressed="true"] {
-  background: var(--traco);
-}
-.matriz button[aria-pressed="true"] i {
-  background: #0b0e13;
-}
-.matrizLegenda {
-  min-height: 1.5em;
-  margin-top: 14px;
-  font-weight: 500;
-}
-.matrizCelular {
-  display: none;
+.escolhaProva select {
+  max-width: 420px;
 }
 .questao {
   display: grid;
@@ -1037,15 +965,8 @@
   }
 }
 @media (max-width: 760px) {
-  .trajeto,
-  .matriz,
-  .matrizLegenda,
-  .bancoNota {
+  .trajeto {
     display: none;
-  }
-  .matrizCelular {
-    display: grid;
-    gap: 16px;
   }
   .passos {
     grid-template-columns: minmax(0, 1fr);
@@ -1121,7 +1042,7 @@
   .rodape nav span {
     width: 100%;
   }
-  /* No alto o botão grande já está à vista; depois de descer, ele toma o lugar da Área do aluno */
+  /* Depois de descer, ele toma o lugar da Área do aluno */
   .topo:not([data-desceu]) .fazer,
   .topo[data-desceu] .entrar {
     display: none;
@@ -1148,7 +1069,6 @@
 @media (prefers-reduced-motion: reduce) {
   .topo,
   .no::before,
-  .matriz i,
   .arco,
   .agulha,
   .rosa:hover .agulha {
