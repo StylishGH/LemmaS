@@ -56,7 +56,7 @@ export function ExemploLema({ codigo, materia }: { codigo: string; materia: stri
           <p className="mt-2">
             <b>Resposta:</b> <MathText text={resposta} />
           </p>
-          <p className="at-apoio mt-3">Exemplo escrito com IA. Um programa refez a conta.</p>
+          <p className="at-apoio mt-3">Conta conferida em Python.</p>
         </div>
       )}
     </div>
