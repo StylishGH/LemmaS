@@ -198,6 +198,7 @@ export default function FloatingQuestionHUD({
       aria-label="Questão"
       data-recolhida={isMinimized || undefined}
       data-aberta={!isMinimized || undefined}
+      data-movida={Boolean(pos) || undefined}
       data-translucida={(isTranslucent && !isMinimized) || undefined}
     >
       <div className={f.cabeca} onPointerDown={onDragStart} onPointerMove={onDragMove} onPointerUp={onDragEnd} onPointerCancel={onDragEnd}>

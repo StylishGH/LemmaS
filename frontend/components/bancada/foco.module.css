@@ -16,9 +16,10 @@
   top: 68px;
   border-top: 1px solid var(--linha);
 }
-/* Com a questão recolhida, a aba dela ganha uma faixa própria em vez de cobrir as ferramentas */
-.foco:not(:has([data-aberta])) .tela[data-geometria] {
-  top: 124px;
+/* Com a questão recolhida, a aba dela sobe para a barra de cima: não cobre as ferramentas nem deixa uma faixa vazia */
+.tela[data-geometria] ~ .area .questao[data-recolhida]:not([data-movida]) {
+  top: -57px;
+  left: 292px;
 }
 
 /* Tudo que flutua se afasta enquanto a caneta está encostada */
@@ -259,9 +260,9 @@
   margin-right: -10px;
 }
 
-/* A geometria usa a tela toda: abre espaço para o que estiver aberto */
+/* A geometria usa a tela toda: abre espaço para o que estiver aberto. Questão arrastada flutua, e o quadro volta a ocupar tudo */
 @media (min-width: 1100px) {
-  .foco:has([data-aberta]) .tela[data-geometria] {
+  .foco:has([data-aberta]:not([data-movida])) .tela[data-geometria] {
     left: 432px;
     border-left: 1px solid var(--linha);
   }
@@ -273,6 +274,17 @@
 @media (max-width: 1100px) {
   .foco:has(.direcao) [data-convite] {
     visibility: hidden;
+  }
+}
+
+/* Tela estreita: "Questão 12 de 100" bateria no relógio, então a aba volta a ter a linha dela */
+@media (max-width: 960px) {
+  .foco:not(:has([data-aberta])) .tela[data-geometria] {
+    top: 124px;
+  }
+  .tela[data-geometria] ~ .area .questao[data-recolhida]:not([data-movida]) {
+    top: 0;
+    left: 0;
   }
 }
 
@@ -299,6 +311,10 @@
   .tela[data-geometria],
   .foco:not(:has([data-aberta])) .tela[data-geometria] {
     top: 114px;
+  }
+  .tela[data-geometria] ~ .area .questao[data-recolhida]:not([data-movida]) {
+    top: 0;
+    left: 0;
   }
 }
 @media (max-width: 640px) {

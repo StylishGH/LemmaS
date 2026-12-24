@@ -105,6 +105,18 @@ export function Desenho({ construcao, formas, vista, tam, escolhidos, fantasmas 
   });
   const livre = (q: Pt) => q.x > 30 && q.x < tam.w - 70 && q.y > 60 && q.y < tam.h - 30 && ocupado.every((o) => dist(o, q) > 36);
 
+  // O nome gira em volta do ponto até não cair em cima de outro ponto nem de outro nome
+  const nomes = new Map<string, Pt>();
+  const pontos = camada(["ponto"]).map((p) => ({ p, q: T(formas.get(p.id) as Pt) }));
+  for (const { p, q } of pontos) {
+    const lado = ladoDoNome(construcao, formas, p.id);
+    const lugares = [0, 45, -45, 90, -90, 135, -135, 180].map((graus) => {
+      const [c, n] = [Math.cos((graus * Math.PI) / 180), Math.sin((graus * Math.PI) / 180)];
+      return { x: q.x + (lado.x * c - lado.y * n) * 19, y: q.y - (lado.x * n + lado.y * c) * 19 };
+    });
+    nomes.set(p.id, lugares.find((n) => pontos.every((o) => o.p.id === p.id || dist(o.q, n) > 15) && [...nomes.values()].every((o) => dist(o, n) > 18)) ?? lugares[0]);
+  }
+
   return (
     <g>
       {camada(["poligono"]).map((p) => {
@@ -171,12 +183,12 @@ export function Desenho({ construcao, formas, vista, tam, escolhidos, fantasmas 
       })}
       {camada(["ponto"]).map((p) => {
         const q = T(formas.get(p.id) as Pt);
-        const lado = ladoDoNome(construcao, formas, p.id);
+        const nome = nomes.get(p.id)!;
         return (
           <g key={p.id} className={g.ponto} {...marcas(p.id, papelDe(p))} data-preso={p.tipo !== "ponto" || undefined}>
             <circle className={g.halo} cx={q.x} cy={q.y} r={13} />
             <circle cx={q.x} cy={q.y} r={5.5} />
-            <text x={q.x + lado.x * 19} y={q.y - lado.y * 19 + 6} textAnchor="middle">{p.nome}</text>
+            <text x={nome.x} y={nome.y + 6} textAnchor="middle">{p.nome}</text>
           </g>
         );
       })}
