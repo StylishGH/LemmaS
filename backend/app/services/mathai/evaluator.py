@@ -139,6 +139,7 @@ def detect_mathematical_development(
 
     # Comandos de construção geométrica da Bancada Euclidiana
     geom_keywords = [
+        "construção geométrica",
         "segment", "circle", "line", "point", "midpoint", "polygon",
         "perpendicular", "bisector", "intersect", "tangent"
     ]
