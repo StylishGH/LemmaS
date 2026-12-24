@@ -552,6 +552,25 @@
     text-decoration-thickness: 3px;
     text-underline-offset: 0.4em;
   }
+  .at-cabecalho nav .at-eu {
+    display: inline-flex;
+    gap: 9px;
+    align-items: center;
+    padding-block: 4px;
+  }
+  .at-eu > span:last-child {
+    overflow: hidden;
+    max-width: 14ch;
+    text-overflow: ellipsis;
+  }
+  @media (max-width: 1000px) {
+    .at-cabecalho nav {
+      gap: 20px;
+    }
+    .at-eu > span:last-child {
+      max-width: 9ch;
+    }
+  }
   .at-cabecalho .at-menu {
     display: none;
     padding-inline: 10px;

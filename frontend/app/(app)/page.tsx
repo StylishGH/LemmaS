@@ -26,6 +26,8 @@ import {
 } from "@/lib/painel";
 import { obterFiltrosApiPerfil } from "@/lib/pedagogical-engine";
 import { resumirEnunciado } from "@/lib/resumo-enunciado";
+import { CommentAvatar } from "@/components/community/CommentAvatar";
+import { comoChamar, useApelido } from "@/lib/use-apelido";
 import { useUserProfile } from "@/lib/use-user";
 
 interface Candidata {
@@ -60,7 +62,8 @@ function Painel() {
   const router = useRouter();
   const caminho = usePathname();
   const pedida = useSearchParams().get("ver");
-  const { profile, loading: carregandoConta } = useUserProfile();
+  const { profile, isAuthenticated, loading: carregandoConta } = useUserProfile();
+  const nome = comoChamar(useApelido(), profile.nome);
   const [dados, setDados] = useState<DadosPainel | null>(null);
   const [falhou, setFalhou] = useState(false);
   const [tentativa, setTentativa] = useState(0);
@@ -151,9 +154,12 @@ function Painel() {
 
       {(estado === "visitante" || estado === "nova") && (
         <section className={s.topo}>
-          <div>
-            <h1>Comece por uma questão</h1>
-            <p>{estado === "visitante" ? "Com uma conta, este painel mostra seu acerto, seu tempo e o que rever." : "Depois da primeira resposta, seu acerto, seu tempo e o que rever aparecem aqui."}</p>
+          <div className={s.eu}>
+            {isAuthenticated && <MeuRosto nome={nome} foto={profile.fotoUrl} />}
+            <div>
+              <h1>Comece por uma questão</h1>
+              <p>{estado === "visitante" ? "Com uma conta, este painel mostra seu acerto, seu tempo e o que rever." : <><b>{nome}</b>, depois da primeira resposta, seu acerto, seu tempo e o que rever aparecem aqui.</>}</p>
+            </div>
           </div>
           <div className={s.acoes}>
             {estado === "visitante" ? (
@@ -171,7 +177,10 @@ function Painel() {
       {estado === "pronto" && vista === "hoje" && (
         <>
           <section className={s.topo}>
-            <Hoje painel={painel} rota={rota} />
+            <div className={s.eu}>
+              <MeuRosto nome={nome} foto={profile.fotoUrl} />
+              <Hoje painel={painel} rota={rota} nome={nome} />
+            </div>
             <div className={s.acoes}>
               {rota.length > 0
                 ? <button type="button" className="at-botao" onClick={() => treinar(rota, "Revisão de hoje")}>Começar a revisão</button>
@@ -236,7 +245,16 @@ function Painel() {
   );
 }
 
-function Hoje({ painel, rota }: { painel: DadosPainel; rota: Ponto[] }) {
+/** A foto leva para onde se troca a foto. */
+function MeuRosto({ nome, foto }: { nome: string; foto?: string | null }) {
+  return (
+    <Link href="/perfil#apelido-comunidade" aria-label="Trocar a foto ou o apelido" title="Trocar a foto ou o apelido">
+      <CommentAvatar alias={nome} avatarUrl={foto} size="lg" decorativa />
+    </Link>
+  );
+}
+
+function Hoje({ painel, rota, nome }: { painel: DadosPainel; rota: Ponto[]; nome: string }) {
   const paraRever = painel.pontos.filter((p) => p.volta <= 0);
   const frases = rota.length
     ? [`${paraRever.length > rota.length ? `Comece pelas ${rota.length} que esperam há mais tempo: cerca` : "Cerca"} de ${minutosPrevistos(rota, painel.tempoMedio)} min no seu ritmo.`]
@@ -245,7 +263,7 @@ function Hoje({ painel, rota }: { painel: DadosPainel; rota: Ponto[] }) {
   return (
     <div>
       <h1>{rota.length === 0 ? "Nada para rever hoje" : paraRever.length === 1 ? "1 questão para rever hoje" : `${paraRever.length} questões para rever hoje`}</h1>
-      <p>{frases.join(" ")}</p>
+      <p><b>{nome}</b>, {frases.join(" ").replace(/^./, (c) => c.toLowerCase())}</p>
     </div>
   );
 }

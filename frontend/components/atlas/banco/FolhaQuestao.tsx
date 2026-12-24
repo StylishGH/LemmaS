@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { MathText } from "@/components/math/MathDisplay";
 import { SessaoTerminou, conferirResposta, type RespostaConferida } from "@/lib/conferir-resposta";
+import { QuestionDiscussion } from "@/components/community/QuestionDiscussion";
 import { AVISO_ANULADA, foiAnulada, gabaritoParaMostrar, mesmaLetra } from "@/lib/gabarito";
 import { extrairEnunciadoEAlternativas, hasImageAlternatives } from "@/lib/math-parser";
 import { Alternativas } from "../Alternativas";
@@ -188,6 +189,7 @@ export function FolhaQuestao({ q, topo, naTrilha, aoAlternarTrilha, aoReportar, 
                 {conferida.acertou ? "Ver outros caminhos" : "Refazer com ajuda"}
               </Link>
             </div>
+            {temConta && <QuestionDiscussion key={q.id} questionId={q.id} convite={conferida.acertou ? "acertou" : "errou"} />}
           </div>
         )}
         {foiAnulada(q.gabarito) && <p className="at-aviso">{AVISO_ANULADA}</p>}

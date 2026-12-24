@@ -7,6 +7,7 @@ import { Janela } from "@/components/atlas/Janela";
 import { JEITOS, OBJETIVO, type Jeito } from "@/components/atlas/perfil/jeitos";
 import s from "@/components/atlas/perfil/perfil.module.css";
 import { Plano } from "@/components/atlas/perfil/Plano";
+import { Simbolos } from "@/components/atlas/perfil/Simbolos";
 import CommunityAliasField from "@/components/community/CommunityAliasField";
 import { MathText } from "@/components/math/MathDisplay";
 import { useUserProfile, getInitials } from "@/lib/use-user";
@@ -57,7 +58,7 @@ const FACULDADES_BRASIL = [
   "Outra Instituição"
 ];
 
-function compressAvatar(file: File, maxSize = 256): Promise<string> {
+function compressAvatar(file: File, maxSize = 192): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = (e) => {
@@ -285,7 +286,7 @@ export default function PerfilPage() {
 
     try {
       setSalvandoFoto(true);
-      const dataUrl = await compressAvatar(file, 256);
+      const dataUrl = await compressAvatar(file);
       setPreviewUrl(dataUrl);
       setImgError(false);
       await saveProfile({ fotoUrl: dataUrl });
@@ -297,6 +298,22 @@ export default function PerfilPage() {
     } finally {
       setSalvandoFoto(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  };
+
+  const handleEscolherSimbolo = async (imagem: string) => {
+    try {
+      setSalvandoFoto(true);
+      setPreviewUrl(imagem);
+      setImgError(false);
+      await saveProfile({ fotoUrl: imagem });
+      setFotoFeedback("Símbolo escolhido.");
+      setTimeout(() => setFotoFeedback(null), 3000);
+    } catch {
+      setPreviewUrl(null);
+      setFotoFeedback("Não deu para salvar agora. Tente de novo.");
+    } finally {
+      setSalvandoFoto(false);
     }
   };
 
@@ -444,6 +461,9 @@ export default function PerfilPage() {
               )}
               {fotoFeedback && <span role="status">{fotoFeedback}</span>}
             </div>
+            <p className="mt-3">Não quer mostrar o rosto? Use um símbolo.</p>
+            <Simbolos atual={currentFoto} ocupado={salvandoFoto} aoEscolher={handleEscolherSimbolo} />
+            <p className="at-apoio mt-2">A foto ou o símbolo aparece junto do seu apelido nos comentários, para todo mundo.</p>
           </div>
         </div>
       )}

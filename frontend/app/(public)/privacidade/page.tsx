@@ -51,7 +51,7 @@ export default function Pagina() {
   return (
     <Documento
       titulo="Privacidade"
-      resumo="O que o LemmaS guarda sobre você, para quê, com quem compartilha e como pedir para apagar. Atualizado em 22 de dezembro de 2026."
+      resumo="O que o LemmaS guarda sobre você, para quê, com quem compartilha e como pedir para apagar. Atualizado em 23 de dezembro de 2026."
     >
       <section>
         <h2>O resumo</h2>
@@ -88,7 +88,7 @@ export default function Pagina() {
           </div>
           <div>
             <dt>Comentários e avisos de erro</dt>
-            <dd>Os comentários são públicos e aparecem com o seu apelido, não com o seu nome.</dd>
+            <dd>Os comentários são públicos e aparecem com o seu apelido e a foto do seu perfil, não com o seu nome. Se você entrou com o Google, a foto é a da conta do Google até você trocar. No perfil dá para tirar a foto ou usar um símbolo.</dd>
           </div>
           <div>
             <dt>Uso da conta e segurança</dt>

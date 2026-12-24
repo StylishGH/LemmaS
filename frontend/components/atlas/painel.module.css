@@ -12,6 +12,22 @@
   align-items: center;
   justify-content: space-between;
 }
+.eu {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  min-width: 0;
+}
+.eu b {
+  color: var(--tinta);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 520px) {
+  .eu {
+    gap: 14px;
+    align-items: flex-start;
+  }
+}
 .topo h1 {
   font-size: clamp(30px, 3.6vw, 50px);
   line-height: 1.08;

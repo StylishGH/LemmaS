@@ -6,21 +6,25 @@ import { getCommentInitials, sanitizeAvatarUrl } from '@/lib/community';
 export interface CommentAvatarProps {
   alias: string;
   avatarUrl?: string | null;
-  size?: 'sm' | 'md';
+  size?: 'xs' | 'sm' | 'md' | 'lg';
   removed?: boolean;
+  /** O nome já está escrito ao lado. */
+  decorativa?: boolean;
 }
 
-export function CommentAvatar({ alias, avatarUrl, size = 'md', removed = false }: CommentAvatarProps) {
+const TAMANHOS = { xs: 'size-8 text-xs', sm: 'size-9 text-xs', md: 'size-11 text-sm', lg: 'size-16 text-lg' };
+
+export function CommentAvatar({ alias, avatarUrl, size = 'md', removed = false, decorativa = false }: CommentAvatarProps) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const safeUrl = removed ? null : sanitizeAvatarUrl(avatarUrl);
-  const sizeClass = size === 'sm' ? 'size-9 text-xs' : 'size-11 text-sm';
+  const sizeClass = TAMANHOS[size];
 
   if (safeUrl && failedUrl !== safeUrl) {
     return (
       /* eslint-disable-next-line @next/next/no-img-element */
       <img
         src={safeUrl}
-        alt={`Foto de ${alias}`}
+        alt={decorativa ? '' : `Foto de ${alias}`}
         referrerPolicy="no-referrer"
         loading="lazy"
         onError={() => setFailedUrl(safeUrl)}

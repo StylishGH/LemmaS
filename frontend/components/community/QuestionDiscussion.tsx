@@ -10,10 +10,12 @@ import { CommentThread } from './CommentThread';
 
 export interface QuestionDiscussionProps {
   questionId: number;
+  /** Logo depois da resposta: uma frase chama para a conversa. */
+  convite?: 'acertou' | 'errou';
 }
 
 /** Comentários da questão, num painel lateral. */
-export function QuestionDiscussion({ questionId }: QuestionDiscussionProps) {
+export function QuestionDiscussion({ questionId, convite }: QuestionDiscussionProps) {
   const { profile } = useUserProfile();
   const [open, setOpen] = useState(false);
   const [sort, setSort] = useState<'popular' | 'recent'>('popular');
@@ -45,11 +47,22 @@ export function QuestionDiscussion({ questionId }: QuestionDiscussionProps) {
   const totalCount = data?.total ?? 0;
   const refresh = () => setRevision((value) => value + 1);
 
+  const quantos = `${totalCount} ${totalCount === 1 ? 'comentário' : 'comentários'}`;
+
   return (
     <>
-      <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className="at-texto tabular-nums">
-        {totalCount > 0 ? `${totalCount} ${totalCount === 1 ? 'comentário' : 'comentários'}` : 'Comentar'}
-      </button>
+      {convite ? (
+        <div className="mt-5 flex flex-wrap items-center gap-x-5 border-t border-linha pt-3">
+          <p>{convite === 'acertou' ? 'Fez de um jeito mais curto? Conte para quem vem depois.' : 'Ficou com dúvida? Pergunte para quem já resolveu.'}</p>
+          <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className="at-texto tabular-nums">
+            {totalCount > 0 ? `Ver ${quantos}` : 'Comentar'}
+          </button>
+        </div>
+      ) : (
+        <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className="at-texto tabular-nums">
+          {totalCount > 0 ? quantos : 'Comentar'}
+        </button>
+      )}
 
       {open && (
         <Janela titulo="Comentários" lateral largura={520} aoFechar={() => setOpen(false)}>

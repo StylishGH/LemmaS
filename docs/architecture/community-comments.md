@@ -18,6 +18,18 @@ Comunidade assíncrona vinculada a cada questão (`public.questoes.id`), separad
   - No simulado ativo (`blocked={isSimuladoAtivo}`), a aba de comentários fica bloqueada sem consultar `/api/community`; na revisão pós-simulado e no treino livre, os comentários ficam liberados.
   - `CommentText` mantém texto puro escapado pelo React e renderiza apenas delimitadores LaTeX explícitos via KaTeX com `trust: false` e `strict: 'ignore'`, sem imagens Markdown ou links HTML.
 
+## Foto e apelido (`data/schemas/22_community_comment_avatars.sql`)
+
+- Apelido e foto são **públicos**: quem lê os comentários, inclusive visitante `anon`, recebe `alias` e `avatarUrl`. Comentário removido vem sem foto.
+- Ordem de escolha da foto em `community_private.author_avatar` (sem `EXECUTE` para `anon`/`authenticated`):
+  1. se o JSON de `usuarios.motivos` tem a chave `foto_url`, vale só o que está nela; `null` ou vazia significa "sem foto";
+  2. sem a chave (ou sem motivos, ou JSON inválido), usa o metadata de `auth.users`: `foto_url`, `avatar_url`, `picture`, nesta ordem.
+- O perfil é achado pelo e-mail exato da conta (minúsculo, como o Auth guarda), que é único em `usuarios`.
+- Só passam `https://` (até 2.048 caracteres) e `data:image/(png|jpeg|jpg|webp|gif);base64` (até 150.000 caracteres); valor recusado não cai para a próxima fonte.
+- **Status:** migration pronta e validada em PostgreSQL descartável; **ainda não aplicada em produção**. Aplicar depois da 19; pode ser executada mais de uma vez.
+- Teste: em banco descartável, `bootstrap.sql` -> 19 -> 22 -> `tests/community/avatar.sql`. `permissions.sql` e `edge_cases.sql` rodam antes da 22, porque o bootstrap não tem `auth.users.email`.
+- Tamanho medido por página de 20 comentários: ~6 KB sem foto, ~416 KB com fotos de 15 KB, ~3 MB no limite de 150.000 caracteres.
+
 ## Procedimento de aplicação no Supabase
 
 1. Garantir que `data/schemas/15_admin_analytics_presence.sql` (e `17_analytics_admin_page_guard.sql`, se aplicável) estejam aplicados.

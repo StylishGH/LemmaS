@@ -1,13 +1,14 @@
 "use client";
 import { useEffect, useState } from 'react';
 import { communityRequest } from '@/lib/community';
+import { guardarApelido } from '@/lib/use-apelido';
 import { useUserProfile } from '@/lib/use-user';
 
 export default function CommunityAliasField() {
   const { profile, loading } = useUserProfile();
-  return <AliasEditor key={profile.email} guest={profile.isGuest} loadingProfile={loading} />;
+  return <AliasEditor key={profile.email} conta={profile.email} guest={profile.isGuest} loadingProfile={loading} />;
 }
-function AliasEditor({ guest, loadingProfile }: { guest: boolean; loadingProfile: boolean }) {
+function AliasEditor({ conta, guest, loadingProfile }: { conta: string; guest: boolean; loadingProfile: boolean }) {
   const [alias, setAlias] = useState('');
   const [loading, setLoading] = useState(true);
   const [pending, setPending] = useState(false);
@@ -33,7 +34,7 @@ function AliasEditor({ guest, loadingProfile }: { guest: boolean; loadingProfile
         setPending(true); setNotice('');
         try {
           const data = await communityRequest<{ alias: string }>('/api/community/profile', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ alias }) });
-          setAlias(data.alias); setNotice('Apelido salvo.');
+          setAlias(data.alias); guardarApelido(conta, data.alias); setNotice('Apelido salvo.');
         } catch (err) { setNotice(err instanceof Error ? err.message : 'Não foi possível salvar.'); }
         finally { setPending(false); }
       }}>

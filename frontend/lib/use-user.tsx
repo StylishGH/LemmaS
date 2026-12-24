@@ -703,7 +703,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
     }
     if (typeof window !== "undefined") {
       // Computador de escola ou de família: CPF, endereço e foto não podem ficar para a próxima pessoa
-      for (const chave of [STORAGE_KEY, CUSTOM_AVATAR_KEY, "lemmas_dados_faturamento", "lemmas_onboarding_profile", "lemmas_user_email", "lemmas_user_name"])
+      for (const chave of [STORAGE_KEY, CUSTOM_AVATAR_KEY, "lemmas_apelido", "lemmas_dados_faturamento", "lemmas_onboarding_profile", "lemmas_user_email", "lemmas_user_name"])
         localStorage.removeItem(chave);
     }
     setProfile(DEFAULT_GUEST_PROFILE);

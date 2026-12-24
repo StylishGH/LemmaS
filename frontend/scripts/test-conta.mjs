@@ -121,3 +121,25 @@ test("montar simulado não pede coluna que não existe nem entrega o gabarito", 
   const pedidos = [...rota.matchAll(/\.select\("([^"]+)"\)/g)].map((m) => m[1]);
   assert.deepEqual([...new Set(pedidos)], ["id, banca"]);
 });
+
+test("o apelido guardado no aparelho só vale para a conta dona dele", async () => {
+  const fonte = await ler("lib/use-apelido.ts");
+  const js = ts.transpileModule(fonte.slice(fonte.indexOf("/** O apelido guardado"), fonte.indexOf("export function guardarApelido")) + fonte.match(/export const comoChamar.*/)[0], { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText;
+  const { apelidoDe, comoChamar } = await import(`data:text/javascript;base64,${Buffer.from(js).toString("base64")}`);
+  const guardado = JSON.stringify({ de: "a@teste.local", alias: "Aspirante_2027" });
+  assert.equal(apelidoDe(guardado, "a@teste.local"), "Aspirante_2027");
+  for (const [valor, conta] of [[guardado, "b@teste.local"], [guardado, ""], [null, "a@teste.local"], ["{quebrado", "a@teste.local"], ['{"de":"a@teste.local","alias":""}', "a@teste.local"]])
+    assert.equal(apelidoDe(valor, conta), null);
+  assert.equal(comoChamar("Aspirante_2027", "Ana Maria"), "Aspirante_2027");
+  assert.equal(comoChamar(null, "  Ana Maria"), "Ana");
+  assert.equal(comoChamar(null, ""), "Perfil");
+  // Computador de escola: ao sair, o apelido também sai
+  assert.match(await ler("lib/use-user.tsx"), /for \(const chave of \[[^\]]*"lemmas_apelido"/);
+});
+
+test("os símbolos prontos cabem no círculo e têm nome próprio", async () => {
+  const { SIMBOLOS } = await carregar("components/atlas/perfil/desenhos.ts");
+  assert.equal(new Set(SIMBOLOS.map((x) => x.id)).size, SIMBOLOS.length);
+  assert.equal(new Set(SIMBOLOS.map((x) => x.nome)).size, SIMBOLOS.length);
+  for (const x of SIMBOLOS) for (const [a, b] of [...x.linhas.flat(), ...x.pontos, x.destaque]) assert.ok(Math.hypot(a - 50, b - 50) <= 42, `${x.id}: ${a}, ${b}`);
+});

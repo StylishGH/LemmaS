@@ -3,6 +3,8 @@
 import { useId, useState } from 'react';
 import Link from 'next/link';
 import { writeCommunity } from '@/lib/community';
+import { guardarApelido } from '@/lib/use-apelido';
+import { useUserProfile } from '@/lib/use-user';
 import { CommentAvatar } from './CommentAvatar';
 
 export function CommentForm({
@@ -21,6 +23,9 @@ export function CommentForm({
   onCancel?: () => void;
 }) {
   const id = useId();
+  const { profile } = useUserProfile();
+  const [novoApelido, setNovoApelido] = useState('');
+  const apelido = alias ?? novoApelido.trim();
   const [body, setBody] = useState('');
   const [spoiler, setSpoiler] = useState(false);
   const [pending, setPending] = useState(false);
@@ -31,11 +36,11 @@ export function CommentForm({
       className="grid gap-3"
       onSubmit={async (event) => {
         event.preventDefault();
-        if (!alias) return;
         setPending(true);
         setError('');
         try {
-          await writeCommunity({ action: 'post', questionId, parentId, body, spoiler, alias });
+          await writeCommunity({ action: 'post', questionId, parentId, body, spoiler, alias: apelido });
+          if (!alias) guardarApelido(profile.email, apelido);
           setBody('');
           setSpoiler(false);
           onPublished();
@@ -46,21 +51,41 @@ export function CommentForm({
         }
       }}
     >
-      {alias ? (
-        <p className="flex items-center gap-3">
-          <CommentAvatar alias={alias} avatarUrl={avatarUrl} size="sm" />
-          <span className="min-w-0 truncate">
-            Comentando como <b>{alias}</b>
+      {!alias && (
+        <label htmlFor={`${id}-apelido`} className="at-campo">
+          Escolha um apelido
+          <input
+            id={`${id}-apelido`}
+            className="at-entrada"
+            value={novoApelido}
+            onChange={(e) => setNovoApelido(e.target.value)}
+            minLength={3}
+            maxLength={30}
+            autoComplete="nickname"
+            required
+            disabled={pending}
+            placeholder="Ex.: Aspirante_2027"
+            aria-describedby={`${id}-publico`}
+          />
+        </label>
+      )}
+      <div className="flex items-center gap-3">
+        <CommentAvatar alias={apelido || profile.nome} avatarUrl={avatarUrl} size="md" decorativa />
+        <p id={`${id}-publico`} className="min-w-0">
+          {alias && (
+            <span className="block truncate">
+              Comentando como <b>{alias}</b>
+            </span>
+          )}
+          <span className="at-apoio">
+            {avatarUrl ? 'Todo mundo vê esta foto e o seu apelido.' : 'Todo mundo vê o seu apelido.'}{' '}
+            <Link href="/perfil#apelido-comunidade" target="_blank" className="underline underline-offset-4">
+              {avatarUrl ? 'Trocar a foto' : 'Pôr foto ou símbolo'}
+              <span className="sr-only"> (abre em outra aba)</span>
+            </Link>
           </span>
         </p>
-      ) : (
-        <p className="at-aviso">
-          <Link href="/perfil#apelido-comunidade" className="underline underline-offset-4">
-            Escolha o seu apelido no perfil
-          </Link>{' '}
-          para comentar.
-        </p>
-      )}
+      </div>
 
       <label htmlFor={`${id}-body`} className="at-campo">
         {parentId ? 'Sua resposta' : 'Seu comentário'}
@@ -93,7 +118,7 @@ export function CommentForm({
       )}
 
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-        <button disabled={pending || !alias || !body.trim()} className="at-contorno">
+        <button disabled={pending || Array.from(apelido).length < 3 || !body.trim()} className="at-contorno">
           {pending ? 'Publicando…' : parentId ? 'Responder' : 'Publicar'}
         </button>
         {onCancel && (

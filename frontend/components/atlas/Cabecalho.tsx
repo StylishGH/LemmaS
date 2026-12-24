@@ -5,7 +5,9 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { BotaoNoite } from "@/components/atlas/BotaoNoite";
 import { Marca } from "@/components/atlas/Marca";
+import { CommentAvatar } from "@/components/community/CommentAvatar";
 import { PAINEL } from "@/lib/destino";
+import { comoChamar, useApelido } from "@/lib/use-apelido";
 import { useUserProfile } from "@/lib/use-user";
 
 const LINKS = [
@@ -18,7 +20,8 @@ const LINKS = [
 
 export function Cabecalho() {
   const pathname = usePathname();
-  const { isAuthenticated, loading } = useUserProfile();
+  const { profile, isAuthenticated, loading } = useUserProfile();
+  const apelido = useApelido();
   const [aberto, setAberto] = useState(false);
   const caixa = useRef<HTMLElement>(null);
   const botaoMenu = useRef<HTMLButtonElement>(null);
@@ -45,7 +48,7 @@ export function Cabecalho() {
   const temConta = isAuthenticated || loading;
   // Sem conta não há números para mostrar
   const links = temConta ? LINKS : LINKS.filter((l) => l.href !== PAINEL);
-  const conta = temConta ? { href: "/perfil", nome: "Perfil" } : { href: "/login?tab=signin", nome: "Entrar" };
+  const nome = comoChamar(apelido, profile.nome);
 
   return (
     <header className="at-cabecalho" ref={caixa}>
@@ -62,11 +65,21 @@ export function Cabecalho() {
           {aberto ? "Fechar" : "Menu"}
         </button>
         <nav id="at-nav" aria-label="Principal" data-aberto={aberto || undefined}>
-          {[...links, conta].map(({ href, nome }) => (
+          {links.map(({ href, nome }) => (
             <Link key={href} href={href} aria-current={atual(href) ? "page" : undefined} onClick={() => setAberto(false)}>
               {nome}
             </Link>
           ))}
+          {isAuthenticated ? (
+            <Link className="at-eu" href="/perfil" aria-label={`Perfil de ${nome}`} aria-current={atual("/perfil") ? "page" : undefined} onClick={() => setAberto(false)}>
+              <CommentAvatar alias={nome} avatarUrl={profile.fotoUrl} size="xs" decorativa />
+              <span>{nome}</span>
+            </Link>
+          ) : (
+            <Link href={loading ? "/perfil" : "/login?tab=signin"} aria-current={loading && atual("/perfil") ? "page" : undefined} onClick={() => setAberto(false)}>
+              {loading ? "Perfil" : "Entrar"}
+            </Link>
+          )}
         </nav>
         <BotaoNoite />
       </div>

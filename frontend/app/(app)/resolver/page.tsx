@@ -2045,11 +2045,12 @@ function ResolverContent() {
               )}
               {loadingResolucaoIa[currentQ.id] && <EscrevendoExplicacao />}
               {semExplicacao[currentQ.id] && <ExplicacaoNaoChegou />}
+              {!isSimuladoAtivo && <QuestionDiscussion key={`q-convite-${currentQ.id}`} questionId={currentQ.id} convite={corrigida.acertou ? "acertou" : "errou"} />}
             </div>
           )}
 
           <div className={s.miudos}>
-            {!isSimuladoAtivo && <QuestionDiscussion key={`q-disc-${currentQ.id}`} questionId={currentQ.id} />}
+            {!isSimuladoAtivo && !corrigida && <QuestionDiscussion key={`q-disc-${currentQ.id}`} questionId={currentQ.id} />}
             <button type="button" className="at-texto" onClick={() => setShowReportModal(true)}>
               Avisar de um erro
             </button>
