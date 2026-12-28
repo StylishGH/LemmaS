@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback, Suspense } from "react";
+import dynamic from "next/dynamic";
 import { useSearchParams, useRouter } from "next/navigation";
 import { extrairEnunciadoEAlternativas, hasImageAlternatives } from "@/lib/math-parser";
 import { MathText } from "@/components/math/MathDisplay";
@@ -9,16 +10,31 @@ import { obterFiltrosApiPerfil } from "@/lib/pedagogical-engine";
 import { medir } from "@/lib/consentimento";
 import { createClient } from "@/lib/supabase";
 import { createCanvasDocument, type CanvasDocument } from "@/lib/canvas-document";
-import SpenSmartCanvas, { type Stroke } from "@/components/lousa/SpenSmartCanvas";
+import type { Stroke } from "@/components/lousa/SpenSmartCanvas";
+const SpenSmartCanvas = dynamic(() => import("@/components/lousa/SpenSmartCanvas"), {
+  ssr: false,
+});
 import { ProsaLema } from "@/components/atlas/ProsaLema";
 import { guardarGeometria, guardarLousa, guardarProgresso, lerGeometria, lerLousa, lerProgresso } from "@/lib/sessao-resolver";
-import QuadroGeometria from "@/components/geometria/QuadroGeometria";
+const QuadroGeometria = dynamic(() => import("@/components/geometria/QuadroGeometria"), {
+  ssr: false,
+});
 import { descreveTudo, textoDaConstrucao, type Construcao } from "@/lib/geometria";
 import { calcula, medidas } from "@/lib/geometria-calculo";
-import ImmersiveFocusOverlay from "@/components/bancada/ImmersiveFocusOverlay";
-import ReportarQuestaoModal from "@/components/ReportarQuestaoModal";
-import { OcrReview } from "@/components/avaliacao/OcrReview";
-import QuestionDiscussion from "@/components/community/QuestionDiscussion";
+const ImmersiveFocusOverlay = dynamic(
+  () => import("@/components/bancada/ImmersiveFocusOverlay"),
+  { ssr: false }
+);
+const ReportarQuestaoModal = dynamic(() => import("@/components/ReportarQuestaoModal"), {
+  ssr: false,
+});
+const OcrReview = dynamic(
+  () => import("@/components/avaliacao/OcrReview").then((m) => m.OcrReview),
+  { ssr: false }
+);
+const QuestionDiscussion = dynamic(() => import("@/components/community/QuestionDiscussion"), {
+  ssr: false,
+});
 import LemaBadge from "@/components/math/LemaBadge";
 import { lemaConferido } from "@/lib/lemas";
 import { limparResolucao, resolucaoEmPortugues } from "@/lib/resolucao-guardada";
@@ -450,6 +466,10 @@ function ResolverContent() {
         }
 
         // CASO 4: Fallback Padrão (Standby com 5 questões personalizadas para o perfil)
+        // Mostra a tela de escolha imediatamente sem bloquear no fetch das 5 questões de fundo
+        setSessionMode("standby");
+        setLoading(false);
+
         const profileFilters = obterFiltrosApiPerfil(profile);
         const hasCustomFilters = !!(
           (profileFilters.materia && profileFilters.materia.length > 0) ||

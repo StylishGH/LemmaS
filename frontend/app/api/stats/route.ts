@@ -23,10 +23,17 @@ export async function GET() {
       );
     }
 
-    return NextResponse.json({
-      total_questoes: totalQuestoes ?? 0,
-      total_lemas: totalLemas ?? 0,
-    });
+    return NextResponse.json(
+      {
+        total_questoes: totalQuestoes ?? 0,
+        total_lemas: totalLemas ?? 0,
+      },
+      {
+        headers: {
+          "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
+        },
+      }
+    );
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Erro desconhecido";
     console.error("Exceção no /api/stats:", message);
