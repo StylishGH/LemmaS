@@ -19,7 +19,7 @@ export async function GET() {
       console.error("Exceção no /api/stats:", message);
       return NextResponse.json(
         { error: message, total_questoes: null, total_lemas: null },
-        { status: 503 }
+        { status: 503, headers: { "Cache-Control": "no-store" } }
       );
     }
 
@@ -30,7 +30,7 @@ export async function GET() {
       },
       {
         headers: {
-          "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
+          "Cache-Control": "no-store",
         },
       }
     );
@@ -39,7 +39,7 @@ export async function GET() {
     console.error("Exceção no /api/stats:", message);
     return NextResponse.json(
       { error: message, total_questoes: null, total_lemas: null },
-      { status: 503 }
+      { status: 503, headers: { "Cache-Control": "no-store" } }
     );
   }
 }

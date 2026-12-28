@@ -715,16 +715,13 @@ export default function BancoQuestoesPage() {
   const temFiltro = busca.trim() !== "" || lemaFiltro !== null || assuntos.some((a) => a.escolhido);
   const soProva = !busca.trim() && !lemaFiltro && assuntos.every((a) => a.id === "prova" || !a.escolhido);
   const semProva = !assuntos[0].escolhido;
-  // Quem já tem um plano no perfil recebe a lista na ordem dele, sem perguntas.
-  // Renderiza o seletor de prova já no primeiro paint com PROVAS_DO_COMECO para evitar CLS.
+  // Quem já tem um plano no perfil recebe a lista na ordem dele, sem perguntas
   const passo =
-    perfilAtivoDescricao || !soProva ? null : semProva && !pulou.prova ? "prova" : !pulou.assunto && materiasDisponiveis.length > 2 ? "assunto" : null;
-  const provasDoComeco = bancasDisponiveis.length
-    ? [
-        ...PROVAS_DO_COMECO.filter((nome) => bancasDisponiveis.some((b) => b.name === nome)).map((nome) => ({ valor: nome, nome })),
-        ...(bancasDisponiveis.some((b) => b.categoria === OLIMPIADAS) ? [{ valor: OLIMPIADAS, nome: OLIMPIADAS }] : []),
-      ]
-    : [...PROVAS_DO_COMECO.map((nome) => ({ valor: nome, nome })), { valor: OLIMPIADAS, nome: OLIMPIADAS }];
+    perfilAtivoDescricao || !bancasDisponiveis.length || !soProva ? null : semProva && !pulou.prova ? "prova" : !pulou.assunto && materiasDisponiveis.length > 2 ? "assunto" : null;
+  const provasDoComeco = [
+    ...PROVAS_DO_COMECO.filter((nome) => bancasDisponiveis.some((b) => b.name === nome)).map((nome) => ({ valor: nome, nome })),
+    ...(bancasDisponiveis.some((b) => b.categoria === OLIMPIADAS) ? [{ valor: OLIMPIADAS, nome: OLIMPIADAS }] : []),
+  ];
   const plural = (n: number) => `${n.toLocaleString("pt-BR")} ${n === 1 ? "questão" : "questões"}`;
 
   return (
