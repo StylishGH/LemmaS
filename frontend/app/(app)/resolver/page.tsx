@@ -346,7 +346,8 @@ function ResolverContent() {
                 body: JSON.stringify({ ids: config.ids }),
               });
               const data = await res.json();
-              if (!ignore && data.questoes && data.questoes.length > 0) {
+              if (ignore) return;
+              if (data.questoes && data.questoes.length > 0) {
                 const parsedList = data.questoes.map((q: any) => {
                   const { corpo, alternativas } = extrairEnunciadoEAlternativas(q.enunciado);
                   return { ...q, enunciado_limpo: corpo, alternativas };
@@ -447,7 +448,8 @@ function ResolverContent() {
             body: JSON.stringify({ filters: targetFilters, limit: 100, page: 1 }),
           });
           const data = await res.json();
-          if (!ignore && data.questoes && data.questoes.length > 0) {
+          if (ignore) return;
+          if (data.questoes && data.questoes.length > 0) {
             const realTotal = data.total || targetTotal;
             setTotalCount(realTotal);
             const parsedList = data.questoes.map((q: any) => {
@@ -467,6 +469,7 @@ function ResolverContent() {
 
         // CASO 4: Fallback Padrão (Standby com 5 questões personalizadas para o perfil)
         // Mostra a tela de escolha imediatamente sem bloquear no fetch das 5 questões de fundo
+        if (ignore) return;
         setSessionMode("standby");
         setLoading(false);
 
@@ -498,6 +501,7 @@ function ResolverContent() {
         }
 
         // Se não houver filtros ou a busca customizada vier vazia, fallback para as 5 padrão
+        if (ignore) return;
         if (!data || !data.questoes || data.questoes.length === 0) {
           const res = await fetch(`/api/questions?limit=5`);
           data = await res.json();

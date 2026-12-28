@@ -122,3 +122,29 @@ test("norma e função que não fechou", () => {
   assert.deepEqual(contas("o módulo do produto vetorial ||u x v|| (ou vice-versa)"), ["\\|u \\times v\\|"]);
   assert.deepEqual(contas("Maximizar a log-verossimilhança ln P(y|x, w) equivale"), []);
 });
+
+test("banco de questões só mostra o seletor de prova depois que as bancas carregam", async () => {
+  const codigo = await readFile(new URL("../app/(app)/questoes/page.tsx", import.meta.url), "utf8");
+  assert.match(codigo, /const passo =\s*perfilAtivoDescricao \|\| !bancasDisponiveis\.length \|\| !soProva \? null/);
+  assert.doesNotMatch(codigo, /const provasDoComeco = bancasDisponiveis\.length\s*\?/);
+});
+
+test("resolver não volta para standby quando uma carga anterior foi cancelada", async () => {
+  const codigo = await readFile(new URL("../app/(app)/resolver/page.tsx", import.meta.url), "utf8");
+  const caso4 = codigo.slice(codigo.indexOf("// CASO 4:"), codigo.indexOf("// Se não houver filtros ou a busca customizada"));
+  assert.match(caso4, /if \(ignore\) return;\s*setSessionMode\("standby"\);\s*setLoading\(false\);/);
+  const caso2 = codigo.slice(codigo.indexOf("// CASO 2:"), codigo.indexOf("// CASO 3:"));
+  assert.match(caso2, /const data = await res\.json\(\);\s*if \(ignore\) return;/);
+  const caso3 = codigo.slice(codigo.indexOf("// CASO 3:"), codigo.indexOf("// CASO 4:"));
+  assert.match(caso3, /const data = await res\.json\(\);\s*if \(ignore\) return;/);
+});
+
+test("rotas com cliente Supabase de sessão não usam cache público compartilhado", async () => {
+  const stats = await readFile(new URL("../app/api/stats/route.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(stats, /s-maxage|stale-while-revalidate/);
+  assert.match(stats, /"Cache-Control":\s*"no-store"/);
+  const questions = await readFile(new URL("../app/api/questions/route.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(questions, /public,\s*s-maxage/);
+  assert.match(questions, /"Cache-Control":\s*"private, no-store"/);
+  assert.match(questions, /Vary:\s*"Cookie"/);
+});
