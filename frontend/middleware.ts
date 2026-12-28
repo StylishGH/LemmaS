@@ -30,6 +30,19 @@ export async function middleware(request: NextRequest) {
     return cleanResponse;
   }
 
+  // Sem cookie de sessão do Supabase, evita a ida à rede do auth.getUser()
+  const temCookieAuth = allCookies.some(
+    (c) => c.name.startsWith("sb-") || c.name.includes("auth-token")
+  );
+  if (!temCookieAuth) {
+    if (request.nextUrl.pathname === "/") {
+      const url = request.nextUrl.clone();
+      url.pathname = "/landing";
+      return NextResponse.redirect(url);
+    }
+    return NextResponse.next({ request });
+  }
+
   let supabaseResponse = NextResponse.next({
     request,
   });

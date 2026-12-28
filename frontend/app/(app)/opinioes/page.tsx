@@ -161,7 +161,7 @@ export default function OpinioesPage() {
           )}
         </div>
       </form>
-      <p className="mt-3" role="status">
+      <p className="mt-3 min-h-[24px]" role="status">
         {ocupado ? "A IA está resolvendo dos dois jeitos. Pode levar meio minuto." : sessaoCaiu ? "A sua sessão terminou. Entre de novo: o que você escreveu fica guardado." : semConta ? "Precisa de conta, que é grátis. O que você escrever fica guardado enquanto entra." : ""}
       </p>
       {erro && (

@@ -261,26 +261,33 @@ export async function GET(req: NextRequest) {
     const totalFiltered = count || 0;
     const facets = computeCrossFilteredFacets(metadataIndex, filters, matchingIdsFromSearch);
 
-    return NextResponse.json({
-      questoes: data || [],
-      total: totalFiltered,
-      page,
-      limit,
-      total_pages: totalFiltered > 0 ? Math.ceil(totalFiltered / limit) : 0,
-      bancas: facets.bancas,
-      categorias_banca: facets.categorias_banca,
-      tipos_prova: facets.tipos_prova,
-      fases: facets.fases,
-      materias: facets.materias,
-      materias_com_topicos: facets.materias_com_topicos,
-      topicos: facets.topicos,
-      subtopicos: facets.subtopicos,
-      anos: facets.anos,
-      ano_min: facets.ano_min,
-      ano_max: facets.ano_max,
-      tipos: facets.tipos,
-      dificuldades: facets.dificuldades,
-    });
+    return NextResponse.json(
+      {
+        questoes: data || [],
+        total: totalFiltered,
+        page,
+        limit,
+        total_pages: totalFiltered > 0 ? Math.ceil(totalFiltered / limit) : 0,
+        bancas: facets.bancas,
+        categorias_banca: facets.categorias_banca,
+        tipos_prova: facets.tipos_prova,
+        fases: facets.fases,
+        materias: facets.materias,
+        materias_com_topicos: facets.materias_com_topicos,
+        topicos: facets.topicos,
+        subtopicos: facets.subtopicos,
+        anos: facets.anos,
+        ano_min: facets.ano_min,
+        ano_max: facets.ano_max,
+        tipos: facets.tipos,
+        dificuldades: facets.dificuldades,
+      },
+      {
+        headers: {
+          "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
+        },
+      }
+    );
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Erro desconhecido";
     console.error("Exceção no /api/questions:", message);

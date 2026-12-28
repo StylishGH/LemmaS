@@ -1,9 +1,15 @@
 "use client";
 
 import { useState, useEffect, useRef, useMemo } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { CriarSimuladoModal } from "@/components/CriarSimuladoModal";
-import ReportarQuestaoModal from "@/components/ReportarQuestaoModal";
+const CriarSimuladoModal = dynamic(
+  () => import("@/components/CriarSimuladoModal").then((m) => m.CriarSimuladoModal),
+  { ssr: false }
+);
+const ReportarQuestaoModal = dynamic(() => import("@/components/ReportarQuestaoModal"), {
+  ssr: false,
+});
 import { Enunciado } from "@/components/atlas/Enunciado";
 import { ProsaLema } from "@/components/atlas/ProsaLema";
 import { Comecar } from "@/components/atlas/banco/Comecar";
@@ -709,13 +715,16 @@ export default function BancoQuestoesPage() {
   const temFiltro = busca.trim() !== "" || lemaFiltro !== null || assuntos.some((a) => a.escolhido);
   const soProva = !busca.trim() && !lemaFiltro && assuntos.every((a) => a.id === "prova" || !a.escolhido);
   const semProva = !assuntos[0].escolhido;
-  // Quem já tem um plano no perfil recebe a lista na ordem dele, sem perguntas
+  // Quem já tem um plano no perfil recebe a lista na ordem dele, sem perguntas.
+  // Renderiza o seletor de prova já no primeiro paint com PROVAS_DO_COMECO para evitar CLS.
   const passo =
-    perfilAtivoDescricao || !bancasDisponiveis.length || !soProva ? null : semProva && !pulou.prova ? "prova" : !pulou.assunto && materiasDisponiveis.length > 2 ? "assunto" : null;
-  const provasDoComeco = [
-    ...PROVAS_DO_COMECO.filter((nome) => bancasDisponiveis.some((b) => b.name === nome)).map((nome) => ({ valor: nome, nome })),
-    ...(bancasDisponiveis.some((b) => b.categoria === OLIMPIADAS) ? [{ valor: OLIMPIADAS, nome: OLIMPIADAS }] : []),
-  ];
+    perfilAtivoDescricao || !soProva ? null : semProva && !pulou.prova ? "prova" : !pulou.assunto && materiasDisponiveis.length > 2 ? "assunto" : null;
+  const provasDoComeco = bancasDisponiveis.length
+    ? [
+        ...PROVAS_DO_COMECO.filter((nome) => bancasDisponiveis.some((b) => b.name === nome)).map((nome) => ({ valor: nome, nome })),
+        ...(bancasDisponiveis.some((b) => b.categoria === OLIMPIADAS) ? [{ valor: OLIMPIADAS, nome: OLIMPIADAS }] : []),
+      ]
+    : [...PROVAS_DO_COMECO.map((nome) => ({ valor: nome, nome })), { valor: OLIMPIADAS, nome: OLIMPIADAS }];
   const plural = (n: number) => `${n.toLocaleString("pt-BR")} ${n === 1 ? "questão" : "questões"}`;
 
   return (
@@ -810,19 +819,44 @@ export default function BancoQuestoesPage() {
           </button>
         </div>
       ) : questoes.length === 0 ? (
-        <div className={f.vazio}>
-          {loading ? (
-            <p className="at-apoio">Procurando questões.</p>
-          ) : (
-            <>
-              <h2>Nenhuma questão combina com esses filtros.</h2>
-              <p>Solte a dificuldade, o ano ou o formato, ou comece de novo.</p>
-              <button type="button" className="at-contorno" onClick={limparFiltros}>
-                {catalogTotal > 0 ? `Ver todas as ${catalogTotal.toLocaleString("pt-BR")} questões` : "Ver todas as questões"}
-              </button>
-            </>
-          )}
-        </div>
+        loading ? (
+          <div className={f.mesa} data-carregando="true" aria-busy="true" aria-label="Carregando questões">
+            <div className={f.coluna}>
+              <ul className={f.lista} aria-hidden="true">
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <li key={n} className="animate-pulse">
+                    <div className="p-4 space-y-2.5 min-h-[108px] border-b border-[var(--linha)]">
+                      <div className="h-4 w-2/5 bg-[var(--leve)]" />
+                      <div className="h-3.5 w-full bg-[var(--leve)]" />
+                      <div className="h-3.5 w-3/4 bg-[var(--leve)]" />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <section className={f.folha} aria-hidden="true">
+              <div className="p-6 space-y-4 min-h-[420px] animate-pulse">
+                <div className="h-5 w-1/3 bg-[var(--leve)]" />
+                <div className="h-4 w-full bg-[var(--leve)]" />
+                <div className="h-4 w-11/12 bg-[var(--leve)]" />
+                <div className="h-4 w-4/5 bg-[var(--leve)]" />
+                <div className="space-y-2.5 pt-4">
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <div key={n} className="h-11 w-full bg-[var(--leve)]" />
+                  ))}
+                </div>
+              </div>
+            </section>
+          </div>
+        ) : (
+          <div className={f.vazio}>
+            <h2>Nenhuma questão combina com esses filtros.</h2>
+            <p>Solte a dificuldade, o ano ou o formato, ou comece de novo.</p>
+            <button type="button" className="at-contorno" onClick={limparFiltros}>
+              {catalogTotal > 0 ? `Ver todas as ${catalogTotal.toLocaleString("pt-BR")} questões` : "Ver todas as questões"}
+            </button>
+          </div>
+        )
       ) : (
         <div className={f.mesa} data-carregando={loading || undefined} data-trilha={escolhidas.length > 0 || undefined}>
           <div className={f.coluna}>
